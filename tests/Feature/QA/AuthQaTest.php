@@ -147,7 +147,7 @@ it('sends the platform admin to /admin after login even if a company page was re
     $this->get('/dashboard')->assertRedirect(route('login'));
     $this->post(route('login'), ['email' => $admin->email, 'password' => 'Password!123'])
         ->assertRedirect(route('admin.dashboard', absolute: false));
-})->skip('BUG QA-02: redirect()->intended() leva o admin da plataforma para /dashboard (404) depois do login');
+});
 
 it('sends a company user to /dashboard after login even if /admin was requested before', function () {
     $user = memberFor();
@@ -155,7 +155,7 @@ it('sends a company user to /dashboard after login even if /admin was requested 
     $this->get('/admin')->assertRedirect(route('login'));
     $this->post(route('login'), ['email' => $user->email, 'password' => 'Password!123'])
         ->assertRedirect(route('dashboard', absolute: false));
-})->skip('BUG QA-02: redirect()->intended() leva o usuário de empresa para /admin (404) depois do login');
+});
 
 it('does not let a user of a suspended company reach the dashboard through remember-me', function () {
     $company = Company::factory()->create();

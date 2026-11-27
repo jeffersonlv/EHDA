@@ -211,3 +211,23 @@ it('refuses a remember-me token without issue date', function () {
     $this->withCookie($recaller, $user->id.'|token-antigo-sem-data|'.$user->password)->get('/dashboard')->assertRedirect(route('login'));
     expect(AuditLog::where('action', 'auth.remember_expired')->exists())->toBeTrue();
 });
+
+it('keeps the intended page when it belongs to the user area', function () {
+    $user = memberFor();
+
+    $this->get('/dashboard?aba=1')->assertRedirect(route('login'));
+    $this->post(route('login'), ['email' => $user->email, 'password' => 'Password!123'])->assertRedirect('/dashboard?aba=1');
+
+    $this->post(route('logout'));
+    $admin = platformAdmin();
+    $this->get('/admin?page=2');
+    $this->post(route('login'), ['email' => $admin->email, 'password' => 'Password!123'])->assertRedirect('/admin?page=2');
+});
+
+it('never redirects to another host after login', function () {
+    $user = memberFor();
+
+    $this->withSession(['url.intended' => 'https://evil.example/dashboard'])
+        ->post(route('login'), ['email' => $user->email, 'password' => 'Password!123'])
+        ->assertRedirect(route('dashboard', absolute: false));
+});
