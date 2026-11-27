@@ -636,3 +636,22 @@ Mesma estrutura (`on: push main` + `workflow_dispatch`, `permissions: contents: 
 | P10 | `docs/modelo-de-dados.md` ainda usa nomes em português e tabela `ROLE` (`role_id`); a SPEC usa `role` string. Atualizar o modelo de dados para a SPEC? | Jef |
 | P11 | Busca global e notificações da barra superior: confirmar que ficam para o M6. | Jef |
 | P12 | Quem lê `audit_logs` e quando: admin da plataforma (M8) e/ou admin da empresa (M6, depende do ADR-0012)? Retenção do IP (LGPD; PP anonimiza após 90 dias). | Jef / `seguranca` |
+
+### Respostas do diretor de TI (27/11/2026)
+
+Padrões adotados para destravar o M0. Jef pode revisar qualquer item; mudanças viram ADR.
+
+| # | Resposta |
+|---|---|
+| P1 | CRUD web de empresas pelo admin da plataforma entra no **M6**. No M0: comandos CLI + lista somente leitura. |
+| P2 | Aprovado `member` provisório. O primeiro usuário de cada empresa nasce `member`; a migração para os perfis do ADR-0012 é planejada quando ele for aceito. |
+| P3 | **Aberta — decisão do Jef** (domínio de produção). Até lá, usar `ehda.test` no local e placeholders no `.env.example`. |
+| P4 | Sim: `companies.status` (`active`, `suspended`) já no M0. Usuário de empresa suspensa não entra (mesma mensagem genérica) e o evento é auditado. |
+| P5 | "Manter conectado" limitado a **30 dias**. |
+| P6 | Aprovado: banco em **UTC**, exibição no fuso da empresa (`settings.timezone`, padrão `America/Sao_Paulo`). |
+| P7 | Aprovado: fontes Inter e Space Grotesk (woff2, OFL) obtidas via `npm pack @fontsource/...`, versionadas em `public/fonts`, sem dependência no `package.json`; arquivo de licença junto. |
+| P8 | Aprovado: CNPJ alfanumérico aceito. |
+| P9 | 2FA do admin da plataforma: pós-MVP, registrado como risco aceito até o M8. |
+| P10 | Sim: `docs/modelo-de-dados.md` passa a seguir a SPEC (nomes em inglês, `role` string). Atualizado pelo diretor. |
+| P11 | Busca global e notificações ficam para o **M6**; no M0 os ícones não aparecem (D9). |
+| P12 | `audit_logs`: leitura pelo admin da plataforma (M8) e pelo admin da empresa (M6, depende do ADR-0012). IP anonimizado após **90 dias** por job agendado, como no PP. |

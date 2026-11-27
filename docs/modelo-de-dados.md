@@ -2,6 +2,8 @@
 
 Versão inicial (24/11/2026), também desenhada no FigJam. Sujeita às decisões em aberto de `visao-geral.md` (principalmente D1: resultado por item).
 
+> **Nomes oficiais:** a fonte de verdade para tabelas e colunas é a seção 4 da `SPEC.md` (nomes em inglês, ex.: `companies`, `tenders`, `quotes`, `users.role` como string). O diagrama abaixo é a versão conceitual de 24/11/2026, em português, mantida como referência de negócio.
+
 ## Notas de modelagem
 
 - **Multi-tenant:** toda tabela de negócio carrega `empresa_id` (no diagrama aparece só nas principais, para não poluir). Isolamento por empresa é obrigatório em todas as consultas.
