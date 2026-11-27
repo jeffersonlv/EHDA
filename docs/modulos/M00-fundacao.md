@@ -671,7 +671,7 @@ O ADR-0012 foi **aceito** (perfis criados pela empresa, permissões por módulo 
 
 ## Implementação (27/11/2026, agentes `dev-backend` + `dev-frontend`)
 
-Situação: **implementado, aguardando `qa`, `seguranca` e `revisor`** (ADR-0015). Commits locais no repositório de rascunho (sem push).
+Situação: **implementado; achados de `qa` (M00-qa.md) e `seguranca` (M00-seguranca.md) corrigidos; aguardando `revisor`** (ADR-0015). Commits locais no repositório de rascunho (sem push).
 
 ### O que foi feito
 
@@ -726,7 +726,7 @@ Usuários do seed (senha = `SEED_PASSWORD`): `a1@empresa-a.test` (Admin), `a2@em
 
 ### Resultado da verificação nesta sessão
 
-- `php artisan test`: **202 testes, 2745 asserções, verde** (SQLite em memória). `npx vitest run`: 7 testes, verde.
+- `php artisan test`: **290 testes, 3134 asserções, verde, nenhum `skip`** (SQLite em memória; inclui os testes do `qa` e do `seguranca`). `npx vitest run`: 7 testes, verde. (Primeira entrega: 202 testes.)
 - `vendor/bin/pint --test`: limpo. `composer audit`: sem advisories. `npm audit --audit-level=high`: 0 vulnerabilidades.
 - `npm run build`: ok. `php artisan migrate:fresh --seed`, `migrate:rollback --step=99` e `migrate` em SQLite: ok; `db:seed` de novo não duplica. `config:cache`/`route:cache`/`view:cache`: ok.
 - `ehda:create-company` real em SQLite: cria empresa (CNPJ alfanumérico), 3 perfis, usuário Admin, auditoria e job do e-mail na tabela `jobs`; `queue:work` processa e o link sai no log.
@@ -743,4 +743,40 @@ Usuários do seed (senha = `SEED_PASSWORD`): `a1@empresa-a.test` (Admin), `a2@em
 | C16: `deploy/install.sh` e `deploy/update.sh <tag>` no Hostinger, `/up` 200, cron. A tag precisa apontar para um commit que já tenha o `public/build` do Actions. **Domínio (P3) ainda aberto**: scripts usam `DOMAIN=ehda.uailabs.net` como placeholder sobrescrevível por variável. | Hostinger / simulação no `hostinger-dev` |
 | SMTP do Hostinger e `MAIL_FROM_ADDRESS` (depende de P3). | Produção |
 | Tempo real do timebox (600 ms) contra o bcrypt do servidor. | Hostinger |
-| Revisões `qa`, `seguranca` e `revisor` (ADR-0015); confirmar a interpretação X4 no plano do M6. | Próximo passo do fluxo |
+| Revisão do `revisor` (ADR-0015); confirmar a interpretação X4 no plano do M6. | Próximo passo do fluxo |
+| `deploy/update.sh` com falha simulada (SEC-11): conferir que o site fica em manutenção. | `hostinger-dev` |
+
+### Correções da revisão de QA e segurança (27/11/2026)
+
+Os testes dos revisores (`tests/Feature/QA/`, `tests/Feature/Security/M00SecurityReviewTest.php`) ficaram sem `skip` e viraram regressão; nenhum foi enfraquecido.
+
+| Achado | Correção | Testes |
+|---|---|---|
+| QA-01 / SEC-01 (média) | `PasswordResetController@update` devolve sempre `passwords.token` para qualquer falha (e-mail inexistente, token inválido/vencido); o motivo real vai para o canal `security` sem e-mail. O broker já aplica o mesmo timebox (`auth.timebox_duration`) nos dois casos. | `AuthQaTest`, `SEC-01`, `PasswordResetTest` (timebox do broker) |
+| SEC-02 | Coluna `users.remember_issued_at`; cada login com "Manter conectado" troca o `remember_token` e grava a data; middleware `EnforceRememberLifetime` (grupo `web`) encerra a sessão quando o login veio do cookie e o token não tem data ou tem mais de `ehda.remember_days` (30). Auditoria `auth.remember_expired`. | `SEC-02`, `LoginTest` (29 dias ok, token sem data recusado) |
+| SEC-03 | `BelongsToCompany` nega tudo sem usuário autenticado (fail closed), também no console. `forCompany()` troca o escopo global por filtro explícito: é o caminho de jobs, comandos e URLs assinadas. Teste do dev ajustado ("denies everything without an authenticated user…"). | `SEC-03`, `CompanyIsolationTest` |
+| SEC-04 | `PermissionManager` confere a empresa do ator (usuário autenticado) contra a do usuário/perfil/empresa alvo em todos os métodos; senão `CrossCompanyException`, renderizada como 404. Sem ator (comandos, seeds) é código de sistema. Admin da plataforma não usa o serviço. Nova `UserPolicy` (404 entre empresas, 403 sem perfil Admin) e `User::resolveRouteBinding()` só dentro da empresa de quem está logado. Lógica "só o Admin gerencia" compartilhada com a `RolePolicy` (`Policies\Concerns\ManagedByCompanyAdmin`). | `SEC-04`, `UserIsolationTest` |
+| QA-03 | `isCompanyAdmin()` exige perfil da mesma empresa; `manage-company` usa isso + `canSignIn()`. | `TenancyRoutesQaTest` |
+| SEC-05 | CI com `permissions: contents: read` no topo, `contents: write` só no job `build`; `persist-credentials: false` no job `test`; ações fixadas por SHA (checkout v4.4.0, setup-node v4.4.0, setup-php 2.40.0). Também corrigido o `if:` do job `build`, que era YAML inválido (dois-pontos + espaço em escalar simples) — **o mesmo erro existe no workflow do Photo Party**. | validação YAML local |
+| SEC-06 | `ehda:create-admin` valida com `Password::defaults()` + mínimo 12; ao trocar a senha de admin existente, zera o `remember_token` e derruba as sessões. | `CreateAdminTest` |
+| QA-02 | `LoginController` só usa a URL pedida antes do login se for da área do usuário (`/admin` para a plataforma, fora de `/admin` para empresa) e do próprio host; usa só caminho + query. | `AuthQaTest`, `LoginTest` |
+| QA-04 | Coluna `roles.system_key` (`admin`, `manager`, `operator`), única por empresa, fora do `$fillable` e imutável; `DefaultRoles::ensureFor()`/`find()`, seed, factory e helpers de teste usam a chave, não o nome. Nome padrão já usado por perfil próprio recebe sufixo. | `AuditAndSeedQaTest`, `LastAdminProtectionTest` |
+| QA-05 | Topo do desktop: nome da empresa e do usuário quebram linha (sem corte, sem perder informação); `/admin`: CNPJ e data com `whitespace-nowrap`, selo com largura do conteúdo no card do celular. Conferido no Chrome em 390/768/1440 com nome de empresa de 114 caracteres e nome de usuário longo: sem rolagem horizontal, nada cortado, alvos ≥ 44 px. | `NavigationTest` (2 novos) |
+| SEC-08 | Views `errors/405`, `errors/4xx` e `errors/5xx` em pt-BR sobre `errors.minimal`. | `ProductionHardeningTest` (405, 410, 502, `DELETE /login`) |
+| SEC-11 | `update.sh` sem `trap … up`: em erro o site fica em manutenção e o script explica o que fazer; `artisan up` só no fim do caminho de sucesso. | sintaxe (`bash -n`); simulação pendente |
+| SEC-12 | `.env.example` com `SEED_PASSWORD=` vazio e nota de `LOG_LEVEL=warning` em produção; seeder só roda em `local`/`testing` e, sem `SEED_PASSWORD`, gera senha aleatória e mostra uma vez no console. | `DatabaseSeederTest` |
+| SEC-14 | `SessionTerminator` registra aviso no canal `security` quando o driver não é `database`; `ProductionHardening` registra `critical` no boot de produção nesse caso. | `ProductionHardeningTest` |
+
+Desvio novo: X17 — as migrations base de `users` (`remember_issued_at`) e `roles` (`system_key`) foram editadas em vez de criar migrations novas, porque nada foi implantado ainda; a partir do primeiro deploy, toda mudança vira migration nova.
+
+Para o Photo Party (mesmos problemas, fora do escopo do EHDA): SEC-01, SEC-02 (pior: sem limite no guard), SEC-03, SEC-05, SEC-06 e o `if:` YAML inválido no workflow.
+
+### Riscos aceitos e backlog
+
+| Achado | Resumo | Decisão | Módulo previsto |
+|---|---|---|---|
+| SEC-07 | `email_hash` em SHA-256 sem chave (reversível por dicionário) | Avaliar troca por HMAC com chave dedicada (cuidado com a rotação da `APP_KEY`) | Avaliar no M8 |
+| SEC-09 | `audit_logs` append-only só por convenção | Bloquear `update`/`delete` no model (exceto anonimização de IP) e avaliar encadeamento de hash | M8 |
+| SEC-10 | Sem alerta ativo de eventos de segurança | Resumo agendado do canal `security` por e-mail (SMTP do Hostinger) | M8 |
+| SEC-13 | Admin da plataforma pode gravar registro de qualquer empresa informando `company_id` (X5) | Restringir a um caminho explícito e auditado ao criar o CRUD de empresas | M6 |
+| P9 | 2FA do admin da plataforma | Risco aceito até o M8 (resposta do diretor) | M8 |
