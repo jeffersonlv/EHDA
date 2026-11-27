@@ -1,21 +1,55 @@
 <?php
 
+use App\Http\Middleware\EnsureUserBelongsToCompany;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            // Um arquivo de rotas por módulo (M1+ acrescenta public-bodies, suppliers…),
+            // para os módulos não editarem o mesmo arquivo. Todos usam o grupo "web".
+            foreach (['admin'] as $module) {
+                $file = base_path("routes/{$module}.php");
+
+                if (is_file($file)) {
+                    Route::middleware('web')->group($file);
+                }
+            }
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Headers de segurança em toda resposta (inclusive erros).
+        $middleware->append(SecurityHeaders::class);
+
+        // Quem foi desativado (ou teve a empresa suspensa) perde a sessão na próxima requisição.
+        $middleware->web(append: [
+            EnsureUserIsActive::class,
+        ]);
+
+        $middleware->alias([
+            'company' => EnsureUserBelongsToCompany::class,
+        ]);
+
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->homeRoute() ?? route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->expectsJson());
+
+        // Nunca registrar senhas/tokens no log de validação.
+        $exceptions->dontFlash([
+            'current_password',
+            'password',
+            'password_confirmation',
+            'token',
+        ]);
     })->create();

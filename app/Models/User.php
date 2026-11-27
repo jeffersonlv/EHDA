@@ -2,31 +2,239 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Exceptions\LastAdminException;
+use App\Models\Concerns\HasPublicUuid;
+use App\Notifications\QueuedResetPassword;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
+use LogicException;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * Usuário do EHDA.
+ *
+ * - Administrador da plataforma: is_platform_admin = true, company_id e role_id nulos.
+ * - Usuário de empresa: company_id e role_id (perfil da mesma empresa, ADR-0012).
+ *
+ * Não usa BelongsToCompany (como no Photo Party): o provider de autenticação carrega
+ * o usuário antes de existir escopo. Listagens de usuários por empresa (M6) usam
+ * filtro explícito por company_id.
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasPublicUuid, Notifiable;
 
     /**
-     * Get the attributes that should be cast.
+     * company_id, role_id, is_platform_admin e active nunca são mass-assignable.
      *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected $attributes = [
+        'is_platform_admin' => false,
+        'active' => true,
+    ];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'is_platform_admin' => 'boolean',
+            'active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            $user->assertConsistentTenancy();
+            $user->guardLastAdmin();
+        });
+
+        static::deleting(function (User $user) {
+            if ($user->wasActiveSystemAdmin() && ! $user->companyHasAnotherActiveAdmin()) {
+                throw LastAdminException::make();
+            }
+        });
+    }
+
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => $value === null ? null : mb_strtolower(trim($value)));
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function role(): BelongsTo
+    {
+        // O perfil é carregado junto do usuário (antes de existir escopo); a consistência
+        // role.company_id = user.company_id é garantida em assertConsistentTenancy().
+        return $this->belongsTo(Role::class)->withoutGlobalScope('company');
+    }
+
+    public function permissionOverrides(): HasMany
+    {
+        return $this->hasMany(UserPermissionOverride::class);
+    }
+
+    /**
+     * Redefinição de senha pela fila (mesmo tempo de resposta exista o e-mail ou não).
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new QueuedResetPassword($token));
+    }
+
+    /**
+     * Página inicial depois do login: o admin da plataforma vai para /admin
+     * (não tem empresa, então /dashboard responderia 404); os demais, para o painel.
+     */
+    public function homeRoute(): string
+    {
+        return $this->isPlatformAdmin() ? route('admin.dashboard', absolute: false) : route('dashboard', absolute: false);
+    }
+
+    public function isPlatformAdmin(): bool
+    {
+        return (bool) $this->is_platform_admin;
+    }
+
+    /**
+     * Perfil Admin do sistema da empresa (acesso total; único que gerencia perfis e usuários).
+     */
+    public function isCompanyAdmin(): bool
+    {
+        return ! $this->isPlatformAdmin() && $this->role_id !== null && (bool) $this->role?->is_system_admin;
+    }
+
+    /**
+     * Pode entrar e continuar logado: ativo e, se for de empresa, com a empresa existente e ativa (P4).
+     */
+    public function canSignIn(): bool
+    {
+        if (! $this->active) {
+            return false;
+        }
+
+        if ($this->isPlatformAdmin()) {
+            return true;
+        }
+
+        return $this->company !== null && $this->company->isActive();
+    }
+
+    public function belongsToCompanyId(?int $companyId): bool
+    {
+        return $companyId !== null && $this->company_id !== null && (int) $this->company_id === (int) $companyId;
+    }
+
+    public function roleLabel(): string
+    {
+        return $this->isPlatformAdmin() ? __('app.roles.platform_admin') : (string) $this->role?->name;
+    }
+
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+        $first = $parts[0] ?? '';
+        $last = count($parts) > 1 ? $parts[count($parts) - 1] : '';
+
+        return Str::upper(mb_substr($first, 0, 1).mb_substr($last, 0, 1));
+    }
+
+    /**
+     * Invariantes: platform admin ⇔ sem empresa e sem perfil; usuário de empresa
+     * tem perfil da própria empresa.
+     */
+    private function assertConsistentTenancy(): void
+    {
+        if ($this->is_platform_admin) {
+            if ($this->company_id !== null || $this->role_id !== null) {
+                throw new LogicException('O administrador da plataforma não pertence a uma empresa nem tem perfil.');
+            }
+
+            return;
+        }
+
+        if ($this->company_id === null || $this->role_id === null) {
+            throw new LogicException('Usuário de empresa precisa de empresa e perfil.');
+        }
+
+        if ($this->isDirty(['company_id', 'role_id'])) {
+            $roleCompany = Role::withoutGlobalScope('company')->whereKey($this->role_id)->value('company_id');
+
+            if ($roleCompany === null || (int) $roleCompany !== (int) $this->company_id) {
+                throw new LogicException('O perfil precisa ser da mesma empresa do usuário.');
+            }
+        }
+    }
+
+    /**
+     * O último Admin ativo da empresa não pode ser desativado nem rebaixado (ADR-0012).
+     */
+    private function guardLastAdmin(): void
+    {
+        if (! $this->exists || ! $this->isDirty(['active', 'role_id', 'company_id'])) {
+            return;
+        }
+
+        if (! $this->wasActiveSystemAdmin()) {
+            return;
+        }
+
+        $stillAdmin = $this->active
+            && (int) $this->company_id === (int) $this->getOriginal('company_id')
+            && Role::withoutGlobalScope('company')->whereKey($this->role_id)->value('is_system_admin');
+
+        if (! $stillAdmin && ! $this->companyHasAnotherActiveAdmin()) {
+            throw LastAdminException::make();
+        }
+    }
+
+    private function wasActiveSystemAdmin(): bool
+    {
+        $roleId = $this->getOriginal('role_id');
+
+        return $this->exists
+            && $this->getOriginal('active')
+            && $roleId !== null
+            && (bool) Role::withoutGlobalScope('company')->whereKey($roleId)->value('is_system_admin');
+    }
+
+    private function companyHasAnotherActiveAdmin(): bool
+    {
+        return static::query()
+            ->where('company_id', $this->getOriginal('company_id'))
+            ->whereKeyNot($this->getKey())
+            ->where('active', true)
+            ->whereHas('role', fn ($query) => $query->where('is_system_admin', true))
+            ->exists();
     }
 }

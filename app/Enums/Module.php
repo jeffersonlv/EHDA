@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Módulos da matriz de permissões (ADR-0012).
+ *
+ * "Margens e valores financeiros" só tem Ver e Exportar. Configurações (perfis,
+ * usuários, permissões) fica fora da matriz: só o perfil Admin do sistema.
+ */
+enum Module: string
+{
+    case Tenders = 'tenders';
+    case PostSale = 'post_sale';
+    case PublicBodies = 'public_bodies';
+    case Suppliers = 'suppliers';
+    case Products = 'products';
+    case Quotes = 'quotes';
+    case Calculator = 'calculator';
+    case Documents = 'documents';
+    case Financials = 'financials';
+
+    /**
+     * @return list<PermissionAction>
+     */
+    public function actions(): array
+    {
+        return match ($this) {
+            self::Financials => [PermissionAction::View, PermissionAction::Export],
+            default => PermissionAction::cases(),
+        };
+    }
+
+    public function supports(PermissionAction $action): bool
+    {
+        return in_array($action, $this->actions(), true);
+    }
+
+    public function label(): string
+    {
+        return __('permissions.modules.'.$this->value);
+    }
+}

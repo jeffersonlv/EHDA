@@ -2,24 +2,87 @@
 
 namespace Database\Seeders;
 
+use App\Models\Company;
+use App\Models\Role;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Services\Permissions\DefaultRoles;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
+/**
+ * Dados de demonstração (só local): empresas A e B (ADR-0003), com os perfis padrão,
+ * usuários de cada perfil, um usuário inativo e o administrador da plataforma.
+ *
+ * Idempotente (updateOrCreate por CNPJ/e-mail). Recusa rodar em produção: lá se usam
+ * ehda:create-admin e ehda:create-company.
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    public const COMPANY_A_CNPJ = '11222333000181';
 
-    /**
-     * Seed the application's database.
-     */
-    public function run(): void
+    public const COMPANY_B_CNPJ = '45723174000110';
+
+    public function run(DefaultRoles $defaultRoles): void
     {
-        // User::factory(10)->create();
+        if (app()->isProduction()) {
+            throw new RuntimeException('O seeder de demonstração não roda em produção. Use ehda:create-admin e ehda:create-company.');
+        }
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $password = (string) config('ehda.seed_password');
+
+        if ($password === '') {
+            throw new RuntimeException('Defina SEED_PASSWORD no .env antes de rodar o seeder.');
+        }
+
+        $a = $this->company(self::COMPANY_A_CNPJ, 'Alvorada Comércio e Serviços', 'Alvorada Comércio e Serviços Ltda', $defaultRoles);
+        $b = $this->company(self::COMPANY_B_CNPJ, 'Boa Vista Suprimentos', 'Boa Vista Suprimentos Ltda', $defaultRoles);
+
+        $this->user('a1@empresa-a.test', 'Marina Souza', $a, 'admin', $password);
+        $this->user('a2@empresa-a.test', 'Carlos Lima', $a, 'operator', $password);
+        $this->user('inativo@empresa-a.test', 'Paulo Inativo', $a, 'operator', $password, active: false);
+        $this->user('b1@empresa-b.test', 'Beatriz Rocha', $b, 'admin', $password);
+        $this->user('b2@empresa-b.test', 'Diego Martins', $b, 'manager', $password);
+
+        $admin = User::query()->firstOrNew(['email' => 'admin@ehda.test']);
+        $admin->forceFill([
+            'name' => 'Administrador da plataforma',
+            'password' => $password,
+            'is_platform_admin' => true,
+            'company_id' => null,
+            'role_id' => null,
+            'active' => true,
+            'email_verified_at' => $admin->email_verified_at ?? now(),
+        ])->save();
+    }
+
+    private function company(string $cnpj, string $name, string $legalName, DefaultRoles $defaultRoles): Company
+    {
+        $company = Company::query()->updateOrCreate(['cnpj' => $cnpj], ['name' => $name, 'legal_name' => $legalName]);
+
+        if (($company->settings['timezone'] ?? null) === null) {
+            $company->updateSettings(['timezone' => config('ehda.default_timezone')]);
+        }
+
+        $defaultRoles->ensureFor($company);
+
+        return $company;
+    }
+
+    private function user(string $email, string $name, Company $company, string $roleKey, string $password, bool $active = true): void
+    {
+        $roles = Role::withoutGlobalScope('company')->where('company_id', $company->getKey());
+        $role = $roleKey === 'admin'
+            ? $roles->where('is_system_admin', true)->firstOrFail()
+            : $roles->where('name', __("permissions.default_roles.{$roleKey}.name"))->firstOrFail();
+
+        $user = User::query()->firstOrNew(['email' => $email]);
+        $user->forceFill([
+            'name' => $name,
+            'password' => $password,
+            'company_id' => $company->getKey(),
+            'role_id' => $role->getKey(),
+            'active' => $active,
+            'email_verified_at' => $user->email_verified_at ?? now(),
+        ])->save();
     }
 }

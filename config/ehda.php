@@ -1,0 +1,87 @@
+<?php
+
+use App\Enums\Module;
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Limites de tentativas (OWASP A07)
+    |--------------------------------------------------------------------------
+    |
+    | login_attempts: tentativas erradas por e-mail + IP em 60 s antes do bloqueio.
+    | O limite grosso por IP (20/min) fica no rate limiter "login" (AppServiceProvider).
+    |
+    */
+
+    'rate_limits' => [
+        'login_attempts' => (int) env('EHDA_LOGIN_ATTEMPTS', 5),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Seeds de demonstração
+    |--------------------------------------------------------------------------
+    |
+    | Senha dos usuários criados por `php artisan db:seed` (só local). Sem valor,
+    | o seeder aborta. Produção usa ehda:create-admin e ehda:create-company.
+    |
+    */
+
+    'seed_password' => env('SEED_PASSWORD'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Fuso padrão das empresas
+    |--------------------------------------------------------------------------
+    |
+    | O banco fica em UTC (APP_TIMEZONE); datas são exibidas no fuso da empresa
+    | (companies.settings.timezone). Este é o valor de quem ainda não definiu (P6).
+    |
+    */
+
+    'default_timezone' => 'America/Sao_Paulo',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Retenção de IP na auditoria (LGPD, P12)
+    |--------------------------------------------------------------------------
+    */
+
+    'audit_ip_retention_days' => 90,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Navegação da área da empresa (ordem do protótipo)
+    |--------------------------------------------------------------------------
+    |
+    | Um item só aparece quando a rota existe (Route::has) — cada módulo "acende"
+    | o seu item ao registrar a rota — e, se tiver "module", quando o usuário tem
+    | "Ver" nesse módulo (ADR-0012). "admin_only": só perfil Admin do sistema.
+    | "bottom": também na navegação inferior (celular/tablet).
+    |
+    */
+
+    'navigation' => [
+        ['route' => 'dashboard', 'label' => 'app.nav.dashboard', 'short' => 'app.nav.dashboard_short', 'icon' => 'dashboard', 'bottom' => true, 'module' => null],
+        ['route' => 'tenders.index', 'label' => 'app.nav.tenders', 'icon' => 'tenders', 'bottom' => true, 'module' => Module::Tenders],
+        ['route' => 'public-bodies.index', 'label' => 'app.nav.public_bodies', 'icon' => 'public_bodies', 'bottom' => false, 'module' => Module::PublicBodies],
+        ['route' => 'suppliers.index', 'label' => 'app.nav.suppliers', 'icon' => 'suppliers', 'bottom' => false, 'module' => Module::Suppliers],
+        ['route' => 'products.index', 'label' => 'app.nav.products', 'icon' => 'products', 'bottom' => false, 'module' => Module::Products],
+        ['route' => 'quotes.index', 'label' => 'app.nav.quotes', 'icon' => 'quotes', 'bottom' => true, 'module' => Module::Quotes],
+        ['route' => 'price-simulations.index', 'label' => 'app.nav.calculator', 'icon' => 'calculator', 'bottom' => false, 'module' => Module::Calculator],
+        ['route' => 'documents.index', 'label' => 'app.nav.documents', 'short' => 'app.nav.documents_short', 'icon' => 'documents', 'bottom' => true, 'module' => Module::Documents],
+        ['route' => 'settings.index', 'label' => 'app.nav.settings', 'icon' => 'settings', 'bottom' => false, 'module' => null, 'admin_only' => true, 'separated' => true],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Navegação da área da plataforma (/admin)
+    |--------------------------------------------------------------------------
+    */
+
+    'admin_navigation' => [
+        ['route' => 'admin.dashboard', 'label' => 'admin.nav.companies', 'icon' => 'companies', 'bottom' => true, 'module' => null],
+    ],
+
+];

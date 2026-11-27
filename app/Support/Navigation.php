@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\Module;
+use App\Models\User;
+use App\Services\Permissions\PermissionResolver;
+use Illuminate\Support\Facades\Route;
+
+/**
+ * Itens de menu visíveis para o usuário (config/ehda.php → navigation).
+ *
+ * Um item aparece só se a rota existir (cada módulo "acende" o seu, D9) e se o
+ * usuário puder: "Ver" no módulo (ADR-0012) ou, para Configurações, perfil Admin.
+ * Isto é só apresentação: as rotas têm a própria checagem no servidor.
+ */
+class Navigation
+{
+    public function __construct(private readonly PermissionResolver $permissions) {}
+
+    /**
+     * @return list<array{route: string, url: string, label: string, short: string, icon: string, bottom: bool, active: bool, badge: ?int, separated: bool}>
+     */
+    public function items(User $user, string $area = 'company'): array
+    {
+        $config = $area === 'admin' ? config('ehda.admin_navigation', []) : config('ehda.navigation', []);
+        $items = [];
+
+        foreach ($config as $item) {
+            if (! Route::has($item['route']) || ! $this->visible($user, $item)) {
+                continue;
+            }
+
+            $label = __($item['label']);
+
+            $items[] = [
+                'route' => $item['route'],
+                'url' => route($item['route']),
+                'label' => $label,
+                'short' => isset($item['short']) ? __($item['short']) : $label,
+                'icon' => $item['icon'],
+                'bottom' => (bool) ($item['bottom'] ?? false),
+                'active' => request()->routeIs($this->pattern($item['route'])),
+                'badge' => $item['badge'] ?? null,
+                'separated' => (bool) ($item['separated'] ?? false),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    private function visible(User $user, array $item): bool
+    {
+        if ($item['admin_only'] ?? false) {
+            return $user->isCompanyAdmin();
+        }
+
+        $module = $item['module'] ?? null;
+
+        if ($module === null) {
+            return true;
+        }
+
+        return $this->permissions->allows($user, $module instanceof Module ? $module : Module::from($module));
+    }
+
+    /**
+     * "tenders.index" fica ativo em qualquer rota "tenders.*".
+     */
+    private function pattern(string $route): string
+    {
+        return str_ends_with($route, '.index') ? substr($route, 0, -6).'.*' : $route;
+    }
+}

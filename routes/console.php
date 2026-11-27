@@ -1,8 +1,23 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+|--------------------------------------------------------------------------
+| Agendamentos
+|--------------------------------------------------------------------------
+|
+| No Hostinger, configure no hPanel um cron a cada minuto (ADR-0014):
+|   * * * * * /opt/alt/php83/usr/bin/php ~/domains/<domínio>/ehda/artisan schedule:run >> /dev/null 2>&1
+|
+| Ordem importa: o worker da fila roda por até 50 s, então fica por último.
+|
+*/
+
+// LGPD (P12): IP da auditoria apagado depois de 90 dias.
+Schedule::command('ehda:anonymize-audit-ips')->dailyAt('03:17')->withoutOverlapping();
+
+// Fila (driver database) processada pelo cron; sem processo longo no servidor compartilhado.
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
+    ->everyMinute()
+    ->withoutOverlapping(2);

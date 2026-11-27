@@ -1,0 +1,95 @@
+<?php
+
+return [
+    'name' => 'EHDA',
+
+    'nav' => [
+        'dashboard' => 'Dashboard',
+        'dashboard_short' => 'Início',
+        'tenders' => 'Editais',
+        'public_bodies' => 'Órgãos públicos',
+        'suppliers' => 'Fornecedores',
+        'products' => 'Produtos e segmentos',
+        'quotes' => 'Orçamentos',
+        'calculator' => 'Calculadora',
+        'documents' => 'Documentações',
+        'documents_short' => 'Documentos',
+        'settings' => 'Configurações',
+        'menu' => 'Menu',
+        'main_menu' => 'Menu principal',
+        'main_navigation' => 'Navegação principal',
+        'open_menu' => 'Abrir menu',
+        'close_menu' => 'Fechar menu',
+        'skip' => 'Pular para o conteúdo',
+        'logout' => 'Sair',
+        'account' => 'Conta de :name',
+        'account_menu' => 'Menu da conta',
+    ],
+
+    'layout' => [
+        'company' => 'Empresa',
+        'copyright' => '© :year EHDA',
+    ],
+
+    'roles' => [
+        'platform_admin' => 'Administrador da plataforma',
+    ],
+
+    'auth' => [
+        'login_title' => 'Entrar',
+        'login_hint' => 'Use o e-mail cadastrado pela sua empresa.',
+        'login_button' => 'Entrar',
+        'email' => 'E-mail',
+        'password' => 'Senha',
+        'password_confirmation' => 'Confirme a nova senha',
+        'required' => 'obrigatório',
+        'remember' => 'Manter conectado',
+        'forgot' => 'Esqueci minha senha',
+        'no_access' => 'Não tem acesso? Peça ao administrador da sua empresa para enviar um convite.',
+        'brand_headline' => 'Licitações, orçamentos e pós-venda em um só lugar.',
+        'brand_text' => 'Acompanhe editais até o resultado, cote com fornecedores, simule a margem e registre empenho, compra e nota fiscal.',
+        'show_password' => 'Mostrar',
+        'hide_password' => 'Ocultar',
+        'forgot_title' => 'Redefinir senha',
+        'forgot_text' => 'Informe o e-mail cadastrado. Se ele existir, enviaremos um link para criar uma nova senha.',
+        'forgot_button' => 'Enviar link',
+        'back_to_login' => 'Voltar para o login',
+        'reset_title' => 'Criar nova senha',
+        'reset_text' => 'Escolha uma senha nova para entrar no EHDA.',
+        'reset_button' => 'Salvar nova senha',
+        'password_hint' => 'Mínimo de 10 caracteres, com letras maiúsculas e minúsculas, números e símbolos.',
+    ],
+
+    'dashboard' => [
+        'title' => 'Dashboard',
+        'empty_title' => 'Tudo pronto para começar',
+        'empty_text' => 'Os indicadores de editais, orçamentos, documentos e margens aparecem aqui conforme os módulos forem liberados.',
+    ],
+
+    'formats' => [
+        // Carbon::translatedFormat: "terça-feira, 24 de novembro de 2026".
+        'long_date' => 'l, j \d\e F \d\e Y',
+        'date' => 'd/m/Y',
+        'datetime' => 'd/m/Y H:i',
+    ],
+
+    'pagination' => [
+        'label' => 'Paginação',
+        'previous' => 'Anterior',
+        'next' => 'Próxima',
+        'page' => 'Página :current de :last',
+    ],
+
+    'errors' => [
+        'home' => 'Voltar ao início',
+        '401' => 'Não autorizado',
+        '403' => 'Acesso negado',
+        '404' => 'Página não encontrada',
+        '419' => 'Página expirada. Volte e tente de novo.',
+        '429' => 'Muitas tentativas. Aguarde um pouco.',
+        '500' => 'Erro no servidor',
+        '503' => 'Em manutenção. Volte em instantes.',
+    ],
+
+    'inactive_session' => 'Sua sessão foi encerrada. Se precisar de acesso, fale com o administrador da sua empresa.',
+];

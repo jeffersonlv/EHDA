@@ -2,23 +2,96 @@
 
 namespace App\Providers;
 
+use App\Enums\Module;
+use App\Enums\PermissionAction;
+use App\Http\Middleware\EnsureUserIsPlatformAdmin;
+use App\Models\User;
+use App\Services\Permissions\PermissionResolver;
+use App\Support\ProductionHardening;
+use Carbon\Carbon;
+use Illuminate\Auth\Events\Lockout;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        //
+        // Permissão efetiva com cache por requisição/job (ADR-0012).
+        $this->app->scoped(PermissionResolver::class);
+    }
+
+    public function boot(): void
+    {
+        // Produção: URLs sempre de APP_URL (sem Host do request), cookie secure, debug desligado.
+        ProductionHardening::apply($this->app->isProduction());
+
+        // Fora de produção, erros de modelagem aparecem cedo (lazy loading, atributo inexistente,
+        // atributo descartado na atribuição em massa).
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        Carbon::setLocale('pt_BR');
+
+        // A09: bloqueio por excesso de tentativas de login vai para o log de segurança
+        // (e-mail só como hash; nunca a senha).
+        Event::listen(Lockout::class, function (Lockout $event) {
+            Log::channel('security')->warning('Login bloqueado por excesso de tentativas', [
+                'ip' => $event->request->ip(),
+                'email_hash' => hash('sha256', mb_strtolower(trim((string) $event->request->input('email')))),
+            ]);
+        });
+
+        // Alias registrado aqui (e não em bootstrap/app.php) para o módulo admin ficar isolado.
+        Route::aliasMiddleware('platform-admin', EnsureUserIsPlatformAdmin::class);
+
+        // Senha forte (OWASP A07). Sem uncompromised(): consultaria API externa.
+        Password::defaults(function () {
+            return Password::min(10)->letters()->mixedCase()->numbers()->symbols();
+        });
+
+        // Login: limite grosso por IP; o limite fino por e-mail+IP fica no LoginRequest.
+        RateLimiter::for('login', function (Request $request) {
+            return Limit::perMinute(20)->by('login|'.$request->ip());
+        });
+
+        RateLimiter::for('password-reset', function (Request $request) {
+            return Limit::perMinute(5)->by('password-reset|'.$request->ip());
+        });
+
+        $this->registerPermissions();
     }
 
     /**
-     * Bootstrap any application services.
+     * Motor de permissões (ADR-0012):
+     * - Gate "{módulo}.{ação}" (ex.: tenders.view) para rotas (middleware can:) e policies.
+     * - Gate "manage-company" para Configurações (perfis, usuários, permissões): só o Admin do sistema.
+     * - @canModule('tenders') / @canModule('tenders', 'create') para o menu e botões.
+     *   Esconder botão não é controle de acesso: a rota sempre tem policy ou can:.
      */
-    public function boot(): void
+    private function registerPermissions(): void
     {
-        //
+        foreach (Module::cases() as $module) {
+            foreach ($module->actions() as $action) {
+                Gate::define(
+                    "{$module->value}.{$action->value}",
+                    fn (User $user) => app(PermissionResolver::class)->allows($user, $module, $action),
+                );
+            }
+        }
+
+        Gate::define('manage-company', fn (User $user) => $user->isCompanyAdmin() && $user->canSignIn());
+
+        Blade::if('canModule', function (Module|string $module, PermissionAction|string $action = 'view') {
+            return app(PermissionResolver::class)->allows(auth()->user(), $module, $action);
+        });
     }
 }

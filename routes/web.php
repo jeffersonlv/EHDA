@@ -1,7 +1,53 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', HomeController::class)->name('home');
+
+/*
+|--------------------------------------------------------------------------
+| Autenticação (sem autocadastro: usuários nascem por comando, seed ou convite no M6)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])
+        ->middleware('throttle:password-reset')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:password-reset')
+        ->name('password.store');
+});
+
+Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
+/*
+|--------------------------------------------------------------------------
+| Área da empresa
+|--------------------------------------------------------------------------
+|
+| auth + usuário de empresa (admin da plataforma => 404). Recursos por {uuid},
+| resolvidos com o escopo global da empresa (outra empresa => 404) e policy
+| (sem permissão do módulo => 403, ADR-0012). scopeBindings() garante que
+| recursos aninhados pertençam ao pai.
+|
+*/
+
+Route::middleware(['auth', 'company'])->group(function () {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // Próximos módulos (um arquivo de rotas por módulo, carregado em bootstrap/app.php):
+    // Route::scopeBindings()->group(function () {
+    //     Route::get('/tenders', ...)->middleware('can:tenders.view')->name('tenders.index');   // M2
+    //     Route::get('/tenders/{tender}', ...)->name('tenders.show');                            // policy: TenderPolicy@view
+    // });
 });
