@@ -70,6 +70,8 @@ it('ends sessions and remember tokens when an existing admin changes the passwor
         ->expectsQuestion('Repita a senha', 'Senha-Muito-Forte-2')
         ->assertSuccessful();
 
-    expect($admin->fresh()->remember_token)->not->toBe('antigo')
+    expect(AuditLog::where('action', 'platform.admin_password_changed')->where('user_id', $admin->id)->exists())->toBeTrue()
+        ->and(AuditLog::where('action', 'platform.admin_created')->exists())->toBeFalse()
+        ->and($admin->fresh()->remember_token)->not->toBe('antigo')
         ->and(DB::table('sessions')->where('user_id', $admin->id)->exists())->toBeFalse();
 });

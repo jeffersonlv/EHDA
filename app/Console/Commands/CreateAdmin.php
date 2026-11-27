@@ -77,7 +77,8 @@ class CreateAdmin extends Command
             $sessions->terminateAll($user);
         }
 
-        AuditLog::record('platform.admin_created', $user, user: $user);
+        // S-03: criação e troca de senha de admin existente ficam distintas na trilha.
+        AuditLog::record($user->wasRecentlyCreated ? 'platform.admin_created' : 'platform.admin_password_changed', $user, user: $user);
 
         $this->info("Administrador pronto: {$email}");
 
