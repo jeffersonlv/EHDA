@@ -796,3 +796,11 @@ Para o Photo Party (mesmos problemas, fora do escopo do EHDA): SEC-01, SEC-02 (p
 | S-07 | Teste de arquitetura "rota sem login exige URL assinada" anotado para o M1 na tabela de riscos/backlog. | — |
 
 Não feitos nesta rodada (não pedidos pelo diretor): S-05 (helper `Role::ofCompany()`) e S-06 (ordem das chaves de erro em `lang/pt_BR/app.php`). S-08: link para os relatórios no cabeçalho desta seção.
+
+## Aceite do diretor de TI (27/11/2026)
+
+**Status: Aceito.** Fluxo do ADR-0015 cumprido: plano (arquiteto) → implementação (dev) → QA (`M00-qa.md`) e segurança (`M00-seguranca.md`) em paralelo → correções → revisão (`M00-revisao.md`) → correções M-01/M-02 → aceite.
+
+- Verificado pelo diretor: `php artisan test` 292 testes verdes, nenhum `skip` de QA/SEC restante, Pint limpo; isolamento `forCompany()` conferido no código e nos testes.
+- Pendências que dependem do ambiente do Jef (não bloqueiam o M1): C4 em MySQL (`hostinger-dev`), headers via Apache, C15 no GitHub Actions, C16 deploy no Hostinger (domínio P3), SMTP real, falha simulada do `update.sh`.
+- Riscos aceitos: ver a tabela "Riscos aceitos e backlog" acima.

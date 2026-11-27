@@ -1,0 +1,26 @@
+{
+  "resources/css/app.css": {
+    "file": "assets/app-CP7MNfkd.css",
+    "name": "app",
+    "names": [
+      "app.css"
+    ],
+    "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/css/fonts.css": {
+    "file": "assets/fonts-CMDcOwkx.css",
+    "name": "fonts",
+    "names": [
+      "fonts.css"
+    ],
+    "src": "resources/css/fonts.css",
+    "isEntry": true
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-CK2cR9ij.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  }
+}
