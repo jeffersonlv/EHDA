@@ -20,6 +20,11 @@ class ProtectedRoleException extends DomainException
         return new self(__('permissions.errors.duplicated_system_admin'));
     }
 
+    public static function systemKeyIsReadOnly(): self
+    {
+        return new self(__('permissions.errors.system_key_read_only'));
+    }
+
     public static function inUse(): self
     {
         return new self(__('permissions.errors.role_in_use'));

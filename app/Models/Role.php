@@ -17,11 +17,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Role extends Model
 {
+    public const KEY_ADMIN = 'admin';
+
+    public const KEY_MANAGER = 'manager';
+
+    public const KEY_OPERATOR = 'operator';
+
     /** @use HasFactory<RoleFactory> */
     use BelongsToCompany, HasFactory, HasPublicUuid;
 
     /**
-     * company_id e is_system_admin nunca vêm do request.
+     * company_id, is_system_admin e system_key nunca vêm do request.
      *
      * @var list<string>
      */
@@ -55,6 +61,10 @@ class Role extends Model
         static::updating(function (Role $role) {
             if ($role->getOriginal('is_system_admin') || $role->isDirty('is_system_admin')) {
                 throw ProtectedRoleException::systemAdminIsReadOnly();
+            }
+
+            if ($role->isDirty('system_key')) {
+                throw ProtectedRoleException::systemKeyIsReadOnly();
             }
         });
 

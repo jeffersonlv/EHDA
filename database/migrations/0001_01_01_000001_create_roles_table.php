@@ -22,9 +22,13 @@ return new class extends Migration
             $table->string('description', 190)->nullable();
             // Perfil Admin do sistema: acesso total, não editável nem excluível.
             $table->boolean('is_system_admin')->default(false);
+            // Perfis padrão: chave estável (admin, manager, operator), independente do nome,
+            // que a empresa pode trocar (QA-04). Nulo nos perfis criados pela empresa.
+            $table->string('system_key', 20)->nullable();
             $table->timestamps();
 
             $table->unique(['company_id', 'name']);
+            $table->unique(['company_id', 'system_key']);
             $table->index(['company_id', 'is_system_admin']);
         });
 

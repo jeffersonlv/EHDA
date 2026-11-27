@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\Permissions\DefaultRoles;
 use Illuminate\Database\Seeder;
@@ -70,10 +69,7 @@ class DatabaseSeeder extends Seeder
 
     private function user(string $email, string $name, Company $company, string $roleKey, string $password, bool $active = true): void
     {
-        $roles = Role::withoutGlobalScope('company')->where('company_id', $company->getKey());
-        $role = $roleKey === 'admin'
-            ? $roles->where('is_system_admin', true)->firstOrFail()
-            : $roles->where('name', __("permissions.default_roles.{$roleKey}.name"))->firstOrFail();
+        $role = DefaultRoles::find($company, $roleKey) ?? throw new RuntimeException("Perfil padrão {$roleKey} ausente.");
 
         $user = User::query()->firstOrNew(['email' => $email]);
         $user->forceFill([

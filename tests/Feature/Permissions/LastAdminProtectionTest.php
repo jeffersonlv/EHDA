@@ -4,6 +4,7 @@ use App\Exceptions\LastAdminException;
 use App\Exceptions\ProtectedRoleException;
 use App\Models\Company;
 use App\Models\Role;
+use App\Services\Permissions\DefaultRoles;
 use App\Services\Permissions\PermissionManager;
 
 beforeEach(function () {
@@ -94,4 +95,25 @@ it('lets the default Gestor and Operador roles be edited', function () {
 
     expect($role->fresh()->name)->toBe('Operador de campo')
         ->and($role->fresh()->load('permissions')->permissionMatrix())->toBe(['tenders' => ['view']]);
+});
+
+it('identifies default roles by a stable key that cannot be changed', function () {
+    $role = roleOf($this->company, 'operator');
+
+    expect($role->system_key)->toBe('operator')
+        ->and(roleOf($this->company, 'admin')->system_key)->toBe('admin')
+        ->and(roleOf($this->company, 'manager')->system_key)->toBe('manager');
+
+    $role->system_key = 'manager';
+    expect(fn () => $role->save())->toThrow(ProtectedRoleException::class);
+
+    $this->manager->updateRole($role->fresh(), 'Equipe de campo');
+    app(DefaultRoles::class)->ensureFor($this->company);
+
+    expect(Role::withoutGlobalScopes()->where('company_id', $this->company->id)->count())->toBe(3)
+        ->and(roleOf($this->company, 'operator')->name)->toBe('Equipe de campo');
+});
+
+it('keeps system_key out of mass assignment', function () {
+    expect((new Role)->getFillable())->toBe(['name', 'description']);
 });

@@ -40,6 +40,7 @@ return [
         'forbidden' => 'Você não tem permissão para esta ação.',
         'system_admin_read_only' => 'O perfil Admin do sistema não pode ser editado nem excluído.',
         'duplicated_system_admin' => 'A empresa já tem o perfil Admin do sistema.',
+        'system_key_read_only' => 'A identificação de perfil padrão não pode ser alterada.',
         'role_in_use' => 'Este perfil tem usuários. Mude o perfil deles antes de excluir.',
         'last_admin' => 'A empresa precisa de ao menos um usuário Admin ativo.',
     ],

@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Permissions\DefaultRoles;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 
@@ -66,11 +67,6 @@ class UserFactory extends Factory
             return null;
         }
 
-        $companyId = $company instanceof Company ? $company->getKey() : $company;
-        $roles = Role::withoutGlobalScope('company')->where('company_id', $companyId);
-
-        return $admin
-            ? $roles->where('is_system_admin', true)->value('id')
-            : $roles->where('name', __('permissions.default_roles.operator.name'))->value('id');
+        return DefaultRoles::find($company, $admin ? Role::KEY_ADMIN : Role::KEY_OPERATOR)?->getKey();
     }
 }

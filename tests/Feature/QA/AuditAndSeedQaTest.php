@@ -106,7 +106,7 @@ describe('seeds', function () {
         $this->seed(DatabaseSeeder::class);
 
         expect(Role::withoutGlobalScopes()->where('company_id', $companyA->id)->count())->toBe(3);
-    })->skip('BUG QA-04: DefaultRoles::ensureFor() identifica Gestor/Operador pelo nome traduzido; renomear e rodar o seed de novo cria outro perfil');
+    });
 
     it('queues no e-mails when seeding', function () {
         $this->seed(DatabaseSeeder::class);

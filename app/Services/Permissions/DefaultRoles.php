@@ -37,33 +37,34 @@ class DefaultRoles
             $operator[$module->value] = [PermissionAction::View->value, PermissionAction::Create->value, PermissionAction::Update->value];
         }
 
-        return ['manager' => $all, 'operator' => $operator];
+        return [Role::KEY_MANAGER => $all, Role::KEY_OPERATOR => $operator];
     }
 
     /**
-     * Cria (ou completa, se já existirem) os perfis padrão. Idempotente: perfis
-     * existentes não são alterados. Devolve o perfil Admin do sistema.
+     * Cria (ou completa, se faltar algum) os perfis padrão. Idempotente: perfis
+     * existentes — mesmo renomeados ou com permissões editadas — são reconhecidos
+     * pela chave estável system_key e não são alterados (QA-04). Devolve o Admin.
      */
     public function ensureFor(Company $company): Role
     {
         return DB::transaction(function () use ($company) {
-            $roles = Role::withoutGlobalScope('company')->where('company_id', $company->getKey());
+            $existing = Role::withoutGlobalScope('company')
+                ->where('company_id', $company->getKey())
+                ->whereNotNull('system_key')
+                ->get()
+                ->keyBy('system_key');
 
-            $admin = (clone $roles)->where('is_system_admin', true)->first()
-                ?? $this->create($company, __('permissions.default_roles.admin.name'), __('permissions.default_roles.admin.description'), true);
+            $admin = $existing->get(Role::KEY_ADMIN)
+                ?? $this->create($company, Role::KEY_ADMIN, true);
 
-            $presets = self::presets();
-
-            foreach (['manager', 'operator'] as $key) {
-                $name = __("permissions.default_roles.{$key}.name");
-
-                if ((clone $roles)->where('name', $name)->exists()) {
+            foreach (self::presets() as $key => $matrix) {
+                if ($existing->has($key)) {
                     continue;
                 }
 
-                $role = $this->create($company, $name, __("permissions.default_roles.{$key}.description"), false);
+                $role = $this->create($company, $key, false);
 
-                foreach ($presets[$key] as $module => $actions) {
+                foreach ($matrix as $module => $actions) {
                     foreach ($actions as $action) {
                         $role->permissions()->create(['module' => $module, 'action' => $action]);
                     }
@@ -74,13 +75,44 @@ class DefaultRoles
         });
     }
 
-    private function create(Company $company, string $name, string $description, bool $systemAdmin): Role
+    /**
+     * Perfil padrão da empresa pela chave estável.
+     */
+    public static function find(Company|int $company, string $key): ?Role
     {
-        $role = new Role(['name' => $name, 'description' => $description]);
+        return Role::withoutGlobalScope('company')
+            ->where('company_id', $company instanceof Company ? $company->getKey() : $company)
+            ->where('system_key', $key)
+            ->first();
+    }
+
+    private function create(Company $company, string $key, bool $systemAdmin): Role
+    {
+        $role = new Role([
+            'name' => $this->availableName($company, __("permissions.default_roles.{$key}.name")),
+            'description' => __("permissions.default_roles.{$key}.description"),
+        ]);
         $role->company_id = $company->getKey();
         $role->is_system_admin = $systemAdmin;
+        $role->system_key = $key;
         $role->save();
 
         return $role;
+    }
+
+    /**
+     * Se a empresa já usa o nome padrão num perfil próprio, acrescenta um sufixo.
+     */
+    private function availableName(Company $company, string $name): string
+    {
+        $candidate = $name;
+        $n = 2;
+
+        while (Role::withoutGlobalScope('company')->where('company_id', $company->getKey())->where('name', $candidate)->exists()) {
+            $candidate = "{$name} ({$n})";
+            $n++;
+        }
+
+        return $candidate;
     }
 }

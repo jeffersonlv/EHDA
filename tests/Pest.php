@@ -3,6 +3,7 @@
 use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Permissions\DefaultRoles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -34,9 +35,5 @@ function platformAdmin(array $attributes = []): User
 
 function roleOf(Company $company, string $role): Role
 {
-    $query = Role::withoutGlobalScope('company')->where('company_id', $company->getKey());
-
-    return $role === 'admin'
-        ? $query->where('is_system_admin', true)->firstOrFail()
-        : $query->where('name', __("permissions.default_roles.{$role}.name"))->firstOrFail();
+    return DefaultRoles::find($company, $role) ?? throw new RuntimeException("Perfil padrão {$role} ausente.");
 }
