@@ -1,6 +1,6 @@
 # ADR-0008: Orçamento com data de solicitação, em uma tabela única
 
-- **Status:** Proposta
+- **Status:** Aceita (2026-11-27)
 - **Data:** 2026-11-27
 
 ## Contexto
@@ -9,9 +9,7 @@ O fluxo tem duas etapas: a empresa solicita o orçamento e depois registra a dev
 
 ## Decisão
 
-**Aceito:** o orçamento registra a data de solicitação (e a data da resposta).
-
-**Proposto:** solicitação e devolutiva ficam na mesma tabela `ORCAMENTO`, com status "aguardando feedback" ou "respondido". Solicitar a vários fornecedores cria um orçamento por fornecedor.
+O orçamento registra a data de solicitação (e a data da resposta). Solicitação e devolutiva ficam na mesma tabela `ORCAMENTO`, com status "aguardando feedback" ou "respondido". Solicitar a vários fornecedores cria um orçamento por fornecedor.
 
 ## Alternativas consideradas
 

@@ -30,25 +30,21 @@ Atualizado em 27/11/2026. As decisões formais, com contexto e alternativas, fic
 | R6 | Nota de empenho, compra e nota fiscal só existem se o edital foi vencido. |
 | R7 | As telas têm que funcionar em celular, tablet e desktop **sem perder informação**, com espaçamento consistente (nenhum texto colado na borda). |
 
-## Decisões em aberto (precisam de confirmação)
+## Decisões tomadas em 27/11/2026
 
-Assumidas pelo designer de UX para montar as telas. Confirmar ou corrigir antes da spec.
+As suposições D1–D10 foram decididas. Detalhes em `decisoes/`.
 
-| # | Suposição atual | Impacto |
+| # | Decisão | ADR |
 |---|---|---|
-| D1 | **Resultado por edital inteiro, não por item.** | **Alto**: em pregão é comum vencer alguns itens e perder outros; resultado por item muda modelo de dados e pós-venda. |
-| D2 | Status "Agendado" para editais antes da sessão. | Baixo |
-| D3 | Edital ganha os campos "Objeto" e "Portal/local"; itens têm unidade e quantidade. | Baixo |
-| D4 | Cada órgão corresponde a uma UASG (unidade compradora). | Médio |
-| D5 | Solicitar orçamento a vários fornecedores cria um orçamento por fornecedor. | Médio |
-| D6 | Na calculadora, "preço" = custo do fornecedor; um "preço de referência" opcional é necessário para o veredito "compensa?". | Médio |
-| D7 | Contatos com telefone, celular/WhatsApp e e-mail. | Baixo |
-| D8 | Roles fixas: Admin, Gestor, Operador, com matriz de permissões proposta na tela de Configurações. | Médio |
-| D9 | Configurações da empresa incluem tributo padrão e dias de alerta de vencimento de documentos. | Baixo |
-| D10 | Orçamento único (solicitação + devolutiva na mesma tabela). | Médio |
+| D1 | Resultado **por item** do edital; status do edital derivado dos itens; pós-venda com ao menos um item vencido. | 0010 |
+| D2–D4, D7, D9 | Suposições de UX aprovadas como estão. | 0013 |
+| D5, D10 | Orçamento em tabela única; um orçamento por fornecedor. | 0008 |
+| D6 | Fórmula da calculadora aprovada e exibida na tela como referência. | 0007 |
+| D8 | A empresa cria os próprios perfis (padrão: Admin, Gestor, Operador); permissões por módulo com Ver, Criar, Editar, Excluir e Exportar; ajuste individual por usuário que permite ou nega; só o Admin gerencia. | 0012 |
+
+Ainda em aberto: domínio de produção (P3 do plano do M0).
 
 ## Próximos passos
 
-1. Fechar D1–D10.
-2. Identidade visual: trocar o azul do sistema (#1F4FD1 e variações) pelo verde no tom do Palmeiras, a pedido do cliente. Só a cor: sem escudo, nome ou outros elementos da marca do clube. Conferir contraste dos textos. (Agendado para depois.)
-3. Desenvolvimento por módulos com agentes especializados, conforme `SPEC.md` e ADR-0015.
+1. Identidade visual: trocar o azul do sistema (#1F4FD1 e variações) pelo verde no tom do Palmeiras, a pedido do cliente. Só a cor: sem escudo, nome ou outros elementos da marca do clube. Conferir contraste dos textos. (Agendado para depois.)
+2. Desenvolvimento por módulos com agentes especializados, conforme `SPEC.md` e ADR-0015.

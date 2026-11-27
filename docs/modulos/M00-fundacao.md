@@ -655,3 +655,14 @@ Padrões adotados para destravar o M0. Jef pode revisar qualquer item; mudanças
 | P10 | Sim: `docs/modelo-de-dados.md` passa a seguir a SPEC (nomes em inglês, `role` string). Atualizado pelo diretor. |
 | P11 | Busca global e notificações ficam para o **M6**; no M0 os ícones não aparecem (D9). |
 | P12 | `audit_logs`: leitura pelo admin da plataforma (M8) e pelo admin da empresa (M6, depende do ADR-0012). IP anonimizado após **90 dias** por job agendado, como no PP. |
+
+### Atualização após decisões de 27/11/2026 (diretor de TI)
+
+O ADR-0012 foi **aceito** (perfis criados pela empresa, permissões por módulo com Ver/Criar/Editar/Excluir/Exportar, ajuste individual permitir/negar, só o Admin gerencia). Isso muda o plano:
+
+- **B1 e B2 resolvidos.** Sai o enum provisório `platform_admin`/`member` (D1 e P2 deste plano ficam substituídos). Entra: `users.is_platform_admin` (bool) + `users.role_id`; tabelas `roles`, `role_permissions`, `user_permission_overrides`.
+- **Motor de permissões no M0:** enums `Module` e `PermissionAction`; serviço de permissão efetiva (ajuste individual → perfil; Admin do sistema = tudo; "Ver" implícito em qualquer ação), cacheado por requisição; Gate/`before` e helper para policies; diretiva Blade para menu (`@canModule`). Ordem de checagem: empresa (404) antes de permissão (403).
+- **Perfis padrão:** criação de empresa (`ehda:create-company` e seed) gera Admin (sistema), Gestor e Operador; o primeiro usuário recebe Admin. Regras protegidas: Admin do sistema não editável nem excluível; último Admin ativo não pode ser removido, desativado ou rebaixado.
+- **Telas de gestão** (perfis, usuários, ajustes individuais) ficam no **M6**; o M0 entrega o motor, os seeds e os testes.
+- **Testes novos obrigatórios:** `PermissionResolverTest` (perfil, permitir, negar, Ver implícito, Admin do sistema), `LastAdminProtectionTest`, `RoleIsolationTest` (perfil de outra empresa → 404), `MenuVisibilityTest` (módulo sem Ver não aparece) e auditoria das mudanças de permissão.
+- **C17 substituído:** "Perfis padrão criados por empresa; permissão efetiva conforme ADR-0012; nenhuma checagem de permissão só no front (grep por `@can`/policies nas rotas)."

@@ -1,6 +1,6 @@
 # ADR-0013: Suposições de UX para o MVP
 
-- **Status:** Proposta
+- **Status:** Aceita (aprovada por Jef em 2026-11-27)
 - **Data:** 2026-11-27
 
 ## Contexto
@@ -9,7 +9,7 @@ O designer de UX precisou assumir detalhes não definidos para desenhar as telas
 
 ## Decisão
 
-Itens a confirmar:
+Itens aprovados:
 - Status "Agendado" para editais antes da sessão.
 - Edital com os campos "Objeto" e "Portal/local"; itens com unidade e quantidade.
 - Cada órgão público corresponde a uma UASG (unidade compradora).
@@ -19,8 +19,8 @@ Itens a confirmar:
 
 ## Alternativas consideradas
 
-Cada item pode ser confirmado, alterado ou movido para um ADR próprio.
+Cada item podia ser alterado ou movido para um ADR próprio; todos foram aprovados como estão.
 
 ## Consequências
 
-- Itens confirmados viram critério das telas e da spec.
+- Todos os itens viram critério das telas e da spec.
