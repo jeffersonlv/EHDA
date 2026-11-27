@@ -62,7 +62,10 @@ def expand(s, ctx):
 def select_fix(s):
     def rep(m):
         val=m.group(2); inner=m.group(3)
-        inner=inner.replace("<option>%s</option>"%val, "<option selected>%s</option>"%val, 1)
+        if '<option value="%s"' % val in inner:
+            inner=inner.replace('<option value="%s"' % val, '<option selected value="%s"' % val, 1)
+        else:
+            inner=inner.replace("<option>%s</option>"%val, "<option selected>%s</option>"%val, 1)
         return m.group(1)+inner+"</select>"
     return re.sub(r'(<select\b[^>]*\bvalue="([^"]*)"[^>]*>)(.*?)</select>', rep, s, flags=re.S)
 

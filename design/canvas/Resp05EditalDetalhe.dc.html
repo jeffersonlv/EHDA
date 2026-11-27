@@ -29,12 +29,17 @@ table.rt tbody tr:last-child td{padding-bottom:16px}
 .banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-radius:8px}
 .dlg-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 24px;border-bottom:1px solid #DFE3E8}
 .dlg-b{display:flex;flex-direction:column;gap:18px;padding:20px 24px;flex:1;overflow-y:auto}
+.dlg-b>*{flex:none}
 .dlg-f{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid #DFE3E8;background:#FAFBFC}
 .ehda-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 32px}
 .side{padding:20px 16px}
 .actbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .ehda-mbar,.ehda-bnav{display:none}
 .cv{min-width:0}
+.mhR{min-height:1400px}
+.sw{width:18px;height:18px;margin:0;accent-color:#1F4FD1;cursor:pointer;flex:none}
+.sw:disabled{cursor:not-allowed}
+.na{font-size:12px;color:#566070}
 .ehda-frame .ehda-mbar,.ehda-frame .ehda-bnav,.ehda-frame .actbar,.ehda-frame .dlg-f{position:static!important}
 @container ehda (max-width:1023px){
 .ehda-side,.ehda-top{display:none!important}
@@ -61,6 +66,13 @@ table.rt td.rt-t{padding:6px 16px 12px!important;margin-bottom:6px;border-bottom
 table.rt td.rt-t::before,table.rt td.rt-a::before{display:none}
 table.rt td.rt-a{padding-top:12px!important}
 table.rt td.rt-e{display:none}
+.mhR{min-height:1800px}
+.sw{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:#B9C1CC;position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
+.sw:checked{background:#1F4FD1}
+.sw:checked::after{left:21px}
+.sw:disabled{opacity:.65}
+table.rt td .swl{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
 table.rt td.rt-a>.cv{display:flex;flex-wrap:wrap;gap:8px}
 table.rt td.rt-a>.cv>*,table.rt td.rt-a>.cv>div{flex:1 1 auto;justify-content:center}
 table.rt td.rt-a>.cv>div>*{flex:1 1 auto;justify-content:center}
@@ -74,6 +86,7 @@ table.rt td.rt-a>.cv>div>*{flex:1 1 auto;justify-content:center}
 }
 @container ehda (max-width:599px){
 .page{padding:16px 16px 24px}
+.mhR{min-height:2550px}
 .ehda-mbar{padding:8px 16px 10px!important}
 .tabs{flex-wrap:wrap;gap:8px!important;border-bottom:none!important;padding:0!important;overflow:visible!important}
 .tabs>a{border:1px solid #DFE3E8!important;border-radius:999px;padding:0 16px!important;min-height:44px!important;background:#FFFFFF}
@@ -101,9 +114,9 @@ table.rt tbody{grid-template-columns:minmax(0,1fr);padding:16px}
 }
 </style>
 </helmet>
-<div style="width: 2930px; height: 3665px; box-sizing: border-box; padding: 64px; background: #FFFFFF; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #151A23; display: flex; flex-direction: column; gap: 56px; overflow: hidden"><header style="display: flex; flex-direction: column; gap: 14px; max-width: 2400px"><span style="font: 600 20px/1.2 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #566070">EHDA — Adaptação a dispositivos · Tela 05 de 21</span><h1 style="margin: 0; font: 600 56px/1.1 'Space Grotesk', Inter, system-ui, sans-serif; color: #151A23">Edital — dados e itens</h1><p style="margin: 0; font: 400 26px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #2C3340"><strong style="font-weight: 600">No celular:</strong> Abas em pílulas, todas visíveis; itens viram cards; o resumo desce para depois do conteúdo.</p><p style="margin: 0; font: 500 20px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #566070">Celular 390 px · Tablet 768 px · Desktop 1440 px</p></header><div style="display: flex; gap: 64px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 16px; flex: none"><span style="font: 600 22px/1.2 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #3D4450">Celular · 390 px</span><div style="width: 414px; box-sizing: border-box; border: 12px solid #23272F; border-radius: 40px; background: #23272F; box-shadow: 0 24px 48px rgba(17,22,32,0.14)"><div style="width: 390px; border-radius: 28px; overflow: hidden; background: #F4F5F7"><div style="margin-top: -0px"><dc-import name="EditalDetalhe" frame="{{ true }}" hint-size="390px,3079px"></dc-import></div></div></div></div><div style="display: flex; flex-direction: column; gap: 16px; flex: none"><span style="font: 600 22px/1.2 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #3D4450">Tablet · 768 px</span><div style="width: 796px; box-sizing: border-box; border: 14px solid #23272F; border-radius: 32px; background: #23272F; box-shadow: 0 24px 48px rgba(17,22,32,0.14)"><div style="width: 768px; border-radius: 18px; overflow: hidden; background: #F4F5F7"><div style="margin-top: -0px"><dc-import name="EditalDetalhe" frame="{{ true }}" hint-size="768px,1913px"></dc-import></div></div></div></div><div style="display: flex; flex-direction: column; gap: 16px; flex: none"><span style="font: 600 22px/1.2 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #3D4450">Desktop · 1440 px</span><div style="width: 1464px; box-sizing: border-box; border: 12px solid #23272F; border-radius: 16px; background: #23272F; box-shadow: 0 24px 48px rgba(17,22,32,0.14)"><div style="width: 1440px; border-radius: 6px; overflow: hidden; background: #F4F5F7"><div style="margin-top: -0px"><dc-import name="EditalDetalhe" frame="{{ true }}" hint-size="1440px,1070px"></dc-import></div></div></div></div></div></div>
+<div style="width: 2930px; height: 4153px; box-sizing: border-box; padding: 64px; background: #FFFFFF; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #151A23; display: flex; flex-direction: column; gap: 56px; overflow: hidden"><header style="display: flex; flex-direction: column; gap: 14px; max-width: 2400px"><span style="font: 600 20px/1.2 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #566070">EHDA — Adaptação a dispositivos · Tela 05 de 23</span><h1 style="margin: 0; font: 600 56px/1.1 'Space Grotesk', Inter, system-ui, sans-serif; color: #151A23">Edital — dados e itens</h1><p style="margin: 0; font: 400 26px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #2C3340"><strong style="font-weight: 600">No celular:</strong> Abas em pílulas; cada item vira um card com seu resultado, quantidade e orçamentos.</p><p style="margin: 0; font: 500 20px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #566070">Celular 390 px · Tablet 768 px · Desktop 1440 px</p></header><div style="display: flex; gap: 64px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 16px; flex: none"><span style="font: 600 22px/1.2 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #3D4450">Celular · 390 px</span><div style="width: 414px; box-sizing: border-box; border: 12px solid #23272F; border-radius: 40px; background: #23272F; box-shadow: 0 24px 48px rgba(17,22,32,0.14)"><div style="width: 390px; border-radius: 28px; overflow: hidden; background: #F4F5F7"><div style="margin-top: -0px"><dc-import name="EditalDetalhe" frame="{{ true }}" hint-size="390px,3567px"></dc-import></div></div></div></div><div style="display: flex; flex-direction: column; gap: 16px; flex: none"><span style="font: 600 22px/1.2 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #3D4450">Tablet · 768 px</span><div style="width: 796px; box-sizing: border-box; border: 14px solid #23272F; border-radius: 32px; background: #23272F; box-shadow: 0 24px 48px rgba(17,22,32,0.14)"><div style="width: 768px; border-radius: 18px; overflow: hidden; background: #F4F5F7"><div style="margin-top: -0px"><dc-import name="EditalDetalhe" frame="{{ true }}" hint-size="768px,2123px"></dc-import></div></div></div></div><div style="display: flex; flex-direction: column; gap: 16px; flex: none"><span style="font: 600 22px/1.2 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #3D4450">Desktop · 1440 px</span><div style="width: 1464px; box-sizing: border-box; border: 12px solid #23272F; border-radius: 16px; background: #23272F; box-shadow: 0 24px 48px rgba(17,22,32,0.14)"><div style="width: 1440px; border-radius: 6px; overflow: hidden; background: #F4F5F7"><div style="margin-top: -0px"><dc-import name="EditalDetalhe" frame="{{ true }}" hint-size="1440px,1244px"></dc-import></div></div></div></div></div></div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 2930, "height": 3665}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 2930, "height": 4153}}'>
 class Component extends DCLogic {
   renderVals() {
     return {};
