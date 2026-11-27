@@ -671,7 +671,7 @@ O ADR-0012 foi **aceito** (perfis criados pela empresa, permissões por módulo 
 
 ## Implementação (27/11/2026, agentes `dev-backend` + `dev-frontend`)
 
-Situação: **implementado; achados de `qa` (M00-qa.md) e `seguranca` (M00-seguranca.md) corrigidos; aguardando `revisor`** (ADR-0015). Commits locais no repositório de rascunho (sem push).
+Situação: **implementado; achados de `qa` ([M00-qa.md](M00-qa.md)), `seguranca` ([M00-seguranca.md](M00-seguranca.md)) e `revisor` ([M00-revisao.md](M00-revisao.md)) corrigidos; falta o revisor conferir o diff de M-01/M-02** (ADR-0015). Commits locais no repositório de rascunho (sem push).
 
 ### O que foi feito
 
@@ -726,7 +726,7 @@ Usuários do seed (senha = `SEED_PASSWORD`): `a1@empresa-a.test` (Admin), `a2@em
 
 ### Resultado da verificação nesta sessão
 
-- `php artisan test`: **290 testes, 3134 asserções, verde, nenhum `skip`** (SQLite em memória; inclui os testes do `qa` e do `seguranca`). `npx vitest run`: 7 testes, verde. (Primeira entrega: 202 testes.)
+- `php artisan test`: **292 testes, 3144 asserções, verde, nenhum `skip`** (SQLite em memória; inclui os testes do `qa` e do `seguranca`). `npx vitest run`: 7 testes, verde. (Primeira entrega: 202 testes.)
 - `vendor/bin/pint --test`: limpo. `composer audit`: sem advisories. `npm audit --audit-level=high`: 0 vulnerabilidades.
 - `npm run build`: ok. `php artisan migrate:fresh --seed`, `migrate:rollback --step=99` e `migrate` em SQLite: ok; `db:seed` de novo não duplica. `config:cache`/`route:cache`/`view:cache`: ok.
 - `ehda:create-company` real em SQLite: cria empresa (CNPJ alfanumérico), 3 perfis, usuário Admin, auditoria e job do e-mail na tabela `jobs`; `queue:work` processa e o link sai no log.
@@ -778,5 +778,21 @@ Para o Photo Party (mesmos problemas, fora do escopo do EHDA): SEC-01, SEC-02 (p
 | SEC-07 | `email_hash` em SHA-256 sem chave (reversível por dicionário) | Avaliar troca por HMAC com chave dedicada (cuidado com a rotação da `APP_KEY`) | Avaliar no M8 |
 | SEC-09 | `audit_logs` append-only só por convenção | Bloquear `update`/`delete` no model (exceto anonimização de IP) e avaliar encadeamento de hash | M8 |
 | SEC-10 | Sem alerta ativo de eventos de segurança | Resumo agendado do canal `security` por e-mail (SMTP do Hostinger) | M8 |
+| S-07 (revisão) | Rota fora de `auth` que faça binding de model com `BelongsToCompany` precisa de URL assinada que confira a empresa codificada na assinatura | Teste de arquitetura + caminho único de URL assinada (usar `forCompany()` só sem usuário) | M1 |
+| S-02 (revisão) | "Manter conectado" vale para um aparelho por vez (o token é trocado a cada login com a opção marcada) | Aceito (mais seguro); explicar na ajuda; se incomodar, token por aparelho em tabela própria | M6 |
 | SEC-13 | Admin da plataforma pode gravar registro de qualquer empresa informando `company_id` (X5) | Restringir a um caminho explícito e auditado ao criar o CRUD de empresas | M6 |
 | P9 | 2FA do admin da plataforma | Risco aceito até o M8 (resposta do diretor) | M8 |
+
+### Correções da revisão final (M00-revisao.md)
+
+| Item | Correção | Testes |
+|---|---|---|
+| M-01 (obrigatório) | `BelongsToCompany::forCompany()` só troca o escopo global quando **não** há usuário autenticado (jobs, comandos, URLs assinadas). Com usuário logado o escopo continua e o filtro é somado: logado na empresa A, `forCompany(B)` devolve vazio (fail closed, escolhido em vez de exceção); admin da plataforma também recebe vazio. Comentário enganoso do teste corrigido. | `CompanyIsolationTest`: "never widens access with forCompany() while authenticated" (`Probe` e `Role` → 0 para B; A → só A) e, sem login, `forCompany(B)` → só registros da B (`Probe` e `Role`) |
+| M-02 (obrigatório) | `deploy/update.sh` com `set -Eeuo pipefail`: o trap `ERR` também dispara em falhas dentro de funções (`composer_run`); o site continua em manutenção e a mensagem de ajuda aparece. | `bash -n` + simulação local de `set -E` com falha dentro de função; simulação completa no `hostinger-dev` continua pendente |
+| S-01 | `User::canManageCompany()` (Admin do sistema da própria empresa + `canSignIn()`), usado pelo Gate `manage-company` e por `ManagedByCompanyAdmin` (Role/UserPolicy). | suíte existente |
+| S-03 | `ehda:create-admin` audita `platform.admin_password_changed` quando só troca a senha de admin existente (`platform.admin_created` só na criação). | `CreateAdminTest` |
+| S-04 | `ProductionHardening` registra cada aviso `critical` (driver de sessão, `APP_DEBUG`) uma vez por processo PHP, não a cada requisição. | `ProductionHardeningTest` |
+| S-02 | Registrado: **"Manter conectado" vale para um aparelho por vez** — marcar a opção num aparelho troca o token e encerra o "lembrar" do outro (a sessão aberta continua até expirar). Ver tabela de riscos/backlog (M6). | — |
+| S-07 | Teste de arquitetura "rota sem login exige URL assinada" anotado para o M1 na tabela de riscos/backlog. | — |
+
+S-05 (helper `Role::ofCompany()`), S-06 (ordem das chaves de erro) e S-08 (link para os relatórios, feito no cabeçalho desta seção) não exigiram mais nada além do registrado.
