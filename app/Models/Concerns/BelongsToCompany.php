@@ -19,8 +19,8 @@ use LogicException;
  *   withoutGlobalScope('company') de forma explícita.
  * - Sem usuário autenticado (requisição anônima, fila, cron, comandos) também nega
  *   tudo (fail closed, SEC-03). Acessos legítimos sem login — jobs, comandos e as
- *   futuras URLs assinadas — usam o escopo local forCompany(), que troca o escopo
- *   global por um filtro explícito de empresa (D5).
+ *   futuras URLs assinadas — usam o escopo local forCompany(), que só sem usuário
+ *   troca o escopo global por um filtro explícito de empresa (D5, M-01).
  * - Na criação, company_id é preenchido com a empresa do usuário autenticado;
  *   outro valor lança LogicException. company_id nunca é mass-assignable.
  */
@@ -70,14 +70,21 @@ trait BelongsToCompany
     }
 
     /**
-     * Filtro explícito por empresa para jobs, comandos e URLs assinadas (sem usuário
-     * autenticado). Substitui o escopo global "company" pelo filtro da empresa informada.
+     * Filtro explícito por empresa para jobs, comandos e URLs assinadas.
+     *
+     * - Sem usuário autenticado: troca o escopo global "company" pelo filtro da empresa informada.
+     * - Com usuário autenticado (M-01): o escopo global continua valendo e o filtro é somado.
+     *   Logado na empresa A, forCompany(B) devolve vazio (fail closed); nunca amplia o acesso.
      */
     public function scopeForCompany(Builder $query, Company|int $company): Builder
     {
         $id = $company instanceof Company ? $company->getKey() : $company;
 
-        return $query->withoutGlobalScope('company')->where($this->qualifyColumn('company_id'), $id);
+        if (! Auth::user() instanceof User) {
+            $query->withoutGlobalScope('company');
+        }
+
+        return $query->where($this->qualifyColumn('company_id'), $id);
     }
 
     public function company(): BelongsTo

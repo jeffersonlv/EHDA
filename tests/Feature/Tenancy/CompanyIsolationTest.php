@@ -112,10 +112,22 @@ it('denies everything without an authenticated user and filters explicitly with 
         ->and(Probe::query()->forCompany($this->companyB)->pluck('name')->all())->toBe(['Probe B'])
         ->and(Probe::query()->forCompany($this->companyA->id)->pluck('name')->all())->toBe(['Probe A']);
 
-    // Com usuário autenticado, forCompany() de outra empresa não amplia o acesso pelo escopo:
-    // é uma ferramenta de código de sistema, não de rota (a rota usa o escopo + policy).
+    expect(Role::query()->forCompany($this->companyB)->pluck('company_id')->unique()->all())->toBe([$this->companyB->id]);
+});
+
+it('never widens access with forCompany() while authenticated (M-01)', function () {
+    // Com usuário logado o escopo global continua valendo e forCompany() só soma o filtro:
+    // pedir outra empresa devolve vazio (fail closed).
     $this->actingAs($this->userA);
-    expect(Probe::query()->count())->toBe(1);
+
+    expect(Probe::query()->forCompany($this->companyB)->count())->toBe(0)
+        ->and(Role::query()->forCompany($this->companyB)->count())->toBe(0)
+        ->and(Probe::query()->forCompany($this->companyA)->pluck('name')->all())->toBe(['Probe A'])
+        ->and(Role::query()->forCompany($this->companyA)->count())->toBe(3);
+
+    $this->actingAs(platformAdmin());
+    expect(Probe::query()->forCompany($this->companyB)->count())->toBe(0)
+        ->and(Role::query()->forCompany($this->companyB)->count())->toBe(0);
 });
 
 it('uses random UUID v4 public keys in URLs', function () {
