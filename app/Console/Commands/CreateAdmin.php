@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\SessionTerminator;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * Cria (ou atualiza) o administrador da plataforma. A senha é pedida de forma
@@ -17,7 +19,7 @@ class CreateAdmin extends Command
 
     protected $description = 'Cria ou atualiza o administrador da plataforma (sem empresa)';
 
-    public function handle(): int
+    public function handle(SessionTerminator $sessions): int
     {
         $email = mb_strtolower(trim((string) $this->argument('email')));
 
@@ -36,8 +38,13 @@ class CreateAdmin extends Command
             return self::FAILURE;
         }
 
-        if (mb_strlen($password) < 12) {
-            $this->error('Use pelo menos 12 caracteres.');
+        // SEC-06: mesma regra de senha forte do sistema (Password::defaults()), com mínimo de 12.
+        $validator = Validator::make(['password' => $password], ['password' => ['required', 'string', 'min:12', 'max:200', Password::defaults()]]);
+
+        if ($validator->fails()) {
+            foreach ($validator->errors()->all() as $message) {
+                $this->error($message);
+            }
 
             return self::FAILURE;
         }
@@ -57,7 +64,18 @@ class CreateAdmin extends Command
         $user->role_id = null;
         $user->active = true;
         $user->email_verified_at ??= now();
+
+        if ($user->exists) {
+            // Senha trocada: invalida "Manter conectado" e sessões abertas do admin.
+            $user->remember_token = null;
+            $user->remember_issued_at = null;
+        }
+
         $user->save();
+
+        if (! $user->wasRecentlyCreated) {
+            $sessions->terminateAll($user);
+        }
 
         AuditLog::record('platform.admin_created', $user, user: $user);
 

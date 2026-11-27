@@ -1,6 +1,7 @@
 <?php
 
 use App\Notifications\QueuedResetPassword;
+use App\Services\SessionTerminator;
 use App\Support\ProductionHardening;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,7 +37,7 @@ it('builds the password reset link from APP_URL, never from the Host header, in 
 });
 
 it('forces secure session cookies and disables debug in production', function () {
-    config(['app.url' => 'https://ehda.example.com', 'session.secure' => false, 'app.debug' => true]);
+    config(['app.url' => 'https://ehda.example.com', 'session.secure' => false, 'app.debug' => true, 'session.driver' => 'database']);
     Log::shouldReceive('critical')->once();
 
     ProductionHardening::apply(true);
@@ -135,4 +136,20 @@ it('rejects POST requests without a CSRF token', function () {
     $this->post(route('login'), ['email' => $user->email, 'password' => 'Password!123'])->assertStatus(419);
     $this->post(route('login'), ['email' => $user->email, 'password' => 'Password!123'], ['Sec-Fetch-Site' => 'cross-site'])->assertStatus(419);
     $this->assertGuest();
+});
+
+it('warns when the session driver cannot terminate sessions (SEC-14)', function () {
+    config(['app.url' => 'https://ehda.example.com', 'session.driver' => 'file', 'app.debug' => false]);
+    Log::shouldReceive('critical')->once()->withArgs(fn (string $message) => str_contains($message, 'SESSION_DRIVER'));
+
+    ProductionHardening::apply(true);
+});
+
+it('logs to the security channel when sessions cannot be terminated (SEC-14)', function () {
+    config(['session.driver' => 'file']);
+    $logger = Mockery::mock();
+    $logger->shouldReceive('warning')->once()->withArgs(fn (string $message, array $context) => $context['driver'] === 'file');
+    Log::shouldReceive('channel')->with('security')->andReturn($logger);
+
+    expect(app(SessionTerminator::class)->terminateAll(memberFor()))->toBe(0);
 });

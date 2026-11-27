@@ -33,6 +33,11 @@ class ProductionHardening
             }
         }
 
+        // SEC-14: derrubar sessões (senha redefinida) depende do driver database.
+        if (config('session.driver') !== 'database') {
+            Log::critical('SESSION_DRIVER diferente de "database" em produção: a redefinição de senha não derruba as sessões abertas. Corrija o .env.');
+        }
+
         if (config('app.debug')) {
             config(['app.debug' => false]);
             Log::critical('APP_DEBUG=true em produção: desligado automaticamente. Corrija o .env.');
