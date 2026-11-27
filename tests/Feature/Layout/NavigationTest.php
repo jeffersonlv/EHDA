@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Company;
 use Illuminate\Support\Facades\Route;
 
 it('renders the sidebar, the mobile bar and the bottom navigation with their aria labels', function () {
@@ -56,4 +57,20 @@ it('logs out from the layout via POST forms only', function () {
 
     expect(substr_count($html, 'action="'.route('logout').'"'))->toBe(2)
         ->and($html)->not->toContain('href="'.route('logout').'"');
+});
+
+it('shows a long company name in full on the desktop top bar (QA-05)', function () {
+    $company = Company::factory()->create(['name' => str_repeat('Comércio de Materiais Hospitalares ', 3).'Ltda']);
+    $html = $this->actingAs(memberFor($company))->get('/dashboard')->getContent();
+
+    expect($html)->toMatch('/<strong class="[^"]*break-words[^"]*">'.preg_quote(e($company->name), '/').'<\/strong>/')
+        ->and($html)->not->toMatch('/<strong class="[^"]*truncate[^"]*">'.preg_quote(e($company->name), '/').'/');
+});
+
+it('keeps the CNPJ in one line and the status badge at content width on /admin (QA-05)', function () {
+    Company::factory()->create(['cnpj' => '11222333000181']);
+
+    $this->actingAs(platformAdmin())->get('/admin')
+        ->assertSee('class="whitespace-nowrap tabular-nums">11.222.333/0001-81', false)
+        ->assertSee('badge justify-self-start', false);
 });

@@ -31,12 +31,12 @@
                                     <span class="text-xs text-ink-muted">{{ $company->legal_name }}</span>
                                 </span>
                             </td>
-                            <td data-label="{{ __('admin.companies.cnpj') }}" class="tabular-nums">{{ $company->formattedCnpj() }}</td>
+                            <td data-label="{{ __('admin.companies.cnpj') }}" class="whitespace-nowrap tabular-nums">{{ $company->formattedCnpj() }}</td>
                             <td data-label="{{ __('admin.companies.users') }}" class="tabular-nums">{{ $company->users_count }}</td>
                             <td data-label="{{ __('admin.companies.status') }}">
-                                <span @class(['badge', 'badge-success' => $company->isActive(), 'badge-warning' => ! $company->isActive()])>{{ $company->status->label() }}</span>
+                                <span @class(['badge justify-self-start', 'badge-success' => $company->isActive(), 'badge-warning' => ! $company->isActive()])>{{ $company->status->label() }}</span>
                             </td>
-                            <td data-label="{{ __('admin.companies.created_at') }}" class="tabular-nums">{{ $company->created_at->timezone($timezone)->format(__('app.formats.date')) }}</td>
+                            <td data-label="{{ __('admin.companies.created_at') }}" class="whitespace-nowrap tabular-nums">{{ $company->created_at->timezone($timezone)->format(__('app.formats.date')) }}</td>
                         </tr>
                     @endforeach
                 </tbody>

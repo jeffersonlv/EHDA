@@ -1,19 +1,20 @@
 @props(['user', 'contextLabel' => null, 'contextName' => ''])
 {{-- Barra superior do desktop (≥ 1024). Busca global e notificações ficam para o M6 (P11). --}}
 <header class="hidden items-center gap-4 border-b border-line bg-surface px-8 py-2.5 lg:flex">
-    <div class="flex min-w-0 items-center gap-2.5">
+    {{-- QA-05: nome longo quebra linha em vez de ser cortado (ADR-0009, sem perda de informação). --}}
+    <div class="flex min-w-0 flex-1 items-baseline gap-2.5">
         @if ($contextLabel)
-            <span class="text-xs text-ink-muted">{{ $contextLabel }}</span>
+            <span class="shrink-0 text-xs text-ink-muted">{{ $contextLabel }}</span>
         @endif
-        <strong class="truncate text-[0.84375rem] font-semibold text-ink">{{ $contextName }}</strong>
+        <strong class="min-w-0 break-words text-[0.84375rem] font-semibold leading-snug text-ink">{{ $contextName }}</strong>
     </div>
 
-    <div x-data="userMenu" x-on:keydown.escape.window="close" x-on:click.outside="close" class="relative ml-auto">
+    <div x-data="userMenu" x-on:keydown.escape.window="close" x-on:click.outside="close" class="relative ml-auto shrink-0">
         <button type="button" x-ref="trigger" x-on:click="toggle" x-bind:aria-expanded="expanded" aria-expanded="false" aria-haspopup="true" aria-controls="menu-conta"
                 class="flex min-h-touch items-center gap-2.5 rounded-lg border border-line bg-surface py-1.5 pl-1.5 pr-2.5 hover:bg-surface-alt">
             <span class="avatar h-[1.875rem] w-[1.875rem]" aria-hidden="true">{{ $user->initials() }}</span>
-            <span class="flex flex-col items-start leading-tight">
-                <span class="text-[0.8125rem] font-semibold text-ink">{{ $user->name }}</span>
+            <span class="flex max-w-[15rem] flex-col items-start text-left leading-tight">
+                <span class="break-words text-[0.8125rem] font-semibold text-ink">{{ $user->name }}</span>
                 <span class="text-[0.71875rem] text-ink-muted">{{ $user->roleLabel() }}</span>
             </span>
             <x-icon name="chevron-down" :size="14" class="text-ink-muted" />
