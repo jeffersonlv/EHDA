@@ -8,7 +8,8 @@
 # O GitHub Actions compila o front e commita public/build, então aqui só precisa de
 # git + composer install + migrations + caches. Usa a chave de deploy ~/.ssh/ehda_deploy
 # (Host github-ehda no ~/.ssh/config). Domínio de produção ainda não definido (P3).
-set -euo pipefail
+# -E (errtrace): o trap ERR também dispara dentro de funções (ex.: composer_run), M-02.
+set -Eeuo pipefail
 
 DOMAIN="${DOMAIN:-ehda.uailabs.net}"
 PHP=/opt/alt/php83/usr/bin/php
