@@ -29,6 +29,7 @@
                placeholder:text-ink-muted focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30
                lg:min-h-[2.5rem] lg:text-sm;
     }
+    .input[aria-invalid='true'] { @apply border-danger-fg focus:border-danger-fg focus:ring-danger-fg/30; }
     .checkbox { @apply h-[1.125rem] w-[1.125rem] shrink-0 rounded border-line-strong text-brand-600 focus:ring-brand-600; }
     .field-error { @apply mt-1.5 text-sm font-semibold text-danger-fg; }
     .field-hint { @apply mt-1.5 text-xs text-ink-muted; }

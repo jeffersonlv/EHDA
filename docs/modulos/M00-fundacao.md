@@ -666,3 +666,81 @@ O ADR-0012 foi **aceito** (perfis criados pela empresa, permissões por módulo 
 - **Telas de gestão** (perfis, usuários, ajustes individuais) ficam no **M6**; o M0 entrega o motor, os seeds e os testes.
 - **Testes novos obrigatórios:** `PermissionResolverTest` (perfil, permitir, negar, Ver implícito, Admin do sistema), `LastAdminProtectionTest`, `RoleIsolationTest` (perfil de outra empresa → 404), `MenuVisibilityTest` (módulo sem Ver não aparece) e auditoria das mudanças de permissão.
 - **C17 substituído:** "Perfis padrão criados por empresa; permissão efetiva conforme ADR-0012; nenhuma checagem de permissão só no front (grep por `@can`/policies nas rotas)."
+
+---
+
+## Implementação (27/11/2026, agentes `dev-backend` + `dev-frontend`)
+
+Situação: **implementado, aguardando `qa`, `seguranca` e `revisor`** (ADR-0015). Commits locais no repositório de rascunho (sem push).
+
+### O que foi feito
+
+| Área | Entrega |
+|---|---|
+| Esqueleto | Laravel 13 (lock do Photo Party: `laravel/framework` 13.42.0) na raiz do repositório, convivendo com `docs/`, `design/`, `SPEC.md`, `CLAUDE.md`. Pest 4, Pint, Vite 8, Tailwind 3, `@alpinejs/csp`, Vitest. Sem pacote fora da lista do plano/PP. |
+| Banco | `companies` (com `status`, P4), `roles` + `role_permissions`, `users` (`is_platform_admin`, `role_id`) + `user_permission_overrides` + `password_reset_tokens` + `sessions`, `cache`, `jobs`, `audit_logs`. Todas reversíveis. |
+| Isolamento | `BelongsToCompany` (escopo `company`, nega ao admin da plataforma — D4; `forCompany()` — D5), `HasPublicUuid`, `CompanyScopedPolicy` (404 entre empresas antes de 403 por permissão), `CompanyPolicy`, `RolePolicy`. |
+| Permissões (ADR-0012) | Enums `Module`, `PermissionAction`, `PermissionEffect`; `PermissionResolver` (scoped, cache por requisição); `PermissionManager` (único ponto de escrita, transação + auditoria antes/depois); `DefaultRoles` (Admin do sistema, Gestor, Operador); Gates `{módulo}.{ação}` e `manage-company`; diretiva `@canModule`; menu filtrado por "Ver". Proteções nos models: Admin do sistema somente leitura e único por empresa; perfil com usuários não é excluído; último Admin ativo não pode ser desativado, rebaixado nem excluído. |
+| Auth | Login com "Manter conectado" (30 dias, P5), logout POST, esqueci/redefinir senha (Form Requests, fila, derruba sessões), throttle e-mail+IP e por IP, timebox 600 ms, mensagem única para senha errada/inativo/empresa suspensa, `last_login_at`, `EnsureUserIsActive`. |
+| Segurança | `SecurityHeaders` (CSP `self` sem `unsafe-*`, HSTS, DENY, nosniff, Referrer/Permissions-Policy, COOP), `ProductionHardening`, canal de log `security`, `.htaccess` do PP, `robots.txt` `Disallow: /`, páginas de erro 401/403/404/419/429/500/503 em pt_BR sem estilo inline. |
+| Auditoria | `audit_logs` + `AuditLogger`; ações `auth.*`, `platform.*`, `permissions.*`, `users.*`; `ehda:anonymize-audit-ips` diário (P12, 90 dias). |
+| Comandos | `ehda:create-admin`, `ehda:create-company` (perfis padrão + primeiro usuário Admin + link de senha pela fila), `ehda:anonymize-audit-ips`. |
+| Front | Layouts `base`, `guest` (login dividido), `shell` (casca comum), `app`, `admin`; `nav/{sidebar,topbar,mobile-bar,bottom-nav,drawer,item}`; `icon`, `logo`, `page-header`, `button`, `label`, `input-error`, `password-input`, `flash`, `confirm-form`. Telas: login, esqueci/redefinir senha, dashboard (data no fuso da empresa + estado vazio), admin (lista paginada de empresas que vira cards no celular). Alpine CSP: `navDrawer`, `userMenu`, `passwordToggle`, `confirmSubmit`. Fontes Inter 400–700 e Space Grotesk 500–700 em `public/fonts` com licenças OFL (P7). |
+| Seeds | Empresas A (Alvorada) e B (Boa Vista), perfis padrão, `a1` Admin, `a2` Operador, `inativo` Operador (inativo), `b1` Admin, `b2` Gestor, `admin@ehda.test`. Idempotente; aborta em produção e sem `SEED_PASSWORD`. |
+| CI e deploy | `.github/workflows/build.yml` (Pint, testes, Vitest, `composer audit --locked`, `npm audit --audit-level=high`, commit de `public/build`, concorrência); `deploy/install.sh` e `deploy/update.sh` (por tag — D13). |
+
+### Desvios do plano (com motivo)
+
+| # | Desvio | Motivo |
+|---|---|---|
+| X1 | Ordem das migrations: `companies` 000000, `roles` 000001, `users` 000002, `cache` 000003, `jobs` 000004. | `users.role_id` tem FK para `roles`, criada antes. |
+| X2 | `roles.company_id` com `cascadeOnDelete`; `users.role_id` com `restrictOnDelete`. | Perfis morrem com a empresa (que já é protegida por D3); perfil em uso não some. |
+| X3 | `role_permissions` e `user_permission_overrides` sem `company_id`/`uuid` (como na SPEC 4); models `RolePermission` e `UserPermissionOverride` na allowlist do teste de arquitetura. | Filhas de `Role`/`User`, nunca em URL, só lidas pelo pai já isolado e escritas só pelo `PermissionManager`. |
+| X4 | "Ver" implícito calculado no `PermissionResolver` e gravado pelo `PermissionManager::normalize()`; **"Negar" explícito no Ver fecha o módulo inteiro**. | ADR-0012 diz que qualquer ação liga o Ver; sem regra para "Negar Ver" + "Permitir Criar". Interpretado como: negar Ver esconde o módulo (sem Ver nada funciona). Confirmar no M6. |
+| X5 | `BelongsToCompany`: usuário autenticado **sem** empresa (admin da plataforma) pode criar registro de empresa **se** informar `company_id` explicitamente; sem ele, `LogicException`. | O CRUD de empresas do M6 cria os perfis padrão logado como admin da plataforma. Leitura continua negada (D4). |
+| X6 | Cores numa fonte única `resources/design/tokens.json`, lida pelo `tailwind.config.js` e por `App\Support\DesignTokens` (`theme-color`). Tokens extras: `on-dark`, `line.strong`, `neutral`, `surface`. | C13 ("trocar em um lugar") vale também para o `theme-color`, que não passa pelo CSS; cores do protótipo sem nome no plano (texto sobre o painel escuro, borda de campo, contador cinza). |
+| X7 | Componente `layouts/shell` compartilhado por `app` e `admin`. | Mesma casca nas duas áreas sem duplicar marcação. |
+| X8 | Botão "conta" da barra móvel abre a gaveta (que tem usuário, empresa e "Sair"). | O protótipo não define o que ele abre; a gaveta já tem tudo e evita um segundo menu. |
+| X9 | Form Requests em `App\Http\Requests\Auth\`; derrubar sessões num serviço `SessionTerminator`. | Organização; o teste de arquitetura proíbe a facade `DB` em controllers. |
+| X10 | Empresa suspensa (P4): login recusado com `auth.failed` e `auth.login_failed` com `reason`; sessão aberta encerrada pelo `EnsureUserIsActive`; `PermissionResolver` também nega. | Resposta P4. |
+| X11 | Alias `platform-admin` registrado no `AppServiceProvider` (como o `admin` do PP), não em `bootstrap/app.php`. | Mantém o módulo admin isolado, igual ao PP. |
+| X12 | Pacotes Symfony atualizados (`http-kernel`, `mailer`, `routing` etc., 7.4.24/25) em relação ao lock do PP. | `composer audit` acusou 5 CVEs de 25/11/2026 no lock do PP. **O PP precisa da mesma atualização.** |
+| X13 | `Model::shouldBeStrict()` fora de produção: atribuição em massa de campo protegido lança `MassAssignmentException` (os testes de "never mass assigns" conferem a exceção). | Comportamento pedido em 3.2; deixa o erro visível cedo. |
+| X14 | Teste de CSRF usa `PreventRequestForgery` (nome do middleware no Laravel 13) e também confere `Sec-Fetch-Site: cross-site`. | Laravel 13 trocou o `VerifyCsrfToken`. |
+| X15 | `public/build` não foi commitado localmente; `.gitignore` igual ao do PP (o Actions commita o build). | Mesmo modelo do PP (ADR-0014). |
+| X16 | Testes além da lista do plano (empresa suspensa, cookie de 30 dias, fuso do dashboard, CSP sem inline, sem recurso externo, anonimização de IP, cache do resolver, Gates, `@canModule`). | Cobrir as respostas do diretor e o motor do ADR-0012. |
+
+### Como rodar (local)
+
+```bash
+cp .env.example .env            # ajustar DB_* (MySQL do hostinger-dev) ou usar SQLite
+composer install && npm ci
+php artisan key:generate
+php artisan migrate:fresh --seed  # precisa de SEED_PASSWORD no .env
+npm run build                     # ou npm run dev
+php artisan serve                 # ou vhost ehda.test
+php artisan test && npx vitest run && vendor/bin/pint --test
+```
+
+Usuários do seed (senha = `SEED_PASSWORD`): `a1@empresa-a.test` (Admin), `a2@empresa-a.test` (Operador), `b1@empresa-b.test` (Admin), `b2@empresa-b.test` (Gestor), `inativo@empresa-a.test` (bloqueado), `admin@ehda.test` (plataforma).
+
+### Resultado da verificação nesta sessão
+
+- `php artisan test`: **202 testes, 2745 asserções, verde** (SQLite em memória). `npx vitest run`: 7 testes, verde.
+- `vendor/bin/pint --test`: limpo. `composer audit`: sem advisories. `npm audit --audit-level=high`: 0 vulnerabilidades.
+- `npm run build`: ok. `php artisan migrate:fresh --seed`, `migrate:rollback --step=99` e `migrate` em SQLite: ok; `db:seed` de novo não duplica. `config:cache`/`route:cache`/`view:cache`: ok.
+- `ehda:create-company` real em SQLite: cria empresa (CNPJ alfanumérico), 3 perfis, usuário Admin, auditoria e job do e-mail na tabela `jobs`; `queue:work` processa e o link sai no log.
+- Chrome headless (Playwright) com `php artisan serve`: login, dashboard, admin e 404 em **390, 768 e 1440 px** sem rolagem horizontal, sem elemento cortado, alvos ≥ 44 px abaixo de 1024 px, nenhum texto a menos de 16 px da borda, nenhuma requisição externa, nenhuma violação de CSP no console; gaveta abre com foco no "Fechar", fecha no Esc e devolve o foco; logout pela gaveta e pelo menu da conta.
+- C13: trocar `brand.600` em `tokens.json` muda o CSS gerado; revertido.
+
+### Pendências de verificação (fora do alcance desta sessão)
+
+| Item | Onde verificar |
+|---|---|
+| C4 em **MySQL/MariaDB**: `migrate:fresh` → `rollback --step=99` → `migrate`; FKs `restrictOnDelete`; `lockForUpdate` do `PermissionManager`; colunas JSON; collation do `unique(email)`. | Docker `hostinger-dev` |
+| C9 com Apache: headers também nos estáticos (`.htaccess`) e ausência de `X-Powered-By` com `expose_php=On`. | `curl -sI http://ehda.test/login` e um `.css` de `public/build` |
+| C15: workflow no GitHub (permissão `contents: write`, commit `build: compile assets` sem laço). | Primeiro push na `main` |
+| C16: `deploy/install.sh` e `deploy/update.sh <tag>` no Hostinger, `/up` 200, cron. A tag precisa apontar para um commit que já tenha o `public/build` do Actions. **Domínio (P3) ainda aberto**: scripts usam `DOMAIN=ehda.uailabs.net` como placeholder sobrescrevível por variável. | Hostinger / simulação no `hostinger-dev` |
+| SMTP do Hostinger e `MAIL_FROM_ADDRESS` (depende de P3). | Produção |
+| Tempo real do timebox (600 ms) contra o bcrypt do servidor. | Hostinger |
+| Revisões `qa`, `seguranca` e `revisor` (ADR-0015); confirmar a interpretação X4 no plano do M6. | Próximo passo do fluxo |

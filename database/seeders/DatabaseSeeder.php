@@ -45,7 +45,7 @@ class DatabaseSeeder extends Seeder
 
         $admin = User::query()->firstOrNew(['email' => 'admin@ehda.test']);
         $admin->forceFill([
-            'name' => 'Administrador da plataforma',
+            'name' => 'Equipe EHDA',
             'password' => $password,
             'is_platform_admin' => true,
             'company_id' => null,
