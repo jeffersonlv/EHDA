@@ -117,7 +117,18 @@ it('renders a generic error page without inline styles or stack traces', functio
     [429, 'Muitas tentativas'],
     [500, 'Erro no servidor'],
     [503, 'Em manutenção'],
+    [405, 'Ação não permitida'],
+    [410, 'Não foi possível concluir'],
+    [502, 'Erro no servidor'],
 ]);
+
+it('answers 405 with the generic pt-BR error page (SEC-08)', function () {
+    config(['app.debug' => false]);
+
+    $html = $this->delete('/login')->assertStatus(405)->getContent();
+
+    expect($html)->toContain('405')->toContain('Ação não permitida')->not->toContain('<style')->not->toContain('Method Not Allowed');
+});
 
 it('rejects POST requests without a CSRF token', function () {
     // O teste HTTP do Laravel desliga a checagem de CSRF; aqui ela é religada de propósito.

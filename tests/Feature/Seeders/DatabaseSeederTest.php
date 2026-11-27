@@ -48,9 +48,18 @@ it('refuses to run in production', function () {
     expect(Company::count())->toBe(0);
 });
 
-it('refuses to run without SEED_PASSWORD', function () {
+it('generates a random password when SEED_PASSWORD is empty and shows it once', function () {
     config(['ehda.seed_password' => null]);
 
+    $this->artisan('db:seed')->expectsOutputToContain('SEED_PASSWORD vazio')->assertSuccessful();
+
+    $this->post(route('login'), ['email' => 'a1@empresa-a.test', 'password' => 'Password!123'])->assertSessionHasErrors('email');
+    expect(User::count())->toBe(6);
+});
+
+it('refuses to run outside local and testing', function () {
+    app()->detectEnvironment(fn () => 'staging');
+
     expect(fn () => app(DatabaseSeeder::class)->setContainer(app())->__invoke())
-        ->toThrow(RuntimeException::class, 'SEED_PASSWORD');
+        ->toThrow(RuntimeException::class, 'local/testing');
 });

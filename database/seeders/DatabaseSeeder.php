@@ -6,14 +6,16 @@ use App\Models\Company;
 use App\Models\User;
 use App\Services\Permissions\DefaultRoles;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
  * Dados de demonstração (só local): empresas A e B (ADR-0003), com os perfis padrão,
  * usuários de cada perfil, um usuário inativo e o administrador da plataforma.
  *
- * Idempotente (updateOrCreate por CNPJ/e-mail). Recusa rodar em produção: lá se usam
- * ehda:create-admin e ehda:create-company.
+ * Idempotente (updateOrCreate por CNPJ/e-mail). Só roda em local/testing: produção usa
+ * ehda:create-admin e ehda:create-company. Senha: SEED_PASSWORD ou, se vazio, uma senha
+ * aleatória mostrada no console (SEC-12).
  */
 class DatabaseSeeder extends Seeder
 {
@@ -23,14 +25,17 @@ class DatabaseSeeder extends Seeder
 
     public function run(DefaultRoles $defaultRoles): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('O seeder de demonstração não roda em produção. Use ehda:create-admin e ehda:create-company.');
+        // SEC-12: só local e testes (homologação pública não recebe usuários com senha conhecida).
+        if (! app()->environment(['local', 'testing'])) {
+            throw new RuntimeException('O seeder de demonstração não roda em produção nem fora de local/testing. Use ehda:create-admin e ehda:create-company.');
         }
 
         $password = (string) config('ehda.seed_password');
 
         if ($password === '') {
-            throw new RuntimeException('Defina SEED_PASSWORD no .env antes de rodar o seeder.');
+            // Sem SEED_PASSWORD: senha aleatória, mostrada uma vez no console.
+            $password = Str::password(20);
+            $this->command?->warn("SEED_PASSWORD vazio: senha gerada para os usuários de demonstração: {$password}");
         }
 
         $a = $this->company(self::COMPANY_A_CNPJ, 'Alvorada Comércio e Serviços', 'Alvorada Comércio e Serviços Ltda', $defaultRoles);
