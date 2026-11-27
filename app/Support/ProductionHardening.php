@@ -35,12 +35,38 @@ class ProductionHardening
 
         // SEC-14: derrubar sessões (senha redefinida) depende do driver database.
         if (config('session.driver') !== 'database') {
-            Log::critical('SESSION_DRIVER diferente de "database" em produção: a redefinição de senha não derruba as sessões abertas. Corrija o .env.');
+            self::warnOnce('session_driver', 'SESSION_DRIVER diferente de "database" em produção: a redefinição de senha não derruba as sessões abertas. Corrija o .env.');
         }
 
         if (config('app.debug')) {
             config(['app.debug' => false]);
-            Log::critical('APP_DEBUG=true em produção: desligado automaticamente. Corrija o .env.');
+            self::warnOnce('app_debug', 'APP_DEBUG=true em produção: desligado automaticamente. Corrija o .env.');
         }
+    }
+
+    /**
+     * Avisos já registrados neste processo (S-04): o boot roda a cada requisição e o log
+     * não deve receber o mesmo "critical" sem parar. Um aviso por processo PHP (worker).
+     *
+     * @var array<string, true>
+     */
+    private static array $warned = [];
+
+    private static function warnOnce(string $key, string $message): void
+    {
+        if (isset(self::$warned[$key])) {
+            return;
+        }
+
+        self::$warned[$key] = true;
+        Log::critical($message);
+    }
+
+    /**
+     * Para testes: esquece os avisos já dados.
+     */
+    public static function flushWarnings(): void
+    {
+        self::$warned = [];
     }
 }

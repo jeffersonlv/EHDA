@@ -164,3 +164,15 @@ it('logs to the security channel when sessions cannot be terminated (SEC-14)', f
 
     expect(app(SessionTerminator::class)->terminateAll(memberFor()))->toBe(0);
 });
+
+it('logs each production warning once per process (S-04)', function () {
+    config(['app.url' => 'https://ehda.example.com', 'session.driver' => 'file', 'app.debug' => true]);
+    Log::shouldReceive('critical')->twice();
+
+    ProductionHardening::apply(true);
+    config(['app.debug' => true]);
+    ProductionHardening::apply(true);
+    ProductionHardening::apply(true);
+
+    expect(config('app.debug'))->toBeFalse();
+});
