@@ -1,6 +1,6 @@
 {{--
     Páginas de erro genéricas (OWASP A02/A10): só código + mensagem curta, sem detalhes técnicos.
-    Substitui o errors::minimal do Laravel, que usa <style> inline (bloqueado pela CSP "style-src 'self'").
+    Substitui o errors::minimal do Laravel, que usa estilo inline (bloqueado pela CSP de style-src).
 --}}
 <!DOCTYPE html>
 <html lang="pt-BR">

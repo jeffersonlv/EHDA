@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Company;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Support\Facades\Auth;
@@ -137,7 +138,7 @@ it('denies viewing another company through CompanyPolicy with 404', function () 
 
 it('answers 403, not 404, for a record of the own company without the module permission', function () {
     $operator = User::factory()->withRole(
-        App\Models\Role::factory()->create(['company_id' => $this->companyA->id])
+        Role::factory()->create(['company_id' => $this->companyA->id])
     )->create();
 
     $this->actingAs($operator)->getJson('/_test/probes/'.$this->probeA->uuid)->assertForbidden();

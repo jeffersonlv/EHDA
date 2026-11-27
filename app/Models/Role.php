@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\Module;
-use App\Enums\PermissionAction;
 use App\Exceptions\ProtectedRoleException;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasPublicUuid;
@@ -92,14 +91,20 @@ class Role extends Model
      */
     public function permissionMatrix(): array
     {
-        $matrix = [];
+        $stored = [];
 
         foreach ($this->permissions as $permission) {
-            $module = Module::tryFrom($permission->module);
-            $action = PermissionAction::tryFrom($permission->action);
+            $stored[$permission->module][$permission->action] = true;
+        }
 
-            if ($module && $action && $module->supports($action)) {
-                $matrix[$module->value][] = $action->value;
+        // Ordem canônica (módulos e ações na ordem dos enums), independente da ordem no banco.
+        $matrix = [];
+
+        foreach (Module::cases() as $module) {
+            foreach ($module->actions() as $action) {
+                if (isset($stored[$module->value][$action->value])) {
+                    $matrix[$module->value][] = $action->value;
+                }
             }
         }
 

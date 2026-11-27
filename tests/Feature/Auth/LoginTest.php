@@ -2,7 +2,6 @@
 
 use App\Models\AuditLog;
 use App\Models\Company;
-use App\Models\User;
 use App\Services\Permissions\PermissionManager;
 
 it('renders the login page in pt_BR', function () {

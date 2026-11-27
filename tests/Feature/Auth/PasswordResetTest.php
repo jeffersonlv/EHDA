@@ -1,9 +1,9 @@
 <?php
 
-use App\Models\User;
 use App\Notifications\QueuedResetPassword;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -27,7 +27,7 @@ it('queues the reset e-mail', function () {
     $this->post(route('password.email'), ['email' => $user->email])->assertSessionHas('status');
 
     expect(new QueuedResetPassword('t'))->toBeInstanceOf(ShouldQueue::class);
-    Queue::assertPushed(\Illuminate\Notifications\SendQueuedNotifications::class);
+    Queue::assertPushed(SendQueuedNotifications::class);
 });
 
 it('resets the password with a valid token', function () {
