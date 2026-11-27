@@ -404,3 +404,15 @@ Criar/editar/excluir de cada cadastro gera a linha certa com `company_id`, `user
 | P5 | Fornecedor: bloquear exclusão com **qualquer** orçamento (aguardando ou respondido) e compra — não só "futuros". | Qualquer orçamento ou compra (histórico preservado). |
 | P6 | Formulários em página própria também no desktop (o protótipo usa modal/painel). | Página própria (menos JS, validação do servidor simples). |
 | P7 | Limite de 10 MB por PDF. | 10 MB. |
+
+## Respostas do diretor de TI (27/11/2026)
+
+| # | Resposta |
+|---|---|
+| P1 | Aprovado: aviso de vencimento por e-mail fica para o **M6**; no M1 só na tela (contador no menu e destaque na lista). |
+| P2 | Aprovado: `products.unit`, `documents.original_name`, `documents.size` e a lista de tipos de documento. SPEC atualizada pelo diretor. |
+| P3 | Aprovado: segmentos do fornecedor derivados dos produtos vinculados (sem tabela própria). |
+| P4 | Aprovado: sem lixeira; exclusão definitiva com bloqueio quando há histórico. |
+| P5 | Aprovado: fornecedor com qualquer orçamento (passado ou futuro) não pode ser excluído; pode ser desativado. |
+| P6 | Aprovado: formulários em página própria no desktop (drawer do protótipo vira página), mantendo a responsividade. |
+| P7 | Aprovado: limite de 10 MB por PDF. |

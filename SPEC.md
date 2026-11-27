@@ -33,7 +33,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `user_permission_overrides` | user_id, module, action, effect (`allow`, `deny`) | Ajuste individual sobre o perfil |
 | `public_bodies` | id, uuid, company_id, name, uasg, buying_unit | Órgão público (ADR-0013: um por UASG, a confirmar) |
 | `segments` | id, uuid, company_id, name | |
-| `products` | id, uuid, company_id, segment_id, name, type (`product`, `service`), description, specification | Termo de referência |
+| `products` | id, uuid, company_id, segment_id, name, type (`product`, `service`), unit, description, specification | Termo de referência |
 | `suppliers` | id, uuid, company_id, name, legal_name, cnpj | |
 | `supplier_contacts` | id, uuid, company_id, supplier_id, name, phone, mobile, email, is_primary | 1:N (ADR-0005) |
 | `product_supplier` | product_id, supplier_id | N:M |
@@ -41,7 +41,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `price_simulations` | id, uuid, company_id, product_id, quote_id (nulo), cost, tax_pct, freight, margin_pct, reference_price, final_price, net_margin, worth_it | ADR-0007 |
 | `tenders` | id, uuid, company_id, public_body_id, number, object, portal, session_at, clarification, status (derivado dos itens: `scheduled`, `pending`, `won`, `partially_won`, `lost`), status_pending | Edital (ADR-0004, 0010) |
 | `tender_items` | id, uuid, company_id, tender_id, product_id, unit, quantity, result (`pending`, `won`, `lost`, `disqualified`, `ineligible`, `challenged`), position, awarded_unit_price, awarded_total, result_informed_at, result_informed_by | Resultado por item (ADR-0010) |
-| `documents` | id, uuid, company_id, tender_id (nulo = geral), type, name, path, valid_until | ADR-0006 |
+| `documents` | id, uuid, company_id, tender_id (nulo = geral), type, name, original_name, path, size, valid_until | ADR-0006; só PDF até 10 MB; tipos em `DocumentType` |
 | `commitment_notes` | id, uuid, company_id, tender_id, number, issued_at, amount | Nota de empenho (edital com ao menos um item vencido) |
 | `commitment_note_items` | id, uuid, company_id, commitment_note_id, tender_item_id, quantity, unit_price | Só itens `won` do mesmo edital (ADR-0010) |
 | `purchases` | id, uuid, company_id, commitment_note_item_id, supplier_id, quote_id, purchased_at, product_amount, freight, delivery_due_at, margin | Compra por item de empenho |
