@@ -2,7 +2,7 @@
 
 Plataforma SaaS multi-empresa para empresas que vendem a órgãos públicos por licitação: cadastro de editais, acompanhamento do resultado, cotação com fornecedores, simulação de preço e pós-venda (nota de empenho → compra → nota fiscal → margem).
 
-> Status: **descoberta e design**. O código ainda não começou. A spec de desenvolvimento entra depois que as decisões em aberto forem fechadas (veja `docs/visao-geral.md`).
+> Status: **início do desenvolvimento** (Módulo 0, fundação). Roadmap e módulos bloqueados por decisões em aberto: `SPEC.md`.
 
 ## Estrutura
 
@@ -24,4 +24,4 @@ Plataforma SaaS multi-empresa para empresas que vendem a órgãos públicos por 
 
 ## Stack prevista
 
-Laravel (API e regras de negócio) + React (front-end), multi-tenant por empresa.
+Mesma stack do Photo Party: PHP 8.3 + Laravel 13, MySQL, Blade + Alpine.js + Tailwind, testes em Pest, hospedagem no Hostinger. Detalhes em `docs/decisoes/` (ADR-0002, 0003 e 0014). Instruções para os agentes: `CLAUDE.md` e `SPEC.md`.

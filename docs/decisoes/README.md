@@ -14,8 +14,8 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | ADR | Decisão | Status |
 |---|---|---|
 | [0001](0001-registrar-decisoes-de-desenvolvimento-como-adrs.md) | Registrar decisões de desenvolvimento como ADRs | Aceita |
-| [0002](0002-stack-laravel-no-back-end-e-react-no-front-end.md) | Stack: Laravel no back-end e React no front-end | Proposta |
-| [0003](0003-multi-empresa-multi-tenant-com-isolamento-por-empresa-id.md) | Multi-empresa com isolamento por `empresa_id` | Proposta |
+| [0002](0002-stack-igual-ao-photo-party.md) | Stack igual à do Photo Party (Laravel 13 + Blade/Alpine) | Aceita |
+| [0003](0003-multi-empresa-com-isolamento-por-company-id.md) | Multi-empresa com isolamento por `company_id` (padrão Photo Party) | Aceita |
 | [0004](0004-atualizacao-automatica-do-status-do-edital-na-data-da-sessao.md) | Atualização automática do status do edital na data da sessão | Aceita |
 | [0005](0005-fornecedor-com-varios-contatos-1-n.md) | Fornecedor com vários contatos (1:N) | Aceita |
 | [0006](0006-documentacoes-gerais-e-especificas-no-mesmo-cadastro.md) | Documentações gerais e específicas no mesmo cadastro | Aceita |
@@ -26,3 +26,5 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | [0011](0011-identidade-visual-verde-no-tom-do-palmeiras.md) | Identidade visual: verde no tom do Palmeiras | Aceita (implementação depois) |
 | [0012](0012-perfis-de-acesso-fixos-admin-gestor-e-operador.md) | Perfis de acesso fixos: Admin, Gestor e Operador | Proposta |
 | [0013](0013-suposicoes-de-ux-para-o-mvp.md) | Suposições de UX para o MVP | Proposta |
+| [0014](0014-hospedagem-hostinger-sem-servicos-externos.md) | Hospedagem no Hostinger, sem serviços externos | Aceita |
+| [0015](0015-processo-de-desenvolvimento-com-agentes-especializados.md) | Processo de desenvolvimento com agentes especializados | Aceita |

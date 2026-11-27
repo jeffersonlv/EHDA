@@ -51,4 +51,4 @@ Assumidas pelo designer de UX para montar as telas. Confirmar ou corrigir antes 
 
 1. Fechar D1–D10.
 2. Identidade visual: trocar o azul do sistema (#1F4FD1 e variações) pelo verde no tom do Palmeiras, a pedido do cliente. Só a cor: sem escudo, nome ou outros elementos da marca do clube. Conferir contraste dos textos. (Agendado para depois.)
-3. Registro de decisões (ADRs) e spec de desenvolvimento com agentes especializados (back-end, front-end, testes funcionais, segurança, QA).
+3. Desenvolvimento por módulos com agentes especializados, conforme `SPEC.md` e ADR-0015.
