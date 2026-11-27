@@ -100,3 +100,11 @@ it('throttles password reset requests', function () {
 
     $this->post(route('password.email'), ['email' => 'y@example.com'])->assertTooManyRequests();
 });
+
+it('time-boxes the reset form with the same duration for known and unknown e-mails', function () {
+    $broker = Password::broker();
+    $duration = (new ReflectionProperty($broker, 'timeboxDuration'))->getValue($broker);
+
+    expect($duration)->toBe((int) config('auth.timebox_duration'))
+        ->and($duration)->toBeGreaterThanOrEqual(400000);
+});

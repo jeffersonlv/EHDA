@@ -11,6 +11,7 @@ use App\Services\SessionTerminator;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -62,8 +63,16 @@ class PasswordResetController extends Controller
             return redirect()->route('login')->with('status', __($status));
         }
 
+        // QA-01/SEC-01: e-mail inexistente, token inválido ou vencido recebem a mesma
+        // mensagem (o broker já aplica o mesmo timebox de auth.timebox_duration nos dois
+        // casos). O motivo real vai só para o log de segurança, sem o e-mail em claro.
+        Log::channel('security')->info('Redefinição de senha recusada', [
+            'reason' => $status,
+            'ip' => $request->ip(),
+        ]);
+
         return back()
             ->withInput($request->only('email'))
-            ->withErrors(['email' => __($status)]);
+            ->withErrors(['email' => __(Password::INVALID_TOKEN)]);
     }
 }

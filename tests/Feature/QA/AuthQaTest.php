@@ -116,7 +116,7 @@ it('does not reveal on the reset form whether the e-mail exists', function () {
     $missing = $firstError();
 
     expect($existing)->toBe($missing);
-})->skip('BUG QA-01: formulário de redefinição responde passwords.token para e-mail existente e passwords.user para inexistente');
+});
 
 it('does not reset the password of a user with a token issued to another user', function () {
     $victim = memberFor();

@@ -42,7 +42,7 @@ it('SEC-01: answers the same error on reset for unknown e-mail and known e-mail 
 
     // Hoje: conhecido => passwords.token; desconhecido => passwords.user (texto diferente).
     expect(session('errors')->first('email'))->toBe($knownError);
-})->skip('SEC-01');
+});
 
 it('SEC-02: stops honouring the remember-me cookie after 30 days on the server side', function () {
     $user = memberFor(Company::factory()->create(), 'operator', ['password' => 'Senha-Forte#2026']);
