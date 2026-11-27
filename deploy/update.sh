@@ -49,7 +49,10 @@ echo "    $PREV -> $(git rev-parse --short HEAD)"
 [ -f public/build/manifest.json ] || { echo "public/build ausente: espere o GitHub Actions terminar o build e rode de novo."; exit 1; }
 
 "$PHP" artisan down --retry=15 || true
-trap '"$PHP" artisan up || true' EXIT
+
+# SEC-11: em caso de erro (composer, migration, caches) o site CONTINUA em manutenção:
+# código novo com banco antigo não vai ao ar. Corrigir e rodar de novo, ou voltar à tag anterior.
+trap 'echo; echo "ERRO no deploy de $REF: o site continua em manutenção (artisan down)."; echo "Corrija e rode de novo, ou volte: bash deploy/update.sh <tag anterior>."' ERR
 
 echo "==> Dependências PHP"
 composer_run install --no-dev --optimize-autoloader --no-interaction --no-progress
@@ -63,6 +66,10 @@ echo "==> Caches"
 "$PHP" artisan route:cache
 "$PHP" artisan view:cache
 "$PHP" artisan queue:restart
+
+# Só chega aqui se tudo acima deu certo (set -e): religa o site.
+trap - ERR
+"$PHP" artisan up
 
 echo
 echo "Atualizado: https://$DOMAIN"
