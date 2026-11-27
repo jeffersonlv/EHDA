@@ -88,7 +88,7 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
-        Gate::define('manage-company', fn (User $user) => $user->isCompanyAdmin() && $user->canSignIn());
+        Gate::define('manage-company', fn (User $user) => $user->canManageCompany());
 
         Blade::if('canModule', function (Module|string $module, PermissionAction|string $action = 'view') {
             return app(PermissionResolver::class)->allows(auth()->user(), $module, $action);

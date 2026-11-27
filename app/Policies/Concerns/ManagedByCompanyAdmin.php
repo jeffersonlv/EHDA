@@ -19,6 +19,6 @@ trait ManagedByCompanyAdmin
 
     protected function permission(User $user, PermissionAction $action): ?Response
     {
-        return $user->isCompanyAdmin() && $user->canSignIn() ? null : Response::deny(__('permissions.errors.forbidden'));
+        return $user->canManageCompany() ? null : Response::deny(__('permissions.errors.forbidden'));
     }
 }

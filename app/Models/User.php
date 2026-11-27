@@ -146,6 +146,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Pode gerenciar perfis, usuários e permissões da empresa (Configurações, ADR-0012):
+     * perfil Admin do sistema da própria empresa e conta apta a entrar. Usado pelo Gate
+     * "manage-company" e pelas policies de Configurações (S-01: regra num lugar só).
+     */
+    public function canManageCompany(): bool
+    {
+        return $this->isCompanyAdmin() && $this->canSignIn();
+    }
+
+    /**
      * {user} nas rotas (M6) resolve só usuários da empresa de quem está logado (SEC-04).
      * Sem usuário de empresa autenticado nada é resolvido (404).
      */
