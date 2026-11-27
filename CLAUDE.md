@@ -20,7 +20,7 @@ PHP 8.3 + Laravel 13, MySQL, Blade + Alpine.js (`@alpinejs/csp`) + Tailwind 3, V
 
 ## Como trabalhar
 
-- Um módulo por vez, na ordem do roadmap da `SPEC.md`, com o fluxo de agentes do ADR-0015 (`.claude/agents/`).
+- Um módulo por vez, na ordem do roadmap da `SPEC.md`, com o fluxo de agentes do ADR-0015 (definições em `docs/agentes/`, ativadas em `.claude/agents/`).
 - Testes Pest junto com o código; `php artisan test` verde antes de dizer que terminou. Pint sem pendências.
 - Antes de adicionar pacote Composer/npm, pergunte; rode `composer audit` e `npm audit`.
 - Migrations reversíveis. Seeds de demonstração com duas empresas (A e B).

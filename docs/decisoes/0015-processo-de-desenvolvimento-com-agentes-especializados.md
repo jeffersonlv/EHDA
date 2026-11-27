@@ -9,7 +9,7 @@ O EHDA é desenvolvido com agentes de IA especializados, coordenados pelo direto
 
 ## Decisão
 
-Os agentes ficam definidos em `.claude/agents/` e seguem `CLAUDE.md` e `SPEC.md`.
+Os agentes ficam definidos em `docs/agentes/` (copiados para `.claude/agents/` para uso no Claude Code) e seguem `CLAUDE.md` e `SPEC.md`.
 
 | Agente | Papel |
 |---|---|
