@@ -795,4 +795,4 @@ Para o Photo Party (mesmos problemas, fora do escopo do EHDA): SEC-01, SEC-02 (p
 | S-02 | Registrado: **"Manter conectado" vale para um aparelho por vez** — marcar a opção num aparelho troca o token e encerra o "lembrar" do outro (a sessão aberta continua até expirar). Ver tabela de riscos/backlog (M6). | — |
 | S-07 | Teste de arquitetura "rota sem login exige URL assinada" anotado para o M1 na tabela de riscos/backlog. | — |
 
-S-05 (helper `Role::ofCompany()`), S-06 (ordem das chaves de erro) e S-08 (link para os relatórios, feito no cabeçalho desta seção) não exigiram mais nada além do registrado.
+Não feitos nesta rodada (não pedidos pelo diretor): S-05 (helper `Role::ofCompany()`) e S-06 (ordem das chaves de erro em `lang/pt_BR/app.php`). S-08: link para os relatórios no cabeçalho desta seção.
