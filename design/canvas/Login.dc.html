@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>EHDA — Login</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html{background:#F4F5F7}
+a{color:#1A3FA8}a:hover{color:#122E7C}
+*{box-sizing:border-box}
+.ehda{container:ehda/inline-size;position:relative;background:#F4F5F7;color:#151A23;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+.page{display:flex;flex-direction:column;gap:20px;width:100%;max-width:1504px;padding:24px 32px 40px}
+.card{background:#FFFFFF;border:1px solid #DFE3E8;border-radius:8px;min-width:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid #DFE3E8}
+.card-b{padding:20px}
+.card-b0{padding:0}
+.cell{padding:10px 16px}
+table.rt tbody tr:last-child td{padding-bottom:16px}
+.flt{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid #DFE3E8}
+.pgr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px}
+.note{margin:0;padding:16px 20px}
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-radius:8px}
+.dlg-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 24px;border-bottom:1px solid #DFE3E8}
+.dlg-b{display:flex;flex-direction:column;gap:18px;padding:20px 24px;flex:1;overflow-y:auto}
+.dlg-f{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid #DFE3E8;background:#FAFBFC}
+.ehda-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 32px}
+.side{padding:20px 16px}
+.actbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.ehda-mbar,.ehda-bnav{display:none}
+.cv{min-width:0}
+.ehda-frame .ehda-mbar,.ehda-frame .ehda-bnav,.ehda-frame .actbar,.ehda-frame .dlg-f{position:static!important}
+@container ehda (max-width:1023px){
+.ehda-side,.ehda-top{display:none!important}
+.ehda-mbar{display:flex;padding:8px 24px 10px!important}
+.ehda-bnav{display:grid}
+.page{padding:24px;gap:16px}
+.b{min-height:44px!important}
+.in{min-height:44px!important}
+.ph{align-items:stretch!important}
+.ph-act{width:100%}
+.ph-act>*{flex:1 1 auto;justify-content:center}
+.ph-dup{display:none!important}
+.o1{order:-3}.o2{order:-2}.o3{order:-1}
+.fg{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.fs1{grid-column:span 1!important}.fs2,.fs3,.fs4{grid-column:span 2!important}
+table.rt,table.rt tbody{display:block;width:100%}
+table.rt thead{display:none}
+table.rt tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}
+table.rt tr{display:flex;flex-direction:column;border:1px solid #DFE3E8;border-radius:8px;padding:10px 0;min-width:0}
+table.rt td{display:flex;gap:12px;align-items:flex-start;padding:6px 16px!important;border-bottom:none!important;text-align:left!important;min-width:0}
+table.rt td::before{content:attr(data-label);flex:0 0 38%;font-size:12px;font-weight:600;color:#566070;padding-top:2px}
+table.rt td>.cv{flex:1;min-width:0;overflow-wrap:anywhere}
+table.rt td.rt-t{padding:6px 16px 12px!important;margin-bottom:6px;border-bottom:1px solid #ECEEF2!important;font-size:15px;font-weight:600}
+table.rt td.rt-t::before,table.rt td.rt-a::before{display:none}
+table.rt td.rt-a{padding-top:12px!important}
+table.rt td.rt-e{display:none}
+table.rt td.rt-a>.cv{display:flex;flex-wrap:wrap;gap:8px}
+table.rt td.rt-a>.cv>*,table.rt td.rt-a>.cv>div{flex:1 1 auto;justify-content:center}
+table.rt td.rt-a>.cv>div>*{flex:1 1 auto;justify-content:center}
+.flt>div{flex:1 1 200px!important;max-width:none!important}
+.segnav{flex-direction:row!important;flex-wrap:wrap;gap:8px!important}
+.segnav>a{flex:none;gap:10px;border:1px solid #DFE3E8;min-height:44px;align-items:center}
+.actbar{position:sticky;bottom:72px;z-index:5;margin:0 -24px;padding:12px 24px;background:#FFFFFF;border-top:1px solid #DFE3E8;box-shadow:0 -6px 16px rgba(17,22,32,.06)}
+.actbar>*{flex:1 1 0;justify-content:center}
+.login-brand{padding:32px 24px!important;gap:20px!important;flex-basis:100%!important}
+.login-brand h1{font-size:26px!important}
+}
+@container ehda (max-width:599px){
+.page{padding:16px 16px 24px}
+.ehda-mbar{padding:8px 16px 10px!important}
+.tabs{flex-wrap:wrap;gap:8px!important;border-bottom:none!important;padding:0!important;overflow:visible!important}
+.tabs>a{border:1px solid #DFE3E8!important;border-radius:999px;padding:0 16px!important;min-height:44px!important;background:#FFFFFF}
+.tabs>a[aria-current]{background:#EAF0FE;border-color:#BFD0F8!important}
+.card-h{padding:16px}
+.card-b{padding:16px}
+.flt{padding:16px}
+.pgr{padding:12px 16px}
+.note{padding:16px}
+.banner{padding:14px 16px}
+.dlg-h,.dlg-b{padding:16px}
+.dlg-f{padding:12px 16px;position:sticky;bottom:0}
+.dlg-f>*{flex:1 1 0;justify-content:center}
+.fg{grid-template-columns:minmax(0,1fr)!important}
+.fs1,.fs2,.fs3,.fs4{grid-column:span 1!important}
+table.rt tbody{grid-template-columns:minmax(0,1fr);padding:16px}
+.ph h1{font-size:21px!important}
+.stepper{flex-direction:column}
+.stepper>li{flex:none!important}
+.actbar{margin:0 -16px;padding:12px 16px}
+.ehda-ovl{padding:0!important;align-items:stretch!important}
+.ehda-dlg{width:100%!important;border-radius:0!important}
+.login-brand{padding:28px 16px!important}
+.login-form{padding:32px 16px!important}
+}
+</style>
+</helmet>
+<div class="ehda {{ frameCls }}"><div style="display: flex; flex-wrap: wrap; min-height: 900px">
+<div class="login-brand" style="flex: 1 1 420px; background: #151A23; color: #FFFFFF; padding: 56px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px">
+<div style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 8px; background: #FFFFFF; color: #151A23; display: grid; place-items: center; font: 700 16px 'Space Grotesk', Inter, system-ui, sans-serif">E</span><span style="font: 700 22px/1 'Space Grotesk', Inter, system-ui, sans-serif; letter-spacing: 0.02em">EHDA</span></div>
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 460px">
+<h1 style="margin: 0; font: 600 34px/1.15 'Space Grotesk', Inter, system-ui, sans-serif">Licitações, orçamentos e pós-venda em um só lugar.</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #C5CBD6">Acompanhe editais até o resultado, cote com fornecedores, simule a margem e registre empenho, compra e nota fiscal.</p>
+</div>
+<span style="font-size: 12.5px; color: #A9B1BE">© 2026 EHDA</span>
+</div>
+<div class="login-form" style="flex: 1 1 480px; display: flex; align-items: center; justify-content: center; padding: 48px 32px">
+<form style="width: min(400px, 100%); display: flex; flex-direction: column; gap: 18px">
+<div><h2 style="margin: 0; font: 600 24px/1.2 'Space Grotesk', Inter, system-ui, sans-serif">Entrar</h2><p style="margin: 6px 0 0; font-size: 13.5px; color: #566070">Use o e-mail cadastrado pela sua empresa.</p></div>
+<div class="fi fs1" style="display: flex; flex-direction: column; gap: 6px; grid-column: span 1; min-width: 0"><label for="f1" style="font-size: 12.5px; font-weight: 600; color: #151A23">E-mail <span style="color: #9B2121">*</span></label><input class="in" id="f1" type="email" value="marina.souza@alvorada.com.br" placeholder="" style="box-sizing: border-box; width: 100%; min-height: 38px; padding: 8px 12px; border: 1px solid #C9CFD8; border-radius: 6px; background: #FFFFFF; color: #151A23; font: 400 13.5px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"/></div>
+<div class="fi fs1" style="display: flex; flex-direction: column; gap: 6px; grid-column: span 1; min-width: 0"><label for="f2" style="font-size: 12.5px; font-weight: 600; color: #151A23">Senha <span style="color: #9B2121">*</span></label><input class="in" id="f2" type="password" value="••••••••••" placeholder="" style="box-sizing: border-box; width: 100%; min-height: 38px; padding: 8px 12px; border: 1px solid #C9CFD8; border-radius: 6px; background: #FFFFFF; color: #151A23; font: 400 13.5px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"/></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><label style="display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13.5px; color: #151A23"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #1F4FD1"/>Manter conectado</label><a href="#" style="font-size: 13px; font-weight: 600; color: #1A3FA8; text-decoration: none">Esqueci minha senha</a></div>
+<a class="b" href="Main.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; justify-content: center; min-height: 38px; min-width: 38px; box-sizing: border-box; padding: 8px 16px; border-radius: 6px; background: #1F4FD1; color: #FFFFFF; border: 1px solid #1F4FD1; font: 600 13px/1.2 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap">Entrar</a>
+<p style="margin: 0; font-size: 12.5px; color: #566070">Não tem acesso? Peça ao administrador da sua empresa para enviar um convite.</p>
+</form>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"menuOpen": {"editor": "boolean", "default": false}, "frame": {"editor": null, "tsType": "boolean"}, "$preview": {"width": 1440, "height": 940}}'>
+class Component extends DCLogic {
+  menuVals() {
+    const open = (this.state && this.state.menu != null) ? this.state.menu : !!this.props.menuOpen;
+    return { menuOpen: open, toggleMenu: () => this.setState({ menu: !open }), frameCls: this.props.frame ? 'ehda-frame' : '' };
+  }
+  renderVals() {
+    return this.menuVals();
+  }
+}
+</script>
+</body>
+</html>

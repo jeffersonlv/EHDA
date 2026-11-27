@@ -1,0 +1,537 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Calculadora.dc.html": {
+   "expand": "fill",
+   "h": 1150,
+   "is_interactive": true,
+   "page": "orcamentos",
+   "title": "19 · Calculadora de precificação",
+   "w": 1440,
+   "x": 6080,
+   "y": 0
+  },
+  "Configuracoes.dc.html": {
+   "expand": "fill",
+   "h": 1150,
+   "is_interactive": true,
+   "page": "config",
+   "title": "21 · Configurações: usuários e roles",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "Documentacoes.dc.html": {
+   "expand": "fill",
+   "h": 1050,
+   "is_interactive": true,
+   "page": "config",
+   "title": "20 · Documentações gerais",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Editais.dc.html": {
+   "expand": "fill",
+   "h": 1134,
+   "is_interactive": true,
+   "page": "editais",
+   "title": "03 · Editais — lista",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "EditalDetalhe.dc.html": {
+   "expand": "fill",
+   "h": 1300,
+   "is_interactive": true,
+   "page": "editais",
+   "title": "05 · Edital — Dados e itens",
+   "w": 1440,
+   "x": 0,
+   "y": 1620
+  },
+  "EditalDocumentos.dc.html": {
+   "expand": "fill",
+   "h": 1125,
+   "is_interactive": true,
+   "page": "editais",
+   "title": "06 · Edital — Documentos",
+   "w": 1440,
+   "x": 1520,
+   "y": 1620
+  },
+  "EditalEsclarecimentos.dc.html": {
+   "expand": "fill",
+   "h": 940,
+   "is_interactive": true,
+   "page": "editais",
+   "title": "07 · Edital — Esclarecimentos (vazio)",
+   "w": 1440,
+   "x": 3040,
+   "y": 1620
+  },
+  "EditalForm.dc.html": {
+   "expand": "fill",
+   "h": 1500,
+   "is_interactive": true,
+   "page": "editais",
+   "title": "04 · Edital — cadastro (validação)",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "EditalPosVenda.dc.html": {
+   "expand": "fill",
+   "h": 1700,
+   "is_interactive": true,
+   "page": "editais",
+   "title": "10 · Pós-venda: empenho, compra, NF",
+   "w": 1440,
+   "x": 1520,
+   "y": 3040
+  },
+  "EditalPosVendaBloqueado.dc.html": {
+   "expand": "fill",
+   "h": 940,
+   "is_interactive": true,
+   "page": "editais",
+   "title": "09 · Pós-venda bloqueado",
+   "w": 1440,
+   "x": 0,
+   "y": 3040
+  },
+  "EditalResultado.dc.html": {
+   "expand": "fill",
+   "h": 1100,
+   "is_interactive": true,
+   "page": "editais",
+   "title": "08 · Edital — Informar resultado",
+   "w": 1440,
+   "x": 4560,
+   "y": 1620
+  },
+  "FornecedorDetalhe.dc.html": {
+   "expand": "fill",
+   "h": 1760,
+   "is_interactive": true,
+   "page": "cadastros",
+   "title": "13 · Fornecedor — cadastro",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "Fornecedores.dc.html": {
+   "expand": "fill",
+   "h": 1000,
+   "is_interactive": true,
+   "page": "cadastros",
+   "title": "12 · Fornecedores — lista",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "Login.dc.html": {
+   "expand": "fill",
+   "h": 940,
+   "is_interactive": true,
+   "page": "visao",
+   "title": "01 · Login",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Main.dc.html": {
+   "expand": "fill",
+   "h": 1546,
+   "is_interactive": true,
+   "page": "visao",
+   "title": "02 · Dashboard",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "OrcamentoComparativo.dc.html": {
+   "expand": "fill",
+   "h": 1000,
+   "is_interactive": true,
+   "page": "orcamentos",
+   "title": "18 · Comparativo por produto",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "OrcamentoDevolutiva.dc.html": {
+   "expand": "fill",
+   "h": 1203,
+   "is_interactive": true,
+   "page": "orcamentos",
+   "title": "17 · Registrar devolutiva",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "OrcamentoSolicitar.dc.html": {
+   "expand": "fill",
+   "h": 1209,
+   "is_interactive": true,
+   "page": "orcamentos",
+   "title": "16 · Solicitar orçamento",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "Orcamentos.dc.html": {
+   "expand": "fill",
+   "h": 1060,
+   "is_interactive": true,
+   "page": "orcamentos",
+   "title": "15 · Orçamentos — lista",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Orgaos.dc.html": {
+   "expand": "fill",
+   "h": 1000,
+   "is_interactive": true,
+   "page": "cadastros",
+   "title": "11 · Órgãos públicos + cadastro",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Produtos.dc.html": {
+   "expand": "fill",
+   "h": 1100,
+   "is_interactive": true,
+   "page": "cadastros",
+   "title": "14 · Produtos e segmentos",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "RespCapa.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2930,
+   "h": 1674,
+   "title": "Capa — Adaptação a dispositivos",
+   "page": "resp"
+  },
+  "RespPrincipios.dc.html": {
+   "x": 3050,
+   "y": 0,
+   "w": 2930,
+   "h": 1840,
+   "title": "Princípios de responsividade",
+   "page": "resp"
+  },
+  "Resp01Login.dc.html": {
+   "x": 0,
+   "y": 1960,
+   "w": 2930,
+   "h": 1490,
+   "title": "01 · Login",
+   "page": "resp"
+  },
+  "Resp02Main.dc.html": {
+   "x": 3050,
+   "y": 1960,
+   "w": 2930,
+   "h": 5347,
+   "title": "02 · Dashboard",
+   "page": "resp"
+  },
+  "Resp03Editais.dc.html": {
+   "x": 0,
+   "y": 7427,
+   "w": 2930,
+   "h": 5215,
+   "title": "03 · Editais — lista",
+   "page": "resp"
+  },
+  "Resp04EditalForm.dc.html": {
+   "x": 3050,
+   "y": 7427,
+   "w": 2930,
+   "h": 3135,
+   "title": "04 · Edital — cadastro (validação)",
+   "page": "resp"
+  },
+  "Resp05EditalDetalhe.dc.html": {
+   "x": 0,
+   "y": 12762,
+   "w": 2930,
+   "h": 3665,
+   "title": "05 · Edital — dados e itens",
+   "page": "resp"
+  },
+  "Resp06EditalDocumentos.dc.html": {
+   "x": 3050,
+   "y": 12762,
+   "w": 2930,
+   "h": 3111,
+   "title": "06 · Edital — documentos",
+   "page": "resp"
+  },
+  "Resp07EditalEsclarecimentos.dc.html": {
+   "x": 0,
+   "y": 16547,
+   "w": 2930,
+   "h": 1663,
+   "title": "07 · Edital — esclarecimentos (estado vazio)",
+   "page": "resp"
+  },
+  "Resp08EditalResultado.dc.html": {
+   "x": 3050,
+   "y": 16547,
+   "w": 2930,
+   "h": 1651,
+   "title": "08 · Edital — informar resultado",
+   "page": "resp"
+  },
+  "Resp09EditalPosVendaBloqueado.dc.html": {
+   "x": 0,
+   "y": 18330,
+   "w": 2930,
+   "h": 1684,
+   "title": "09 · Pós-venda bloqueado",
+   "page": "resp"
+  },
+  "Resp10EditalPosVenda.dc.html": {
+   "x": 3050,
+   "y": 18330,
+   "w": 2930,
+   "h": 3816,
+   "title": "10 · Pós-venda: empenho, compra e NF",
+   "page": "resp"
+  },
+  "Resp11Orgaos.dc.html": {
+   "x": 0,
+   "y": 22266,
+   "w": 2930,
+   "h": 2691,
+   "title": "11 · Órgãos públicos + cadastro",
+   "page": "resp"
+  },
+  "Resp12Fornecedores.dc.html": {
+   "x": 3050,
+   "y": 22266,
+   "w": 2930,
+   "h": 3146,
+   "title": "12 · Fornecedores — lista",
+   "page": "resp"
+  },
+  "Resp13FornecedorDetalhe.dc.html": {
+   "x": 0,
+   "y": 25532,
+   "w": 2930,
+   "h": 4080,
+   "title": "13 · Fornecedor — cadastro",
+   "page": "resp"
+  },
+  "Resp14Produtos.dc.html": {
+   "x": 3050,
+   "y": 25532,
+   "w": 2930,
+   "h": 3113,
+   "title": "14 · Produtos e segmentos",
+   "page": "resp"
+  },
+  "Resp15Orcamentos.dc.html": {
+   "x": 0,
+   "y": 29732,
+   "w": 2930,
+   "h": 4384,
+   "title": "15 · Orçamentos — lista",
+   "page": "resp"
+  },
+  "Resp16OrcamentoSolicitar.dc.html": {
+   "x": 3050,
+   "y": 29732,
+   "w": 2930,
+   "h": 2324,
+   "title": "16 · Solicitar orçamento",
+   "page": "resp"
+  },
+  "Resp17OrcamentoDevolutiva.dc.html": {
+   "x": 0,
+   "y": 34236,
+   "w": 2930,
+   "h": 2939,
+   "title": "17 · Registrar devolutiva",
+   "page": "resp"
+  },
+  "Resp18OrcamentoComparativo.dc.html": {
+   "x": 3050,
+   "y": 34236,
+   "w": 2930,
+   "h": 3159,
+   "title": "18 · Comparativo por produto",
+   "page": "resp"
+  },
+  "Resp19Calculadora.dc.html": {
+   "x": 0,
+   "y": 37515,
+   "w": 2930,
+   "h": 3246,
+   "title": "19 · Calculadora de precificação",
+   "page": "resp"
+  },
+  "Resp20Documentacoes.dc.html": {
+   "x": 3050,
+   "y": 37515,
+   "w": 2930,
+   "h": 3608,
+   "title": "20 · Documentações gerais",
+   "page": "resp"
+  },
+  "Resp21Configuracoes.dc.html": {
+   "x": 0,
+   "y": 41243,
+   "w": 2930,
+   "h": 4479,
+   "title": "21 · Configurações: usuários e roles",
+   "page": "resp"
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-11-24T19:37:49Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "page": "visao",
+  "view": "canvas"
+ },
+ "notes": {
+  "t_cadastros": {
+   "kind": "title1",
+   "maxW": 6080,
+   "page": "cadastros",
+   "text": "Cadastros",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_config": {
+   "kind": "title1",
+   "maxW": 6080,
+   "page": "config",
+   "text": "Documentações e configurações",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_editais": {
+   "kind": "title1",
+   "maxW": 6080,
+   "page": "editais",
+   "text": "Editais",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_orcamentos": {
+   "kind": "title1",
+   "maxW": 6080,
+   "page": "orcamentos",
+   "text": "Orçamentos e precificação",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_visao": {
+   "kind": "title1",
+   "maxW": 6080,
+   "page": "visao",
+   "text": "Acesso e dashboard",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t_resp": {
+   "x": 0,
+   "y": -300,
+   "text": "Responsividade (cliente) — celular, tablet e desktop",
+   "kind": "title1",
+   "maxW": 5980,
+   "page": "resp"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Login.dc.html",
+  "Editais.dc.html",
+  "EditalForm.dc.html",
+  "EditalDetalhe.dc.html",
+  "EditalDocumentos.dc.html",
+  "EditalEsclarecimentos.dc.html",
+  "EditalResultado.dc.html",
+  "EditalPosVendaBloqueado.dc.html",
+  "EditalPosVenda.dc.html",
+  "Orgaos.dc.html",
+  "Fornecedores.dc.html",
+  "FornecedorDetalhe.dc.html",
+  "Produtos.dc.html",
+  "Orcamentos.dc.html",
+  "OrcamentoSolicitar.dc.html",
+  "OrcamentoDevolutiva.dc.html",
+  "OrcamentoComparativo.dc.html",
+  "Calculadora.dc.html",
+  "Documentacoes.dc.html",
+  "Configuracoes.dc.html",
+  "RespCapa.dc.html",
+  "RespPrincipios.dc.html",
+  "Resp01Login.dc.html",
+  "Resp02Main.dc.html",
+  "Resp03Editais.dc.html",
+  "Resp04EditalForm.dc.html",
+  "Resp05EditalDetalhe.dc.html",
+  "Resp06EditalDocumentos.dc.html",
+  "Resp07EditalEsclarecimentos.dc.html",
+  "Resp08EditalResultado.dc.html",
+  "Resp09EditalPosVendaBloqueado.dc.html",
+  "Resp10EditalPosVenda.dc.html",
+  "Resp11Orgaos.dc.html",
+  "Resp12Fornecedores.dc.html",
+  "Resp13FornecedorDetalhe.dc.html",
+  "Resp14Produtos.dc.html",
+  "Resp15Orcamentos.dc.html",
+  "Resp16OrcamentoSolicitar.dc.html",
+  "Resp17OrcamentoDevolutiva.dc.html",
+  "Resp18OrcamentoComparativo.dc.html",
+  "Resp19Calculadora.dc.html",
+  "Resp20Documentacoes.dc.html",
+  "Resp21Configuracoes.dc.html"
+ ],
+ "pages": [
+  {
+   "id": "visao",
+   "name": "Acesso e dashboard"
+  },
+  {
+   "id": "editais",
+   "name": "Editais"
+  },
+  {
+   "id": "cadastros",
+   "name": "Cadastros"
+  },
+  {
+   "id": "orcamentos",
+   "name": "Orçamentos e precificação"
+  },
+  {
+   "id": "config",
+   "name": "Documentações e configurações"
+  },
+  {
+   "id": "resp",
+   "name": "Responsividade (cliente)"
+  }
+ ],
+ "title": "EHDA — Modelo das páginas"
+}
