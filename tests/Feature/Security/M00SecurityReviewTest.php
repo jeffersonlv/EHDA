@@ -59,7 +59,7 @@ it('SEC-02: stops honouring the remember-me cookie after 30 days on the server s
     // O navegador já descartou o cookie, mas quem o copiou (XSS futuro, máquina compartilhada,
     // backup do perfil do navegador) ainda o reenvia: o servidor não confere a idade do token.
     $this->withCookie($recaller, $decrypted)->get('/dashboard')->assertRedirect(route('login'));
-})->skip('SEC-02');
+});
 
 it('SEC-03: does not resolve company records for a request without an authenticated user', function () {
     ProbeRoutes::register();

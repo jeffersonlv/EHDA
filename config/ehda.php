@@ -20,6 +20,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | "Manter conectado" (P5, SEC-02)
+    |--------------------------------------------------------------------------
+    |
+    | Vale para o cookie (config/auth.php) e no servidor: token emitido há mais
+    | que isto é recusado pelo middleware EnforceRememberLifetime.
+    |
+    */
+
+    'remember_days' => 30,
+
+    /*
+    |--------------------------------------------------------------------------
     | Seeds de demonstração
     |--------------------------------------------------------------------------
     |

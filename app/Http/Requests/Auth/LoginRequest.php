@@ -53,6 +53,12 @@ class LoginRequest extends FormRequest
                     $blocked = 'company_suspended';
                 }
 
+                // SEC-02: a cada login com "Manter conectado" o token é trocado e a data de
+                // emissão gravada; o guard grava os dois ao gerar o novo token.
+                if ($blocked === null && $this->boolean('remember')) {
+                    $user->forceFill(['remember_token' => null, 'remember_issued_at' => now()]);
+                }
+
                 return $blocked === null;
             },
             $this->boolean('remember'),

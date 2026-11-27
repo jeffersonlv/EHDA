@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnforceRememberLifetime;
 use App\Http\Middleware\EnsureUserBelongsToCompany;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
@@ -31,7 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
 
         // Quem foi desativado (ou teve a empresa suspensa) perde a sessão na próxima requisição.
+        // "Manter conectado" vencido no servidor (SEC-02) também encerra a sessão.
         $middleware->web(append: [
+            EnforceRememberLifetime::class,
             EnsureUserIsActive::class,
         ]);
 

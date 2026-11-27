@@ -41,7 +41,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
-            // "Manter conectado" vale no máximo 30 dias (P5), em minutos.
+            // "Manter conectado" vale no máximo 30 dias (P5), em minutos. O servidor também
+            // recusa token mais velho que isso (EnforceRememberLifetime, SEC-02).
             'remember' => 60 * 24 * 30,
         ],
     ],

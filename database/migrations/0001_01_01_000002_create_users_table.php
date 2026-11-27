@@ -24,6 +24,8 @@ return new class extends Migration
             $table->boolean('active')->default(true);
             $table->timestamp('last_login_at')->nullable();
             $table->rememberToken();
+            // Emissão do token de "Manter conectado": o servidor recusa token com mais de 30 dias (SEC-02).
+            $table->timestamp('remember_issued_at')->nullable();
             $table->timestamps();
 
             $table->index(['company_id', 'active']);
