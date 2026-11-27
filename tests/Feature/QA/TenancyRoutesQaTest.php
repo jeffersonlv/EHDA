@@ -123,4 +123,4 @@ it('grants nothing when role_id points to a role of another company (bypassing t
     expect(app(PermissionResolver::class)->allows($fresh, Module::Tenders, A::View))->toBeFalse()
         ->and($fresh->isCompanyAdmin())->toBeFalse()
         ->and(Gate::forUser($fresh)->allows('manage-company'))->toBeFalse();
-})->skip('BUG QA-03: User::isCompanyAdmin() ignora role.company_id; manage-company libera com perfil Admin de outra empresa');
+});

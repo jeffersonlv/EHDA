@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\CrossCompanyException;
 use App\Http\Middleware\EnforceRememberLifetime;
 use App\Http\Middleware\EnsureUserBelongsToCompany;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -9,6 +10,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -46,6 +48,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->homeRoute() ?? route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // SEC-04: ação sobre usuário/perfil de outra empresa responde 404 (ADR-0003).
+        $exceptions->map(CrossCompanyException::class, fn (CrossCompanyException $e) => new NotFoundHttpException(previous: $e));
+
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->expectsJson());
 
         // Nunca registrar senhas/tokens no log de validação.

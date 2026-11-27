@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -132,7 +133,34 @@ class User extends Authenticatable
      */
     public function isCompanyAdmin(): bool
     {
-        return ! $this->isPlatformAdmin() && $this->role_id !== null && (bool) $this->role?->is_system_admin;
+        if ($this->isPlatformAdmin() || $this->company_id === null || $this->role_id === null) {
+            return false;
+        }
+
+        $role = $this->role;
+
+        // QA-03: o perfil precisa ser da própria empresa (como no PermissionResolver).
+        return $role !== null
+            && (int) $role->company_id === (int) $this->company_id
+            && $role->isSystemAdmin();
+    }
+
+    /**
+     * {user} nas rotas (M6) resolve só usuários da empresa de quem está logado (SEC-04).
+     * Sem usuário de empresa autenticado nada é resolvido (404).
+     */
+    public function resolveRouteBinding($value, $field = null): ?self
+    {
+        $actor = Auth::user();
+
+        if (! $actor instanceof self || $actor->company_id === null) {
+            return null;
+        }
+
+        return static::query()
+            ->where($field ?? $this->getRouteKeyName(), $value)
+            ->where('company_id', $actor->company_id)
+            ->first();
     }
 
     /**

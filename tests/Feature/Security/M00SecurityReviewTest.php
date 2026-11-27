@@ -91,7 +91,7 @@ it('SEC-04: refuses to change overrides or status of a user of another company',
     expect(fn () => $manager->setOverride($userB, Module::Tenders, PermissionAction::Delete, PermissionEffect::Allow))
         ->toThrow(LogicException::class);
     expect(fn () => $manager->setActive($userB, false))->toThrow(LogicException::class);
-})->skip('SEC-04');
+});
 
 // ---- Itens verificados como OK -------------------------------------------------
 

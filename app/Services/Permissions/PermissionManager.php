@@ -5,11 +5,13 @@ namespace App\Services\Permissions;
 use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionEffect;
+use App\Exceptions\CrossCompanyException;
 use App\Exceptions\ProtectedRoleException;
 use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -18,8 +20,12 @@ use LogicException;
  *
  * Cada mudança roda em transação, vai para audit_logs com o antes/depois e limpa
  * o cache do PermissionResolver. As telas (M6) chamam este serviço depois de
- * autorizar pela RolePolicy (só o perfil Admin gerencia). As proteções (Admin do
- * sistema somente leitura, último Admin ativo) também valem nos models.
+ * autorizar pela RolePolicy/UserPolicy (só o perfil Admin gerencia). As proteções
+ * (Admin do sistema somente leitura, último Admin ativo) também valem nos models.
+ *
+ * SEC-04: com usuário autenticado, o alvo (usuário/perfil/empresa) precisa ser da
+ * empresa de quem age; senão CrossCompanyException (404). Sem usuário autenticado
+ * (comandos, seeds, jobs) o chamador é código de sistema e já escolheu a empresa.
  */
 class PermissionManager
 {
@@ -65,6 +71,8 @@ class PermissionManager
      */
     public function syncRolePermissions(Role $role, array $matrix): void
     {
+        $this->assertActorCompany($role->company_id);
+
         if ($role->isSystemAdmin()) {
             throw ProtectedRoleException::systemAdminIsReadOnly();
         }
@@ -93,6 +101,8 @@ class PermissionManager
 
     public function createRole(Company $company, string $name, ?string $description = null): Role
     {
+        $this->assertActorCompany($company->getKey());
+
         return DB::transaction(function () use ($company, $name, $description) {
             $role = new Role(['name' => $name, 'description' => $description]);
             $role->company_id = $company->getKey();
@@ -106,6 +116,8 @@ class PermissionManager
 
     public function updateRole(Role $role, string $name, ?string $description = null): void
     {
+        $this->assertActorCompany($role->company_id);
+
         DB::transaction(function () use ($role, $name, $description) {
             $before = ['name' => $role->name, 'description' => $role->description];
             $role->fill(['name' => $name, 'description' => $description])->save();
@@ -116,6 +128,8 @@ class PermissionManager
 
     public function deleteRole(Role $role): void
     {
+        $this->assertActorCompany($role->company_id);
+
         DB::transaction(function () use ($role) {
             $role->load('permissions');
             $before = ['name' => $role->name, 'permissions' => $role->permissionMatrix()];
@@ -132,6 +146,8 @@ class PermissionManager
      */
     public function setOverride(User $user, Module $module, PermissionAction $action, ?PermissionEffect $effect): void
     {
+        $this->assertActorCompany($user->company_id);
+
         if ($user->isPlatformAdmin()) {
             throw new LogicException('O administrador da plataforma não tem permissões de empresa.');
         }
@@ -170,6 +186,9 @@ class PermissionManager
 
     public function assignRole(User $user, Role $role): void
     {
+        $this->assertActorCompany($user->company_id);
+        $this->assertActorCompany($role->company_id);
+
         DB::transaction(function () use ($user, $role) {
             $this->lockCompany($user);
             $before = $user->role?->name;
@@ -186,6 +205,8 @@ class PermissionManager
 
     public function setActive(User $user, bool $active): void
     {
+        $this->assertActorCompany($user->company_id);
+
         DB::transaction(function () use ($user, $active) {
             $this->lockCompany($user);
             $before = (bool) $user->active;
@@ -201,6 +222,8 @@ class PermissionManager
 
     public function deleteUser(User $user): void
     {
+        $this->assertActorCompany($user->company_id);
+
         DB::transaction(function () use ($user) {
             $this->lockCompany($user);
             $user->delete();
@@ -209,6 +232,23 @@ class PermissionManager
         });
 
         $this->resolver->forget($user);
+    }
+
+    /**
+     * Com usuário autenticado, só a própria empresa (o admin da plataforma não usa
+     * este serviço: não tem empresa).
+     */
+    private function assertActorCompany(?int $companyId): void
+    {
+        $actor = Auth::user();
+
+        if (! $actor instanceof User) {
+            return;
+        }
+
+        if ($companyId === null || ! $actor->belongsToCompanyId($companyId)) {
+            throw CrossCompanyException::make();
+        }
     }
 
     /**

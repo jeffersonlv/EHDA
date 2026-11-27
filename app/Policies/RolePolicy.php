@@ -6,6 +6,7 @@ use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Models\Role;
 use App\Models\User;
+use App\Policies\Concerns\ManagedByCompanyAdmin;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
@@ -17,6 +18,8 @@ use LogicException;
  */
 class RolePolicy extends CompanyScopedPolicy
 {
+    use ManagedByCompanyAdmin;
+
     protected function module(): Module
     {
         throw new LogicException('Perfis ficam fora da matriz de módulos.');
@@ -34,16 +37,6 @@ class RolePolicy extends CompanyScopedPolicy
         return $this->sameCompany($user, $model)
             ?? $this->permission($user, PermissionAction::Delete)
             ?? $this->systemAdminIsReadOnly($model);
-    }
-
-    public function export(User $user): Response
-    {
-        return Response::denyAsNotFound();
-    }
-
-    protected function permission(User $user, PermissionAction $action): ?Response
-    {
-        return $user->isCompanyAdmin() ? null : Response::deny(__('permissions.errors.forbidden'));
     }
 
     private function systemAdminIsReadOnly(Model $role): Response
