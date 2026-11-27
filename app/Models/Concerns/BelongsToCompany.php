@@ -17,8 +17,10 @@ use LogicException;
  *   — inclusive o administrador da plataforma (D4) — não enxerga nada (nega por
  *   padrão). Telas de plataforma que precisarem de dados de empresa usam
  *   withoutGlobalScope('company') de forma explícita.
- * - Sem usuário autenticado (fila, cron, comandos) não há filtro: jobs e comandos
- *   filtram por empresa explicitamente com o escopo local forCompany() (D5).
+ * - Sem usuário autenticado (requisição anônima, fila, cron, comandos) também nega
+ *   tudo (fail closed, SEC-03). Acessos legítimos sem login — jobs, comandos e as
+ *   futuras URLs assinadas — usam o escopo local forCompany(), que troca o escopo
+ *   global por um filtro explícito de empresa (D5).
  * - Na criação, company_id é preenchido com a empresa do usuário autenticado;
  *   outro valor lança LogicException. company_id nunca é mass-assignable.
  */
@@ -29,11 +31,7 @@ trait BelongsToCompany
         static::addGlobalScope('company', function (Builder $builder) {
             $user = Auth::user();
 
-            if (! $user instanceof User) {
-                return;
-            }
-
-            if ($user->company_id === null) {
+            if (! $user instanceof User || $user->company_id === null) {
                 $builder->whereRaw('1 = 0');
 
                 return;
@@ -72,13 +70,14 @@ trait BelongsToCompany
     }
 
     /**
-     * Filtro explícito por empresa para jobs e comandos (sem usuário autenticado).
+     * Filtro explícito por empresa para jobs, comandos e URLs assinadas (sem usuário
+     * autenticado). Substitui o escopo global "company" pelo filtro da empresa informada.
      */
     public function scopeForCompany(Builder $query, Company|int $company): Builder
     {
         $id = $company instanceof Company ? $company->getKey() : $company;
 
-        return $query->where($this->qualifyColumn('company_id'), $id);
+        return $query->withoutGlobalScope('company')->where($this->qualifyColumn('company_id'), $id);
     }
 
     public function company(): BelongsTo

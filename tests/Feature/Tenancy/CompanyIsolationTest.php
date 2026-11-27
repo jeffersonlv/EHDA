@@ -105,11 +105,17 @@ it('returns nothing to a platform admin through the company scope', function () 
         ->and(Probe::withoutGlobalScope('company')->count())->toBe(2);
 });
 
-it('does not filter without an authenticated user and filters with forCompany()', function () {
+it('denies everything without an authenticated user and filters explicitly with forCompany()', function () {
+    // SEC-03: fail closed também sem login; jobs, comandos e URLs assinadas usam forCompany().
     expect(Auth::check())->toBeFalse()
-        ->and(Probe::query()->count())->toBe(2)
+        ->and(Probe::query()->count())->toBe(0)
         ->and(Probe::query()->forCompany($this->companyB)->pluck('name')->all())->toBe(['Probe B'])
         ->and(Probe::query()->forCompany($this->companyA->id)->pluck('name')->all())->toBe(['Probe A']);
+
+    // Com usuário autenticado, forCompany() de outra empresa não amplia o acesso pelo escopo:
+    // é uma ferramenta de código de sistema, não de rota (a rota usa o escopo + policy).
+    $this->actingAs($this->userA);
+    expect(Probe::query()->count())->toBe(1);
 });
 
 it('uses random UUID v4 public keys in URLs', function () {

@@ -3,6 +3,7 @@
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Services\Permissions\PermissionManager;
+use Illuminate\Support\Facades\Auth;
 
 it('renders the login page in pt_BR', function () {
     $this->get(route('login'))
@@ -189,14 +190,14 @@ it('keeps honouring the remember-me cookie within 30 days and rotates the token 
     $old = $user->remember_token;
 
     $login = $this->post(route('login'), ['email' => $user->email, 'password' => 'Password!123', 'remember' => '1']);
-    $recaller = Illuminate\Support\Facades\Auth::guard('web')->getRecallerName();
+    $recaller = Auth::guard('web')->getRecallerName();
     $cookie = $login->getCookie($recaller)->getValue();
 
     expect($user->fresh()->remember_issued_at)->not->toBeNull()
         ->and($user->fresh()->remember_token)->not->toBe($old);
 
     session()->flush();
-    Illuminate\Support\Facades\Auth::forgetGuards();
+    Auth::forgetGuards();
     $this->travel(29)->days();
 
     $this->withCookie($recaller, $cookie)->get('/dashboard')->assertOk();
@@ -205,8 +206,8 @@ it('keeps honouring the remember-me cookie within 30 days and rotates the token 
 it('refuses a remember-me token without issue date', function () {
     $user = memberFor();
     $user->forceFill(['remember_token' => 'token-antigo-sem-data'])->saveQuietly();
-    $recaller = Illuminate\Support\Facades\Auth::guard('web')->getRecallerName();
+    $recaller = Auth::guard('web')->getRecallerName();
 
     $this->withCookie($recaller, $user->id.'|token-antigo-sem-data|'.$user->password)->get('/dashboard')->assertRedirect(route('login'));
-    expect(App\Models\AuditLog::where('action', 'auth.remember_expired')->exists())->toBeTrue();
+    expect(AuditLog::where('action', 'auth.remember_expired')->exists())->toBeTrue();
 });

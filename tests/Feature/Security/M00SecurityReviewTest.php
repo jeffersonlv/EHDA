@@ -74,7 +74,7 @@ it('SEC-03: does not resolve company records for a request without an authentica
 
     // Hoje: sem usuário autenticado o escopo global não filtra nada (fail-open) => 200.
     $this->get('/_test/public-probe/'.$probe->uuid)->assertNotFound();
-})->skip('SEC-03');
+});
 
 it('SEC-04: refuses to change overrides or status of a user of another company', function () {
     $companyA = Company::factory()->create();
