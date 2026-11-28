@@ -451,7 +451,7 @@ Situação: **implementado; aguarda `qa` e `seguranca` em paralelo, depois `revi
 
 ### Resultado da verificação nesta sessão
 
-- `php artisan test`: **verde** (contagem na resposta final); `vendor/bin/pint --test` limpo; `npx vitest run`: 9 testes verdes.
+- `php artisan test`: **554 testes, 4514 asserções, verde, nenhum `skip`** (M0 tinha 292); `vendor/bin/pint --test` limpo; `npx vitest run`: 9 testes verdes.
 - `composer audit`: sem advisories; `npm audit --audit-level=high`: 0 vulnerabilidades; nenhum pacote novo.
 - `npm run build` ok; `php artisan migrate:fresh --seed` → `migrate:rollback --step=7` → `migrate` ok (SQLite); `db:seed` de novo não duplica; `route:cache`/`config:cache`/`view:cache` ok.
 - Chrome headless (Playwright, `php artisan serve`), logado como `a1` e `b1`: listas, formulários e detalhe das cinco telas em **390, 768 e 1440 px** sem rolagem horizontal, sem texto cortado, nenhum texto a < 16 px da borda, alvos ≥ 44 px abaixo de 1024, nenhuma requisição externa, nenhum erro/violação de CSP no console. Fluxos manuais: adicionar contato (rádio principal marcado sozinho), vincular/remover produto no fornecedor, vincular fornecedor no produto, exclusão de segmento bloqueada com mensagem, download com nome original.
