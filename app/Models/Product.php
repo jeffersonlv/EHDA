@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Produto ou serviço, com termo de referência (descrição + especificação).
@@ -51,13 +52,20 @@ class Product extends Model implements GuardsDeletion
         return $this->belongsToMany(Supplier::class)->withTimestamps();
     }
 
+    public function tenderItems(): HasMany
+    {
+        return $this->hasMany(TenderItem::class);
+    }
+
     /**
-     * Plano 2.9: bloqueios por item de edital, orçamento e simulação entram no M2/M3/M4.
-     * Permitido: os vínculos com fornecedores somem pela FK (cascade).
+     * Plano 2.9: item de edital bloqueia (M2, + FK restrictOnDelete em tender_items.product_id);
+     * orçamento e simulação entram no M3/M4. Permitido: os vínculos com fornecedores somem pela FK.
      */
     public function deletionBlockers(): array
     {
-        return [];
+        $count = $this->tenderItems()->distinct()->count('tender_id');
+
+        return $count > 0 ? [trans_choice('tenders.blockers.product', $count, ['count' => $count])] : [];
     }
 
     /**

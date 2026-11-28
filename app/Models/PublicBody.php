@@ -11,6 +11,7 @@ use Database\Factories\PublicBodyFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Órgão público: uma linha por UASG (ADR-0013).
@@ -25,12 +26,19 @@ class PublicBody extends Model implements GuardsDeletion
      */
     protected $fillable = ['name', 'buying_unit', 'uasg'];
 
+    public function tenders(): HasMany
+    {
+        return $this->hasMany(Tender::class);
+    }
+
     /**
-     * Plano 2.9: bloqueio por edital entra no M2 (com a FK restrictOnDelete em tenders.public_body_id).
+     * Plano 2.9/M2 2.8: órgão com qualquer edital não sai (+ FK restrictOnDelete em tenders.public_body_id).
      */
     public function deletionBlockers(): array
     {
-        return [];
+        $count = $this->tenders()->count();
+
+        return $count > 0 ? [trans_choice('tenders.blockers.public_body', $count, ['count' => $count])] : [];
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Services\AuditLogger;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Model;
  * - Campos em $auditRedacted (telefone, e-mail — LGPD) e textos longos em $auditSummarized
  *   registram só que mudaram ("changed"), nunca o valor.
  * - Campos em $auditIgnored não entram (ex.: caminho do arquivo, que tem auditoria própria).
+ * - Campos em $auditInstants (data e hora, ex.: tenders.session_at) vão em UTC ISO-8601;
+ *   as demais datas, só "Y-m-d".
  * - Vínculos N:M (sync) não disparam evento: os serviços auditam *_synced.
  */
 trait Auditable
@@ -101,15 +104,26 @@ trait Auditable
 
     private function auditValue(string $field): mixed
     {
-        $value = $this->getAttribute($field);
-
-        return $value instanceof \BackedEnum ? $value->value : ($value instanceof \DateTimeInterface ? $value->format('Y-m-d') : $value);
+        return $this->auditFormat($field, $this->getAttribute($field));
     }
 
     private function auditOriginal(string $field): mixed
     {
-        $value = $this->getOriginal($field);
+        return $this->auditFormat($field, $this->getOriginal($field));
+    }
 
-        return $value instanceof \BackedEnum ? $value->value : ($value instanceof \DateTimeInterface ? $value->format('Y-m-d') : $value);
+    private function auditFormat(string $field, mixed $value): mixed
+    {
+        if ($value instanceof \BackedEnum) {
+            return $value->value;
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return in_array($field, $this->auditInstants ?? [], true)
+                ? CarbonImmutable::instance($value)->utc()->toIso8601String()
+                : $value->format('Y-m-d');
+        }
+
+        return $value;
     }
 }

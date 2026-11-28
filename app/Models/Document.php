@@ -14,9 +14,13 @@ use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * Documentação (ADR-0006). tender_id nulo = documento geral (único caso no M1).
+ * Documentação (ADR-0006). tender_id nulo = documento geral; preenchido = específico de um
+ * edital (M2, gravado só pelo TenderDocumentService). Gerais podem ser anexados a vários
+ * editais (pivot document_tender).
  *
  * path, original_name, size e tender_id não são mass-assignable: só o DocumentStorage os grava.
  * Situação calculada no fuso da empresa (D7), comparando datas "Y-m-d" em intervalos
@@ -59,6 +63,36 @@ class Document extends Model implements GuardsDeletion
     public function scopeGeneral(Builder $query): Builder
     {
         return $query->whereNull($this->qualifyColumn('tender_id'));
+    }
+
+    public function scopeSpecific(Builder $query): Builder
+    {
+        return $query->whereNotNull($this->qualifyColumn('tender_id'));
+    }
+
+    /**
+     * Edital dono de um documento específico.
+     */
+    public function tender(): BelongsTo
+    {
+        return $this->belongsTo(Tender::class);
+    }
+
+    /**
+     * Editais aos quais este documento geral está anexado.
+     */
+    public function tenders(): BelongsToMany
+    {
+        return $this->belongsToMany(Tender::class)->withTimestamps();
+    }
+
+    /**
+     * ADR-0006/D7: vale até o fim do dia de valid_until; vence antes da sessão quando
+     * valid_until é anterior à data LOCAL da sessão (vencer no dia não alerta).
+     */
+    public function expiresBefore(string $localSessionDate): bool
+    {
+        return $this->valid_until !== null && $this->valid_until->format('Y-m-d') < $localSessionDate;
     }
 
     public function scopeExpired(Builder $query, Company $company): Builder
@@ -130,12 +164,18 @@ class Document extends Model implements GuardsDeletion
     }
 
     /**
-     * Plano 2.9: bloqueio por vínculo com edital entra no M2. Permitido: linha e arquivo
-     * (o arquivo é apagado depois do commit pelo DocumentStorage).
+     * Plano 2.9/M2 2.8: geral anexado a edital não sai (use Substituir). Permitido: linha e
+     * arquivo (o arquivo é apagado depois do commit pelo DocumentStorage).
      */
     public function deletionBlockers(): array
     {
-        return [];
+        if ($this->tender_id !== null) {
+            return [];
+        }
+
+        $count = $this->tenders()->count();
+
+        return $count > 0 ? [trans_choice('tenders.blockers.document', $count, ['count' => $count])] : [];
     }
 
     /**

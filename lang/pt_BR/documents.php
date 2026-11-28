@@ -49,6 +49,8 @@ return [
         'technical' => 'Atestado de capacidade técnica',
         'license' => 'Alvará/licença',
         'other' => 'Outro',
+        'notice' => 'Edital',
+        'proposal' => 'Proposta',
     ],
 
     'status' => [

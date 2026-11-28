@@ -29,7 +29,7 @@ class DocumentRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:190'],
-            'type' => ['required', Rule::enum(DocumentType::class)],
+            'type' => ['required', Rule::enum(DocumentType::class)->only(DocumentType::general())],
             'valid_until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
             'file' => [
                 $editing ? 'nullable' : 'required',
