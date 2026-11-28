@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Enums\TenderStatus;
 use App\Models\Document;
+use App\Models\Tender;
 use App\Models\User;
 
 /**
@@ -16,6 +18,8 @@ class NavigationBadges
         $count = match ($key) {
             // Documentos gerais vencidos + vencendo (uma consulta count).
             'documents.alerts' => $user->company === null ? 0 : Document::query()->general()->needsAttention($user->company)->count(),
+            // Editais com sessão encerrada aguardando resultado (fila de pendentes, ADR-0004).
+            'tenders.pending' => Tender::query()->where('status', TenderStatus::Pending->value)->count(),
             default => 0,
         };
 

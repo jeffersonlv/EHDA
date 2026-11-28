@@ -21,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             // Um arquivo de rotas por módulo (M1+ acrescenta public-bodies, suppliers…),
             // para os módulos não editarem o mesmo arquivo. Todos usam o grupo "web".
-            foreach (['admin', 'public-bodies', 'products', 'suppliers', 'documents'] as $module) {
+            foreach (['admin', 'public-bodies', 'products', 'suppliers', 'documents', 'tenders'] as $module) {
                 $file = base_path("routes/{$module}.php");
 
                 if (is_file($file)) {
