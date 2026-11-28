@@ -8,7 +8,6 @@ const { colors } = JSON.parse(readFileSync(new URL('./resources/design/tokens.js
 export default {
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
-        './storage/framework/views/*.php',
         './resources/**/*.blade.php',
         './resources/**/*.js',
         // Classes de selo devolvidas por enums (ex.: DocumentStatus::badgeClass()).

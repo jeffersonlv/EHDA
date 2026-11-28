@@ -32,7 +32,7 @@
     $segmentNames = $linkedProducts->pluck('segment')->filter()->unique('id')->sortBy('name')->pluck('name');
 @endphp
 <x-layouts.app :title="$title">
-    <nav aria-label="{{ __('suppliers.title') }}" class="-mb-3 text-sm text-ink-muted">
+    <nav aria-label="{{ __('suppliers.title') }}" class="-mb-3 min-w-0 text-sm text-ink-muted [overflow-wrap:anywhere]">
         <a href="{{ route('suppliers.index') }}" class="link link-touch">{{ __('suppliers.title') }}</a>
         <span aria-hidden="true"> / </span>
         <span aria-current="page">{{ $title }}</span>

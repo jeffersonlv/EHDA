@@ -48,7 +48,7 @@
                 <tbody>
                     @foreach ($publicBodies as $body)
                         <tr>
-                            <td data-label="{{ __('public_bodies.fields.name') }}"><strong class="font-semibold">{{ $body->name }}</strong></td>
+                            <td data-label="{{ __('public_bodies.fields.name') }}" class="cell-main"><strong class="font-semibold">{{ $body->name }}</strong></td>
                             <td data-label="{{ __('public_bodies.fields.buying_unit') }}">{{ $body->buying_unit }}</td>
                             <td data-label="{{ __('public_bodies.fields.uasg') }}" class="whitespace-nowrap tabular-nums">{{ $body->uasg }}</td>
                             <td data-label="{{ __('app.actions.row_actions') }}" class="cell-actions">

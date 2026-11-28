@@ -73,7 +73,7 @@
                     @foreach ($suppliers as $supplier)
                         @php $contact = $supplier->primaryContact; @endphp
                         <tr>
-                            <td data-label="{{ __('suppliers.fields.supplier') }}">
+                            <td data-label="{{ __('suppliers.fields.supplier') }}" class="cell-main">
                                 <span class="flex min-w-0 flex-col">
                                     <span class="flex flex-wrap items-center gap-2">
                                         <a href="{{ route('suppliers.show', $supplier) }}" class="link link-touch">{{ $supplier->name }}</a>
