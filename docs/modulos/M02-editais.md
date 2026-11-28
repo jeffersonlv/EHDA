@@ -431,3 +431,49 @@ Dataset ação × rota com perfil vazio + `PermissionManager`:
 | P9 | Aprovado: até ~1 min de atraso; e-mail no M6. |
 | P10 | Aprovado como proposto. |
 | P11 | Aprovado como proposto. |
+
+## Implementação (28/11/2026, agentes `dev-backend` + `dev-frontend`)
+
+Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
+
+### O que foi feito
+
+- **Banco:** migrations `2026_11_29_000001–000004` (`tenders`, `tender_items`, `document_tender`, FK `documents.tender_id`), reversíveis (`migrate:rollback --step=4` testado em SQLite).
+- **Domínio:** enums `TenderStatus`/`TenderItemResult` (+ `DocumentType::Notice/Proposal`, com `DocumentType::general()` para o cadastro do M1); models `Tender`/`TenderItem` (`BelongsToCompany`, `HasPublicUuid`, `Auditable`, `GuardsDeletion`); `CompanyClock` (fuso, lacuna/ambiguidade de horário de verão); `TenderStatusResolver` (função pura da tabela 2.6) e `TenderStatusUpdater` (único ponto que grava `status`/`status_pending`, audita `tenders.status_changed` com `trigger`); `TenderService` (edital + itens por UUID, troca de números sem esbarrar no unique, itens travados), `TenderDocumentService`, `TenderDocumentAlerts` (data **local** da sessão).
+- **Job (ADR-0004):** `ehda:refresh-tender-status`, a cada minuto antes do `queue:work`, empresa por empresa com `forCompany()`, trava + releitura, falha isolada por edital.
+- **HTTP:** `routes/tenders.php` (15 rotas, `can:` + `authorize`, filhas com `scopeBindings`), `TenderPolicy`, Form Requests, controllers finos, export CSV, contador "pendentes" no menu.
+- **Telas:** lista/fila (abas com contadores, faixa de pendentes, filtros Resultado/Órgão/Sessão + datas, linha pendente destacada), formulário (itens em Alpine, unidade do produto, aviso de sessão no passado), detalhe com resumo, Documentos (gaveta `<dialog>` para anexar gerais, envio de específico, alerta "antes da sessão"), Esclarecimentos. Componentes `tenders/status-badge|header|tabs`; classes CSS `pill-row`, `tabs`/`tab`, `row-pending`, `drawer-dialog`, `data-list`. Alpine: `tenderItems`, `sessionWarning`, `documentPicker`.
+- **M1 (mudanças isoladas):** bloqueios de exclusão de órgão/produto/documento geral; colunas **Editais**/**Último edital** em Órgãos; aba **Específicas de editais** e coluna **Usado em N editais** em Documentações; `DeletionGuard::delete(..., beforeDelete)`; `DocumentStorage::forget()`; `Auditable` com `$auditInstants` (instantes em UTC ISO-8601); tabela 2.9 do M1 atualizada.
+- **Seed:** A com os 11 editais do protótipo (3 pendentes, 3 agendados, 5 com resultado — PE 045 com 5 gerais e 2 específicos; PE 131 agendado com CND vencida, para o alerta); B com 1 futuro e 1 com sessão no passado (pendente).
+
+### Desvios do plano (com motivo)
+
+| Item | Desvio | Motivo |
+|---|---|---|
+| P1 | Sessão no passado é aceita com `confirm_past_session`; sem a confirmação, erro "A data da sessão já passou; o edital entra como pendente de resultado. Marque a confirmação para salvar." O aviso aparece ao digitar (Alpine) e o servidor decide o `pending`. | Resposta do diretor (prevalece sobre 3.3). |
+| 2.3 | `document_tender.company_id` criado e gravado pelo serviço. | SPEC 4 (atualizada no aceite) lista a coluna; defesa extra. |
+| 2.5 | `TenderStatus::Scheduled` usa o token `neutral` (não há token `info`); "Impugnado" usa `badge-danger`. | Tokens existentes; D10. |
+| 2.9 | O seed calcula o status com o `TenderStatusResolver` (mesma regra do updater) sem passar pelo `TenderStatusUpdater`. | O teste do M1 exige seed sem auditoria; o updater audita. |
+| 3.3 | `items.*` com chaves fora de `uuid,number,product,quantity,unit` (ex.: `result`) é recusado (validação), não ignorado. | Mesmo padrão `array:` dos contatos do M1. Campos fora dos itens são ignorados. |
+| 3.2 | Datas `De`/`Até` preenchidas sem escolher período valem como "Personalizado". | Evita filtro ignorado em silêncio. |
+| 4 | Esclarecimento com `whitespace-pre-line` em vez de `nl2br(e())`. | O teste de layout proíbe `{!! !!}`; o efeito é o mesmo, sempre escapado. |
+| 4 | Badge e faixa "antes da sessão" só com edital `scheduled` (também na tabela). | Plano 5.6 ("alerta e faixa só enquanto scheduled"). |
+| — | Dashboard (`Main`) sem cartão/fila de pendentes. | Plano 1.2: M6. A fila está na lista de Editais e no contador do menu. |
+| — | `NavigationTest` e um teste do M1 (`tender_id` inexistente) ajustados. | O M2 acende Editais e cria a FK de `documents.tender_id`. |
+
+### Resultado da verificação nesta sessão
+
+- `php artisan test`: **730 testes** verdes (M2: `Tenders/*`, `TendersIsolationTest`, `TendersPermissionTest`, `CompanyClockTest`, `TenderStatusResolverTest`, acréscimos em arquitetura, seed e navegação); `vendor/bin/pint --test` ok; `npx vitest run` 12 testes; `npm run build` ok (sem pacote novo).
+- `migrate:fresh --seed` → `migrate:rollback --step=4` → `migrate` → `db:seed` sem erro.
+- Job manual: com uma sessão agendada vencida → "Editais marcados como pendentes: 1"; repetido → 0; `schedule:list` mostra o comando a cada minuto antes do `queue:work`.
+- Chrome headless (Playwright) em 390/768/1440 px: lista, novo/editar, detalhe, Documentos (com gaveta), Esclarecimentos, Órgãos e Documentações — sem rolagem horizontal, alvos ≥ 44 px abaixo de 1024, sem erro de console/CSP; aviso de sessão no passado, numeração de itens e unidade automática conferidos.
+
+### Pendências
+
+| Item | Onde |
+|---|---|
+| Em **MySQL**: FKs `restrict` novas, `DISTINCT` + `lockForUpdate` do job, `orderByRaw` da fila, `migrate:rollback --step=4`. | `hostinger-dev` |
+| Se o M1 mudar na revisão: conferir `DeletionGuard`, `DocumentStorage::forget`, `Auditable` e as telas de Órgãos/Documentações. | Merge M1 → M2 |
+| Tela de resultado por item, aba Resultado/Pós-venda, bloqueio por empenho. | M5 |
+| Cartão de pendentes no dashboard e e-mail. | M6 |
+| Fluxo ADR-0015: `qa`, `seguranca`, `revisor`. | Próximo passo |

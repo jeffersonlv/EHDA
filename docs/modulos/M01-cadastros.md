@@ -174,12 +174,14 @@ Exclusão é **definitiva** (sem soft delete; P4), sempre pelo `DeletionGuard`, 
 
 | Registro | Bloqueado quando | Efeito quando permitido | Entra em |
 |---|---|---|---|
-| Órgão público | tem qualquer edital | apaga | regra no M1 (sem bloqueios ainda); bloqueio + FK `restrictOnDelete` em `tenders.public_body_id` no **M2** |
+| Órgão público | tem qualquer edital ("Este órgão tem N editais.") | apaga | **feito no M2** (bloqueio + FK `restrictOnDelete` em `tenders.public_body_id`) |
 | Segmento | tem qualquer produto ("Mova ou exclua os N produtos antes") | apaga | **M1** (+ FK `restrict`) |
-| Produto | está em item de edital, orçamento ou simulação | apaga os vínculos com fornecedores | M1 (vínculos); bloqueios no M2/M3/M4 |
+| Produto | está em item de edital ("Usado em itens de N editais."), orçamento ou simulação | apaga os vínculos com fornecedores | M1 (vínculos); item de edital **feito no M2** (+ FK `restrict` em `tender_items.product_id`); orçamento/simulação no M3/M4 |
 | Fornecedor | tem **qualquer** orçamento (aguardando ou respondido) ou compra | apaga contatos e vínculos | M1 (efeito); bloqueios no M3/M5 (P5) |
 | Contato | é usado em algum orçamento | apaga; se era o principal e restam contatos, o mais antigo vira principal | M1 (efeito); bloqueio no M3 |
-| Documento geral | está vinculado a algum edital | apaga a linha e o arquivo (depois do commit) | M1 (efeito); bloqueio no M2 — use "Substituir" para trocar o arquivo |
+| Documento geral | está anexado a algum edital ("Anexado a N editais. Desvincule nos editais ou use Substituir.") | apaga a linha e o arquivo (depois do commit) | M1 (efeito); bloqueio **feito no M2** (+ FK `restrict` em `document_tender.document_id`) |
+| Edital (M2) | algum item com resultado informado; nota de empenho (M5) | apaga itens, vínculos com gerais, documentos específicos e arquivos; gerais ficam | **feito no M2** (empenho no M5) |
+| Documento específico (M2) | — (excluído pela aba do edital) | apaga linha e arquivo | **feito no M2** |
 
 Cada módulo futuro **acrescenta** seu motivo em `deletionBlockers()` e a FK `restrictOnDelete` como rede de segurança; o plano de cada módulo deve citar esta tabela.
 
@@ -463,7 +465,7 @@ Situação: **implementado; achados de `qa` ([M01-qa.md](M01-qa.md)) e `seguranc
 | SPEC 4: acrescentar `suppliers.active` (Y1). | Diretor |
 | Em **MySQL**: `ESCAPE '!'`, `lockForUpdate` do `DeletionGuard`/`SupplierService`, FK `restrictOnDelete` de `products.segment_id`, comparação de `valid_until` (DATE) com `Y-m-d`, `migrate:rollback --step=7`. | `hostinger-dev` |
 | `upload_max_filesize`/`post_max_size` ≥ 12M no Hostinger (D9). | Deploy |
-| Bloqueios de exclusão por edital/orçamento/simulação/compra (tabela 2.9) e FK de `documents.tender_id`. | M2–M5 |
+| Bloqueios de exclusão por orçamento/simulação/compra (tabela 2.9). Os de edital e a FK de `documents.tender_id` foram feitos no M2. | M3–M5 |
 | Aviso de vencimento por e-mail e tela de `document_alert_days` (P1). | M6 |
 | Fluxo ADR-0015: `revisor`. | Próximo passo |
 
