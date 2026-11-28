@@ -419,7 +419,7 @@ Criar/editar/excluir de cada cadastro gera a linha certa com `company_id`, `user
 
 ## Implementação (28/11/2026, agentes `dev-backend` + `dev-frontend`)
 
-Situação: **implementado; aguarda `qa` e `seguranca` em paralelo, depois `revisor`** (ADR-0015). Commits locais (sem push), autor `ehda-dev`.
+Situação: **implementado; achados de `qa` ([M01-qa.md](M01-qa.md)) e `seguranca` ([M01-seguranca.md](M01-seguranca.md)) corrigidos (seção abaixo); aguarda `revisor`** (ADR-0015). Commits locais (sem push), autor `ehda-dev`.
 
 ### O que foi feito
 
@@ -465,4 +465,30 @@ Situação: **implementado; aguarda `qa` e `seguranca` em paralelo, depois `revi
 | `upload_max_filesize`/`post_max_size` ≥ 12M no Hostinger (D9). | Deploy |
 | Bloqueios de exclusão por edital/orçamento/simulação/compra (tabela 2.9) e FK de `documents.tender_id`. | M2–M5 |
 | Aviso de vencimento por e-mail e tela de `document_alert_days` (P1). | M6 |
-| Fluxo ADR-0015: `qa` e `seguranca` (relatórios `M01-qa.md`, `M01-seguranca.md`), depois `revisor`. | Próximo passo |
+| Fluxo ADR-0015: `revisor`. | Próximo passo |
+
+### Correções da revisão de QA e segurança (28/11/2026)
+
+Os testes dos revisores (`tests/Feature/QA/M01*`, `tests/Feature/Security/M01SecurityReviewTest.php`) ficaram sem `skip` e viraram regressão; nenhum foi enfraquecido.
+
+| Achado | Correção | Testes |
+|---|---|---|
+| QA1-01 / SEC1-01 | Regra do Y8 aplicada também à lista e aos CSV: a coluna "Fornecedores" (lista e CSV de produtos) só existe com "Ver" em Fornecedores — sem ela fica só a contagem "Fornec." e a relação nem é carregada; a coluna "Produtos vinculados" do CSV de fornecedores só existe com "Ver" em Produtos (os segmentos continuam — Y8). `SupplierIndexRequest` descarta `segment`/`product` sem "Ver" em Produtos (o export audita filtros vazios). **Regra para os próximos módulos:** coluna/dado de outro módulo depende do "Ver" daquele módulo. | `M01PermissionQaTest` (3), `SEC1-01` (2), `SupplierTest` |
+| SEC1-02 | Limiter nomeado `document-uploads` (20/min por usuário, `ehda.rate_limits.uploads_per_minute`) em `documents.store` e `documents.update`. Cota por empresa `ehda.documents.company_quota_mb` (padrão 500 MB, `EHDA_DOCUMENTS_QUOTA_MB`), somando `documents.size` de todos os documentos da empresa (gerais e de editais); conferida no `DocumentStorage` antes de gravar (na substituição, o tamanho do arquivo antigo é descontado), com a mensagem "A empresa atingiu o limite de :quota MB para documentos…". A lista mostra "Espaço usado: X MB de Y MB". | `SEC1-02`, `DocumentTest` (cota, substituição dentro da cota, contador próprio de upload) |
+| QA1-02 | Limiters nomeados por usuário com chaves próprias: `exports` (10/min) nas quatro exportações, `downloads` (60/min) no download, `document-uploads` (20/min). Valores em `config/ehda.php → rate_limits`. | `M01CsvQaTest` |
+| SEC1-04 | `DocumentStorage::update()` grava dados **e** arquivo numa só transação, com `lockForUpdate` na linha; o caminho antigo é lido com a trava e apagado em `DB::afterCommit()`; se a transação falhar, o arquivo novo é apagado e nada muda (também resolve a observação de QA sobre `update()` + `replace()` em transações separadas). | `DocumentTest` ("updates data and file in one transaction…") |
+| QA1-03 | Em ≥ 1024 px as ações da linha ficam lado a lado (`.cell-actions` com `nowrap` e largura do conteúdo) e as colunas Nome/Fornecedores têm largura mínima; selos não quebram. Linha em 1440 px: ~65 px (protótipo ~53 px; antes ~113 px). "+N" agora é um selo visível; os demais nomes ficam para leitor de tela (`sr-only`) e no `title`; abaixo de 1024 px (card) aparecem **todos** os nomes. | `ProductTest` |
+| QA1-04 | `overflow-wrap:anywhere` nas células de `.rtable`, em `.page-title`, `.page-subtitle` e no caminho "Fornecedores / {nome}". Conferido no Chrome com nome de fornecedor de 115, razão social de 120, unidade compradora de 81 e nome de produto de 92 caracteres sem espaço: sem rolagem horizontal em 390/768/1440 (listas, detalhe do fornecedor, formulário do produto). | Chrome headless |
+| QA1-05 | `./storage/framework/views/*.php` removido do `content` do Tailwind; o CSS vem só de `resources/**`, `app/Enums/**` e das views de paginação do framework. `public/build` recompilado. | `npm run build` |
+
+Verificação desta rodada: `php artisan test` **683 testes, 6632 asserções, verde, nenhum `skip` de QA1/SEC1**; `npx vitest run` 9 verdes; Pint limpo; `composer audit` e `npm audit --audit-level=high` limpos; `npm run build` ok; produtos (lista e segmento) em 390/768/1440 sem rolagem horizontal, ações em linha no desktop, console sem erro/CSP.
+
+### Riscos aceitos e backlog
+
+| Achado | Resumo | Decisão | Módulo previsto |
+|---|---|---|---|
+| SEC1-03 | Seletores carregam todos os produtos/fornecedores da empresa (página pesada com catálogo grande) | Limitar ou trocar por busca paginada (JSON com `q`) quando o catálogo crescer | Depois do M2 |
+| SEC1-04 (resto) | Arquivo órfão se o processo morrer entre gravar o PDF e o commit da criação | Comando agendado semanal que apaga PDFs de `companies/*/documents/` sem linha e com mais de 24 h | M8 |
+| SEC1-05 | PDF poliglota (`%PDF-` + HTML) é aceito; hoje não explorável (sempre `attachment`, `application/pdf`, `nosniff`, CSP) | Regra do projeto: documentos **sempre `attachment`**; teste que falhe com `inline` quando houver visualizador; antivírus indisponível no Hostinger → risco aceito | M2 (teste) / aceito |
+| SEC1-06 | Nome do contato do fornecedor (dado pessoal) fica em `audit_logs` sem prazo | Definir retenção/anonimização de `meta.name` de `supplier_contacts.*` com a LGPD | M8 |
+| SEC1-07 | Sem rotas aninhadas no M1 | **Obrigatório no M2:** `Route::scopeBindings()` + teste A × A' (filho de outro pai da mesma empresa → 404) em toda rota aninhada (já repassado ao plano do M2) | M2 |
