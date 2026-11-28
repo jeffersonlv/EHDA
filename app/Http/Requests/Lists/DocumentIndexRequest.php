@@ -13,6 +13,8 @@ class DocumentIndexRequest extends ListRequest
         return [
             'status' => ['nullable', Rule::enum(DocumentStatus::class)],
             'type' => ['nullable', Rule::enum(DocumentType::class)],
+            // M2: aba "Específicas de editais".
+            'tab' => ['nullable', Rule::in(['general', 'specific'])],
         ];
     }
 }

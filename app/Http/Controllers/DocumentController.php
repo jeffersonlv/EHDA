@@ -27,16 +27,24 @@ class DocumentController extends Controller
 
         $company = $this->company();
         $filters = $request->filters();
+        // M2: aba "Específicas de editais" só com Ver em Documentações e em Editais.
+        $canSeeTenders = request()->user()->can('tenders.view');
+        $specific = ($filters['tab'] ?? null) === 'specific';
+        abort_if($specific && ! $canSeeTenders, 403);
 
         return view('documents.index', [
-            'documents' => $this->query($filters, $company)->paginate(20)->withQueryString(),
+            'documents' => $specific
+                ? $this->specificQuery($filters, $company)->paginate(20)->withQueryString()
+                : $this->query($filters, $company)->withCount('tenders')->paginate(20)->withQueryString(),
             'filters' => $filters,
             'company' => $company,
             'alertDays' => $company->documentAlertDays(),
             'total' => Document::query()->general()->count(),
+            'specificTotal' => $canSeeTenders ? Document::query()->specific()->count() : null,
+            'specific' => $specific,
             'expiredCount' => Document::query()->general()->expired($company)->count(),
             'expiringCount' => Document::query()->general()->expiring($company)->count(),
-            'types' => DocumentType::cases(),
+            'types' => $specific ? DocumentType::cases() : DocumentType::general(),
             'statuses' => DocumentStatus::cases(),
             'usedBytes' => $storage->usedBytes($company),
             'quotaBytes' => $storage->quotaBytes(),
@@ -71,7 +79,7 @@ class DocumentController extends Controller
     {
         $this->authorize('create', Document::class);
 
-        return view('documents.form', ['document' => new Document, 'types' => DocumentType::cases(), 'canSave' => true]);
+        return view('documents.form', ['document' => new Document, 'types' => DocumentType::general(), 'canSave' => true]);
     }
 
     public function store(DocumentRequest $request, DocumentStorage $storage): RedirectResponse
@@ -89,7 +97,7 @@ class DocumentController extends Controller
 
         return view('documents.form', [
             'document' => $document,
-            'types' => DocumentType::cases(),
+            'types' => DocumentType::general(),
             'canSave' => request()->user()->can('update', $document),
         ]);
     }
@@ -130,6 +138,21 @@ class DocumentController extends Controller
             ->orderByRaw('valid_until is null')
             ->orderBy('valid_until')
             ->orderBy('name');
+    }
+
+    /**
+     * Documentos específicos de editais (M2), com o edital (escopo da empresa).
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function specificQuery(array $filters, Company $company): Builder
+    {
+        return Document::query()
+            ->specific()
+            ->filter($filters, $company)
+            ->with('tender:id,uuid,number')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
     private function company(): Company

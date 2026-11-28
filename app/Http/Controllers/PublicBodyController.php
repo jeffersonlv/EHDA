@@ -24,8 +24,11 @@ class PublicBodyController extends Controller
         $filters = $request->filters();
 
         return view('public-bodies.index', [
-            'publicBodies' => PublicBody::query()->filter($filters)->orderBy('name')->orderBy('uasg')->paginate(20)->withQueryString(),
+            // M2: colunas Editais e Último edital (sessão mais recente, exibida no fuso da empresa).
+            'publicBodies' => PublicBody::query()->filter($filters)->withCount('tenders')->withMax('tenders', 'session_at')
+                ->orderBy('name')->orderBy('uasg')->paginate(20)->withQueryString(),
             'filters' => $filters,
+            'timezone' => $request->user()->company->timezone(),
         ]);
     }
 

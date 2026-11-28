@@ -8,6 +8,10 @@ return [
     'edit_title' => 'Editar documento',
     'view_title' => 'Documento',
     'tab_general' => 'Gerais da empresa (:count)',
+    'tab_specific' => 'Específicas de editais (:count)',
+    'specific_count' => '{0} Nenhum documento específico|{1} 1 documento específico|[2,*] :count documentos específicos',
+    'specific_empty' => 'Nenhum documento específico de edital.',
+    'used_in' => '{0} Nenhum edital|{1} Usado em 1 edital|[2,*] Usado em :count editais',
     'count' => '{0} Nenhum documento geral|{1} 1 documento geral|[2,*] :count documentos gerais',
     'search_placeholder' => 'Nome do documento ou do arquivo',
     'all' => 'Todas',
@@ -40,6 +44,8 @@ return [
         'valid_until' => 'Validade',
         'valid_until_hint' => 'Deixe em branco para validade indeterminada.',
         'status' => 'Situação',
+        'tender' => 'Edital',
+        'used_in' => 'Editais',
     ],
 
     'types' => [
