@@ -11,7 +11,8 @@ use RuntimeException;
 
 /**
  * Dados de demonstração (só local): empresas A e B (ADR-0003), com os perfis padrão,
- * usuários de cada perfil, um usuário inativo e o administrador da plataforma.
+ * usuários de cada perfil, um usuário inativo, o administrador da plataforma e os
+ * cadastros do M1 (CadastrosSeeder).
  *
  * Idempotente (updateOrCreate por CNPJ/e-mail). Só roda em local/testing: produção usa
  * ehda:create-admin e ehda:create-company. Senha: SEED_PASSWORD ou, se vazio, uma senha
@@ -46,6 +47,9 @@ class DatabaseSeeder extends Seeder
         $this->user('inativo@empresa-a.test', 'Paulo Inativo', $a, 'operator', $password, active: false);
         $this->user('b1@empresa-b.test', 'Beatriz Rocha', $b, 'admin', $password);
         $this->user('b2@empresa-b.test', 'Diego Martins', $b, 'manager', $password);
+
+        // M1: órgãos, segmentos, produtos, fornecedores + contatos e documentos gerais.
+        (new CadastrosSeeder)->run($a, $b);
 
         $admin = User::query()->firstOrNew(['email' => 'admin@ehda.test']);
         $admin->forceFill([
