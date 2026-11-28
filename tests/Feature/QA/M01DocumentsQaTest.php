@@ -55,6 +55,7 @@ it('decides by the content, not by the MIME the browser sent', function (string 
     $this->actingAs($this->admin)->post(route('documents.store'), ['name' => 'Real', 'type' => 'other', 'file' => $file])
         ->assertSessionHasNoErrors();
 
+    @unlink($tmp);
     expect(Document::query()->count())->toBe(1);
 })->with(['text/plain', 'application/octet-stream', 'image/png']);
 
