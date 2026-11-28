@@ -2,7 +2,7 @@
     use App\Enums\Module;
     $sessionDate = $tender->sessionDate($company);
     $local = $tender->localSessionAt($company);
-    $alertIds = $alerts->modelKeys();
+    $alertIds = $alerts->pluck('id')->all();
     $kb = fn (int $bytes) => $bytes >= 1048576
         ? number_format($bytes / 1048576, 1, ',', '.').' MB'
         : number_format(max(1, round($bytes / 1024)), 0, ',', '.').' KB';
