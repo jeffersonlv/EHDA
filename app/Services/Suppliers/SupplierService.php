@@ -7,6 +7,7 @@ use App\Models\Supplier;
 use App\Models\SupplierContact;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -59,10 +60,21 @@ class SupplierService
     private function syncContacts(Supplier $supplier, array $contacts, mixed $primary): void
     {
         $existing = SupplierContact::query()->where('supplier_id', $supplier->getKey())->get()->keyBy('uuid');
+        $rows = array_values($contacts);
+        $primaryIndex = $this->primaryIndex($rows, $existing, $primary);
         $kept = [];
-        $ordered = [];
 
-        foreach (array_values($contacts) as $row) {
+        // Primeiro tira o principal de quem deixa de ser, para nunca haver dois ao mesmo tempo.
+        foreach ($rows as $index => $row) {
+            $contact = isset($row['uuid']) ? $existing->get($row['uuid']) : null;
+
+            if ($contact !== null && $contact->is_primary && $index !== $primaryIndex) {
+                $contact->is_primary = false;
+                $contact->save();
+            }
+        }
+
+        foreach ($rows as $index => $row) {
             $uuid = $row['uuid'] ?? null;
 
             if ($uuid !== null) {
@@ -79,10 +91,10 @@ class SupplierService
                 'mobile' => $row['mobile'] ?? null,
                 'email' => $row['email'] ?? null,
             ]);
+            $contact->is_primary = $index === $primaryIndex;
             $contact->save();
 
             $kept[] = $contact->getKey();
-            $ordered[] = $contact;
         }
 
         foreach ($existing as $contact) {
@@ -90,18 +102,40 @@ class SupplierService
                 $contact->delete();
             }
         }
+    }
 
-        $index = is_numeric($primary) ? (int) $primary : null;
-        $chosen = $ordered[$index ?? 0] ?? ($ordered[0] ?? null);
+    /**
+     * Índice do principal: o indicado; senão o principal atual se continuar; senão o contato
+     * mais antigo que continua (D2); senão o primeiro do envio.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @param  Collection<string, SupplierContact>  $existing
+     */
+    private function primaryIndex(array $rows, Collection $existing, mixed $primary): int
+    {
+        if (is_numeric($primary) && isset($rows[(int) $primary])) {
+            return (int) $primary;
+        }
 
-        foreach ($ordered as $contact) {
-            $isPrimary = $chosen !== null && $contact->is($chosen);
+        $oldest = null;
 
-            if ((bool) $contact->is_primary !== $isPrimary) {
-                $contact->is_primary = $isPrimary;
-                $contact->save();
+        foreach ($rows as $index => $row) {
+            $contact = isset($row['uuid']) ? $existing->get($row['uuid']) : null;
+
+            if ($contact === null) {
+                continue;
+            }
+
+            if ($contact->is_primary) {
+                return $index;
+            }
+
+            if ($oldest === null || $contact->getKey() < $existing->get($rows[$oldest]['uuid'])->getKey()) {
+                $oldest = $index;
             }
         }
+
+        return $oldest ?? 0;
     }
 
     /**
