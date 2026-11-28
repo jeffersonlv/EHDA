@@ -52,6 +52,8 @@
     .card-header { @apply flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5; }
     .card-body { @apply p-4 sm:p-5; }
     .link { @apply font-semibold text-brand-700 hover:text-brand-800 hover:underline; }
+    /* Link em texto com alvo de 44 px abaixo de 1024 (ADR-0009). */
+    .link-touch { @apply inline-flex min-h-touch items-center lg:min-h-0; }
 
     /* Avisos */
     .alert { @apply flex gap-3 rounded-lg border px-4 py-3 text-sm; }

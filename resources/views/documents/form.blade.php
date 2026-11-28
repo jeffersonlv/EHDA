@@ -27,7 +27,7 @@
                     @if ($editing)
                         <p class="field-label">{{ __('documents.current_file') }}</p>
                         <p class="mt-1.5 text-sm">
-                            <a href="{{ route('documents.download', $document) }}" class="link break-all">{{ $document->original_name }}</a>
+                            <a href="{{ route('documents.download', $document) }}" class="link link-touch break-all">{{ $document->original_name }}</a>
                             <span class="text-ink-muted">· {{ number_format($document->size / 1024, 0, ',', '.') }} KB</span>
                         </p>
                     @endif

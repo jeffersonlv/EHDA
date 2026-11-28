@@ -33,7 +33,7 @@
 @endphp
 <x-layouts.app :title="$title">
     <nav aria-label="{{ __('suppliers.title') }}" class="-mb-3 text-sm text-ink-muted">
-        <a href="{{ route('suppliers.index') }}" class="link">{{ __('suppliers.title') }}</a>
+        <a href="{{ route('suppliers.index') }}" class="link link-touch">{{ __('suppliers.title') }}</a>
         <span aria-hidden="true"> / </span>
         <span aria-current="page">{{ $title }}</span>
     </nav>
@@ -142,7 +142,7 @@
                         <tbody x-ref="list">
                             @foreach ($linkedProducts as $product)
                                 <tr data-item data-uuid="{{ $product->uuid }}">
-                                    <td data-label="{{ __('suppliers.products.product') }}"><a href="{{ route('products.edit', $product) }}" class="link">{{ $product->name }}</a></td>
+                                    <td data-label="{{ __('suppliers.products.product') }}"><a href="{{ route('products.edit', $product) }}" class="link link-touch">{{ $product->name }}</a></td>
                                     <td data-label="{{ __('suppliers.products.segment') }}">{{ $product->segment?->name }}</td>
                                     <td data-label="{{ __('suppliers.products.type') }}">{{ $product->type->label() }}</td>
                                     @if ($canSave)

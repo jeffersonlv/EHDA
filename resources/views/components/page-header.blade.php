@@ -7,6 +7,6 @@
         @endif
     </div>
     @isset($actions)
-        <div class="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">{{ $actions }}</div>
+        <div class="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:flex-auto sm:[&>*]:flex-none">{{ $actions }}</div>
     @endisset
 </div>

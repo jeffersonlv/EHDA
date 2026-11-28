@@ -93,7 +93,7 @@
                                 </span>
                             </td>
                             <td data-label="{{ __('documents.fields.file') }}">
-                                <a href="{{ route('documents.download', $document) }}" class="link inline-flex min-h-touch items-center break-all font-medium lg:min-h-0">
+                                <a href="{{ route('documents.download', $document) }}" class="link link-touch break-all font-medium">
                                     {{ $document->original_name }}<span class="sr-only"> ({{ __('documents.download', ['name' => $document->name]) }})</span>
                                 </a>
                             </td>

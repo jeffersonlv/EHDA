@@ -117,7 +117,7 @@
                             @php $names = $product->suppliers->pluck('name'); @endphp
                             <tr>
                                 <td data-label="{{ __('products.fields.name') }}">
-                                    <a href="{{ route('products.edit', $product) }}" class="link">{{ $product->name }}</a>
+                                    <a href="{{ route('products.edit', $product) }}" class="link link-touch">{{ $product->name }}</a>
                                     @if (! $currentSegment)
                                         <span class="block text-xs text-ink-muted">{{ $product->segment->name }}</span>
                                     @endif

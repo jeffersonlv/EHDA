@@ -76,7 +76,7 @@
                             <td data-label="{{ __('suppliers.fields.supplier') }}">
                                 <span class="flex min-w-0 flex-col">
                                     <span class="flex flex-wrap items-center gap-2">
-                                        <a href="{{ route('suppliers.show', $supplier) }}" class="link">{{ $supplier->name }}</a>
+                                        <a href="{{ route('suppliers.show', $supplier) }}" class="link link-touch">{{ $supplier->name }}</a>
                                         @unless ($supplier->active)
                                             <span class="badge badge-neutral">{{ __('suppliers.status.inactive') }}</span>
                                         @endunless

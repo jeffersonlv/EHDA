@@ -11,6 +11,8 @@ export default {
         './storage/framework/views/*.php',
         './resources/**/*.blade.php',
         './resources/**/*.js',
+        // Classes de selo devolvidas por enums (ex.: DocumentStatus::badgeClass()).
+        './app/Enums/**/*.php',
     ],
     theme: {
         // Breakpoints do ADR-0009: celular < 600, tablet 600–1023, desktop ≥ 1024.
