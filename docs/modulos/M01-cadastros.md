@@ -416,3 +416,53 @@ Criar/editar/excluir de cada cadastro gera a linha certa com `company_id`, `user
 | P5 | Aprovado: fornecedor com qualquer orçamento (passado ou futuro) não pode ser excluído; pode ser desativado. |
 | P6 | Aprovado: formulários em página própria no desktop (drawer do protótipo vira página), mantendo a responsividade. |
 | P7 | Aprovado: limite de 10 MB por PDF. |
+
+## Implementação (28/11/2026, agentes `dev-backend` + `dev-frontend`)
+
+Situação: **implementado; aguarda `qa` e `seguranca` em paralelo, depois `revisor`** (ADR-0015). Commits locais (sem push), autor `ehda-dev`.
+
+### O que foi feito
+
+| Área | Entrega |
+|---|---|
+| Banco | 7 migrations novas `2026_11_28_000001..7` (`public_bodies`, `segments`, `products`, `suppliers`, `supplier_contacts`, `product_supplier`, `documents`), todas reversíveis; índices e FKs do plano (`products.segment_id` `restrictOnDelete`; `documents.tender_id` sem FK). |
+| Models | `PublicBody`, `Segment`, `Product`, `Supplier`, `SupplierContact`, `Document` com `BelongsToCompany` + `HasPublicUuid` + `Auditable` (+ `GuardsDeletion` nos que têm `destroy`); escopos `filter()`; `Document::resolveRouteBinding` só gerais; situação calculada no fuso da empresa (`Company::today()`, `documentAlertDays()`, `document_alert_days` em `SETTINGS_KEYS`, 1–365, padrão 30). Enums `ProductType`, `DocumentType`, `DocumentStatus`. |
+| Apoio | `Concerns\Auditable` (redação de telefone/e-mail, textos longos como `changed`), `Contracts\GuardsDeletion`, `DeletionGuard` (trava + `*.delete_blocked` + `DeletionBlockedException` → volta com erro / 409 JSON), `Support\Search`, `Support\CsvExporter` (BOM, `;`, `lazy(500)`, neutralização de fórmula), `Rules\PdfFile` (finfo + `%PDF-` + extensão + 0 < tamanho ≤ 10 MB), `Documents\DocumentStorage` (único ponto de arquivo: `create`, `store`, `replace` com remoção do antigo após o commit, `delete`, `download` com conferência de pasta da empresa, `attachment`, `no-store`), `SupplierService` (contatos + principal + produtos em transação), `ProductService`, `NavigationBadges` (contador de documentos vencidos + vencendo). |
+| Rotas | `routes/public-bodies.php`, `products.php` (produtos + segmentos), `suppliers.php`, `documents.php` (34 rotas), carregadas em `bootstrap/app.php`; todas `auth` + `company` + `can:` na rota e `authorize()` no controller; `/export` com `throttle:10,1`, download com `throttle:60,1`. Policies `PublicBody`, `Segment`, `Product`, `Supplier`, `Document` (+ `download`). |
+| Telas | Órgãos (lista + form), Produtos e serviços (segmentos em coluna lateral ≥ 1024 e pílulas abaixo; filtro de tipo; form com termo de referência e vínculo com fornecedores), Segmento (form), Fornecedores (lista com segmentos derivados e contato principal; cadastro/detalhe com contatos dinâmicos e produtos ofertados), Documentações (faixa de vencidos/vencendo, filtros Situação/Tipo, selos, download, Substituir, form com upload). Componentes novos: `pagination` (extraído do admin), `form/input|select|textarea`, `empty-state`, `list-footer`, `row-actions`, `form-actions` (fixo no rodapé < 1024). Alpine CSP: `linkPicker`, `contactList`. Menu: Órgãos, Fornecedores, Produtos e Documentações acesos, contador de documentos. Textos em `lang/pt_BR/{public_bodies,products,suppliers,documents}.php`. |
+| Seed | `CadastrosSeeder` (chamado pelo `DatabaseSeeder`): empresa A com os dados do protótipo (6 órgãos, 6 segmentos, 11 produtos, 6 fornecedores — "Papel & Cia Atacado" sem contato —, 8 documentos com 1 vencido, 1 vencendo e 2 indeterminados, PDFs gerados na pasta da empresa); empresa B com 2 de cada e nomes diferentes. Idempotente, sem auditoria automática. |
+| Testes | `Tenancy/CadastrosIsolationTest` (inventário de rotas, 404 em todas as rotas com parâmetro, admin da plataforma 404, listas e exports sem dados da B, UUIDs da B recusados, caminho adulterado → 404), `Architecture/RouteArchitectureTest` (S-07 provado com fixture, `auth`/`company`/`can:` em toda rota M1, `GuardsDeletion` em todo `destroy`), `Arch` (controllers sem `Storage`, traits dos models M1), `Permissions/CadastrosPermissionTest` (rota × ação), `Cadastros/*Test`, `Documents/DocumentUploadSecurityTest`, `Export/CadastrosCsvExportTest`, `Audit/CadastrosAuditTest`, `Unit/Support/CsvExporterTest`, seed estendido; Vitest para `linkPicker`/`contactList` e contrato Blade × Alpine em todas as views. |
+
+### Desvios do plano (com motivo)
+
+| # | Desvio | Motivo |
+|---|---|---|
+| Y1 | `suppliers.active` (boolean, padrão `true`) + caixa "Fornecedor ativo" na edição, selo "Inativo" na lista e coluna "Situação" no CSV de fornecedores. | Resposta P5 do diretor: "pode ser desativado". **A SPEC 4 ainda não tem a coluna** — o diretor precisa atualizá-la. |
+| Y2 | Um Form Request por cadastro (`PublicBodyRequest`, `SegmentRequest`, `ProductRequest`, `SupplierRequest`, `DocumentRequest`) em vez de `Store…`/`Update…`; listas com base comum `Lists\ListRequest`. | As regras de criar e editar só diferem pelo `ignore` do `unique` e pelo `uuid` de contato; menos duplicação. |
+| Y3 | `Search` escapa `%`, `_` e o próprio escape com `!` e `ESCAPE '!'` (não `\`). | No SQLite `\` não é escape padrão e no MySQL depende de `NO_BACKSLASH_ESCAPES`; `!` funciona igual nos dois. |
+| Y4 | Vínculos e contatos só mudam quando o formulário traz a seção (`suppliers_sync`, `products_sync`, `contacts_sync` = 1). Sem "Ver" no outro módulo, `supplier_uuids`/`product_uuids` são **ignorados** (o plano permitia ignorar ou rejeitar). | Evita apagar vínculos/contatos quando o seletor não aparece (permissão, API) — um campo ausente não pode significar "remover tudo". |
+| Y5 | Sem `primary_contact` no envio: continua o principal atual; se ele saiu, o contato **mais antigo** que continua; se todos são novos, o primeiro do envio. O principal é gravado numa passada (sem estado intermediário com dois principais). | D2 + teste "3 contatos sem `primary_contact` ⇒ o primeiro". O formulário sempre envia o rádio (o JS garante um marcado). |
+| Y6 | Testes de arquitetura que leem rotas ficam em `tests/Feature/Architecture/RouteArchitectureTest.php`; os de classe continuam em `tests/Arch/ArchitectureTest.php`. | Ler rotas precisa da aplicação inicializada (o `Pest.php` só estende `TestCase` em `Feature`). |
+| Y7 | `AuditLogger::withoutModelEvents()` para o seed; auditoria de criação grava `meta.attributes` (com os mesmos campos redigidos). | O seed não é ação de usuário; o plano não definia o `meta` de criação. |
+| Y8 | Filtros "Segmento" e "Produto ofertado" da lista de fornecedores só aparecem com "Ver" em Produtos; os chips de segmentos aparecem sempre (são dado do fornecedor). Fornecedores e documentações viram cards também no tablet (`.rtable-wide`, como Resp12/Resp20); órgãos e produtos só no celular. | Não expor a lista de produtos a quem não pode vê-los; tabelas largas não cabem em 768 px sem perder informação. |
+| Y9 | "Substituir" na lista abre o formulário do documento no campo de arquivo (`#file`), sem modal. | P6 (página própria) e menos JS. |
+| Y10 | Ajustes em componentes/arquivos do M0: `page-header` usa `flex-auto` nas ações (quebram linha no celular em vez de cortar o texto); `tailwind.config.js` também lê `app/Enums` (classes de selo vindas do enum); `Controller` base com `AuthorizesRequests`; `admin/pagination` virou `components/pagination`. Testes do M0 adaptados sem enfraquecer: `NavigationTest` (itens do M1 agora visíveis), `TenancyRoutesQaTest` (lê também respostas em stream — passa a cobrir os CSV), seeds com `Storage::fake`. | Necessários para as telas do M1. |
+| Y11 | `DocumentRequest` usa `nullable` em `valid_until` e `file` (edição); data vazia = "Indeterminada". Rótulo extra "Vence hoje" quando faltam 0 dias. | Texto do protótipo ("Vence em N dias") não cobre o dia do vencimento. |
+
+### Resultado da verificação nesta sessão
+
+- `php artisan test`: **verde** (contagem na resposta final); `vendor/bin/pint --test` limpo; `npx vitest run`: 9 testes verdes.
+- `composer audit`: sem advisories; `npm audit --audit-level=high`: 0 vulnerabilidades; nenhum pacote novo.
+- `npm run build` ok; `php artisan migrate:fresh --seed` → `migrate:rollback --step=7` → `migrate` ok (SQLite); `db:seed` de novo não duplica; `route:cache`/`config:cache`/`view:cache` ok.
+- Chrome headless (Playwright, `php artisan serve`), logado como `a1` e `b1`: listas, formulários e detalhe das cinco telas em **390, 768 e 1440 px** sem rolagem horizontal, sem texto cortado, nenhum texto a < 16 px da borda, alvos ≥ 44 px abaixo de 1024, nenhuma requisição externa, nenhum erro/violação de CSP no console. Fluxos manuais: adicionar contato (rádio principal marcado sozinho), vincular/remover produto no fornecedor, vincular fornecedor no produto, exclusão de segmento bloqueada com mensagem, download com nome original.
+
+### Pendências
+
+| Item | Onde |
+|---|---|
+| SPEC 4: acrescentar `suppliers.active` (Y1). | Diretor |
+| Em **MySQL**: `ESCAPE '!'`, `lockForUpdate` do `DeletionGuard`/`SupplierService`, FK `restrictOnDelete` de `products.segment_id`, comparação de `valid_until` (DATE) com `Y-m-d`, `migrate:rollback --step=7`. | `hostinger-dev` |
+| `upload_max_filesize`/`post_max_size` ≥ 12M no Hostinger (D9). | Deploy |
+| Bloqueios de exclusão por edital/orçamento/simulação/compra (tabela 2.9) e FK de `documents.tender_id`. | M2–M5 |
+| Aviso de vencimento por e-mail e tela de `document_alert_days` (P1). | M6 |
+| Fluxo ADR-0015: `qa` e `seguranca` (relatórios `M01-qa.md`, `M01-seguranca.md`), depois `revisor`. | Próximo passo |
