@@ -230,7 +230,7 @@ describe('tenderItems', () => {
             const unit = { value: '', dataset: { auto: '' } };
             const row = {
                 dataset: locked ? { locked: '1' } : {},
-                querySelector: (sel) => (sel === '[data-number]' ? numberInput : sel === '[data-unit]' ? unit : null),
+                querySelector: (sel) => (sel === '[data-number]' ? numberInput : sel === '[data-unit-input]' ? unit : null),
                 remove: () => rows.splice(rows.indexOf(row), 1),
             };
             row.unit = unit;
@@ -269,7 +269,7 @@ describe('documentPicker', () => {
         const dialog = { showModal: vi.fn(), close: vi.fn() };
         const search = { value: '', focus: vi.fn() };
         const picker = mount(documentPicker, {
-            dataset: { labelNone: 'Vincular documentos', labelCount: 'Vincular :count documentos' },
+            dataset: { labelNone: 'Vincular documentos', labelOne: 'Vincular 1 documento', labelCount: 'Vincular :count documentos' },
             refs: { dialog, search, none, list: { querySelectorAll: () => options } },
         });
 

@@ -20,7 +20,7 @@
     @endif
 
     {{-- Documentos gerais vinculados --}}
-    <section class="card" x-data="documentPicker" data-label-none="{{ __('tenders.documents.attach_submit') }}" data-label-count="{{ __('tenders.documents.attach_submit_count') }}">
+    <section class="card" x-data="documentPicker" data-label-none="{{ __('tenders.documents.attach_submit') }}" data-label-one="{{ __('tenders.documents.attach_submit_one') }}" data-label-count="{{ __('tenders.documents.attach_submit_count') }}">
         <div class="card-header">
             <div>
                 <h2 class="section-title">{{ __('tenders.documents.general_title', ['count' => $tender->generalDocuments->count()]) }}</h2>

@@ -240,7 +240,7 @@ export const tenderItems = () => ({
     fillUnit(event) {
         const select = event.target;
         const row = select.closest('[data-item]');
-        const unit = row?.querySelector('[data-unit]');
+        const unit = row?.querySelector('[data-unit-input]');
         const option = select.selectedOptions?.[0];
         if (!unit || !option) {
             return;
@@ -285,7 +285,7 @@ export const sessionWarning = () => ({
 
 // Gaveta "Anexar documentos gerais" (<dialog>): abre/fecha, busca local pelo texto de
 // cada item (data-search) e conta os selecionados para o botão "Vincular N documentos"
-// (rótulos em data-label-none / data-label-count com ":count").
+// (rótulos em data-label-none / data-label-one / data-label-count com ":count").
 export const documentPicker = () => ({
     selected: 0,
     term: '',
@@ -317,7 +317,10 @@ export const documentPicker = () => ({
     },
     get submitLabel() {
         const dataset = this.$root.dataset;
-        return this.selected === 0 ? dataset.labelNone : (dataset.labelCount ?? '').replace(':count', String(this.selected));
+        if (this.selected === 0) {
+            return dataset.labelNone;
+        }
+        return this.selected === 1 ? (dataset.labelOne ?? dataset.labelNone) : (dataset.labelCount ?? '').replace(':count', String(this.selected));
     },
     get nothingSelected() {
         return this.selected === 0;

@@ -45,7 +45,7 @@
         @php $id = "item-{$index}-unit"; $message = $err('unit'); @endphp
         <div class="min-w-0">
             <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.unit') }}</label>
-            <input id="{{ $id }}" name="items[{{ $index }}][unit]" type="text" maxlength="30" value="{{ $item['unit'] ?? '' }}" class="input sm:mt-0" autocomplete="off" data-unit data-auto="{{ $item['unit'] ?? '' }}" @readonly($locked)
+            <input id="{{ $id }}" name="items[{{ $index }}][unit]" type="text" maxlength="30" value="{{ $item['unit'] ?? '' }}" class="input sm:mt-0" autocomplete="off" data-unit-input data-auto="{{ $item['unit'] ?? '' }}" @readonly($locked)
                    @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
             @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
         </div>

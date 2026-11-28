@@ -198,6 +198,7 @@ return [
         'attach_search' => 'Buscar',
         'attach_selected' => 'Selecionados:',
         'attach_submit' => 'Vincular documentos',
+        'attach_submit_one' => 'Vincular 1 documento',
         'attach_submit_count' => 'Vincular :count documentos',
         'attach_hint' => 'Documentos já vinculados não aparecem na lista.',
         'attach_empty' => 'Todos os documentos gerais já estão vinculados.',
