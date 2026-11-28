@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Tender;
+use App\Models\TenderItem;
 use Illuminate\Support\Facades\Storage;
 
 /*
@@ -118,7 +119,7 @@ it('warns and requires confirmation for a past session, then creates the tender 
 
 it('edits other fields of a tender whose session passed without confirmation, but asks again when the date changes', function () {
     $tender = tenderFor($this->company, 0, ['session_at' => '2026-11-20 12:00:00', 'status' => TenderStatus::Pending, 'status_pending' => true]);
-    $item = \App\Models\TenderItem::factory()->forTender($tender)->create(['number' => 1, 'product_id' => $this->product->id]);
+    $item = TenderItem::factory()->forTender($tender)->create(['number' => 1, 'product_id' => $this->product->id]);
     $items = [['uuid' => $item->uuid, 'number' => 1, 'product' => $this->product->uuid, 'quantity' => '10']];
     $base = ['public_body' => $this->publicBody->uuid, 'number' => $tender->number];
     $tender->forceFill(['public_body_id' => $this->publicBody->id])->save();
