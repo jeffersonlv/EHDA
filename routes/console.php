@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\Schedule;
 // LGPD (P12): IP da auditoria apagado depois de 90 dias.
 Schedule::command('ehda:anonymize-audit-ips')->dailyAt('03:17')->withoutOverlapping();
 
+// ADR-0004 (M2): edital agendado vira "Pendente" até ~1 min depois do horário da sessão (P9).
+// Antes do queue:work, que roda por até 50 s.
+Schedule::command('ehda:refresh-tender-status')->everyMinute()->withoutOverlapping(5);
+
 // Fila (driver database) processada pelo cron; sem processo longo no servidor compartilhado.
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()

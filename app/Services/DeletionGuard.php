@@ -18,8 +18,9 @@ class DeletionGuard
 
     /**
      * @param  (callable(Model): void)|null  $afterDelete  roda dentro da transação, depois do delete
-     * @param  (callable(Model): void)|null  $beforeDelete  roda dentro da transação, já liberado e antes do delete
-     *                                                      (ex.: apagar filhos pelo Eloquent para auditar — S-04)
+     * @param  (callable(Model): void)|null  $beforeDelete  roda dentro da transação, já liberado (depois da checagem) e antes do delete:
+     *                                                      apagar filhos pelo Eloquent para auditar (M1, S-04) ou filhos com
+     *                                                      FK restrict (M2, documentos específicos do edital)
      */
     public function delete(Model&GuardsDeletion $model, ?callable $afterDelete = null, ?callable $beforeDelete = null): void
     {

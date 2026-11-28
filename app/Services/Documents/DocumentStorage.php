@@ -185,6 +185,19 @@ class DocumentStorage
         Storage::disk(self::DISK)->delete($path);
     }
 
+    /**
+     * Apaga arquivos já desvinculados das linhas (M2: específicos de um edital excluído),
+     * sempre depois do commit.
+     *
+     * @param  list<string>  $paths
+     */
+    public function forget(array $paths): void
+    {
+        if ($paths !== []) {
+            Storage::disk(self::DISK)->delete($paths);
+        }
+    }
+
     public function download(Document $document): StreamedResponse
     {
         $company = $document->company()->firstOrFail();
