@@ -17,7 +17,7 @@ use Throwable;
  * ADR-0004 (plano 3.5): marca como pendente o edital agendado cuja sessão chegou.
  *
  * Roda pelo cron a cada minuto, sem usuário logado: empresa por empresa com forCompany()
- * (nunca withoutGlobalScope). Idempotente: só seleciona scheduled com sessão vencida, e o
+ * (sem remover o escopo global). Idempotente: só seleciona scheduled com sessão vencida, e o
  * TenderStatusUpdater só grava/audita se o status mudar. A comparação é em UTC (session_at
  * já é o instante absoluto); o fuso entra só na conversão da entrada (CompanyClock).
  */
