@@ -1,0 +1,63 @@
+{{-- Uma linha de item do edital. $index pode ser "__INDEX__" (template do Alpine). --}}
+@php
+    $prefix = "items.{$index}.";
+    $err = fn (string $field) => $errors->first($prefix.$field);
+    $locked = (bool) ($item['locked'] ?? false);
+    $rowError = $err('uuid');
+@endphp
+<li data-item @if ($locked) data-locked="1" @endif class="rounded-lg border border-line p-4 sm:grid sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_8rem_auto] sm:items-start sm:gap-3 sm:rounded-none sm:border-0 sm:border-b sm:border-line-soft sm:px-0 sm:py-3">
+    @if (! empty($item['uuid']))
+        <input type="hidden" name="items[{{ $index }}][uuid]" value="{{ $item['uuid'] }}">
+    @endif
+    <div class="grid grid-cols-2 gap-3 sm:contents">
+        @php $id = "item-{$index}-number"; $message = $err('number'); @endphp
+        <div class="min-w-0">
+            <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.number_label') }} <span class="field-required" aria-hidden="true">*</span></label>
+            <input id="{{ $id }}" name="items[{{ $index }}][number]" type="number" min="1" max="9999" step="1" inputmode="numeric" value="{{ $item['number'] ?? '' }}" class="input sm:mt-0" required data-number
+                   @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
+            @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
+        </div>
+
+        @php $id = "item-{$index}-product"; $message = $err('product'); @endphp
+        <div class="col-span-2 min-w-0 sm:col-span-1">
+            <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.product') }} <span class="field-required" aria-hidden="true">*</span></label>
+            @if ($locked)
+                <input type="hidden" name="items[{{ $index }}][product]" value="{{ $item['product'] ?? '' }}">
+            @endif
+            <select id="{{ $id }}" @unless ($locked) name="items[{{ $index }}][product]" @endunless class="input sm:mt-0" required x-on:change="fillUnit" @disabled($locked)
+                    @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
+                <option value="">{{ __('tenders.items.product_placeholder') }}</option>
+                @foreach ($products as $product)
+                    <option value="{{ $product->uuid }}" data-unit="{{ $product->unit }}" @selected(($item['product'] ?? null) === $product->uuid)>{{ $product->name }} · {{ $product->type->label() }}</option>
+                @endforeach
+            </select>
+            @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
+        </div>
+
+        @php $id = "item-{$index}-quantity"; $message = $err('quantity'); @endphp
+        <div class="min-w-0">
+            <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.quantity') }} <span class="field-required" aria-hidden="true">*</span></label>
+            <input id="{{ $id }}" name="items[{{ $index }}][quantity]" type="text" inputmode="decimal" maxlength="20" value="{{ $item['quantity'] ?? '' }}" class="input tabular-nums sm:mt-0" required autocomplete="off" @readonly($locked)
+                   @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
+            @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
+        </div>
+
+        @php $id = "item-{$index}-unit"; $message = $err('unit'); @endphp
+        <div class="min-w-0">
+            <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.unit') }}</label>
+            <input id="{{ $id }}" name="items[{{ $index }}][unit]" type="text" maxlength="30" value="{{ $item['unit'] ?? '' }}" class="input sm:mt-0" autocomplete="off" data-unit data-auto="{{ $item['unit'] ?? '' }}" @readonly($locked)
+                   @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
+            @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
+        </div>
+    </div>
+    <div class="mt-3 flex items-start justify-end sm:mt-0">
+        @if ($locked)
+            <span class="badge badge-neutral">{{ __('tenders.items.locked_short') }}<span class="sr-only">: {{ __('tenders.items.locked') }}</span></span>
+        @else
+            <button type="button" x-on:click="remove" class="btn btn-secondary text-danger-fg max-sm:w-full">{{ __('app.actions.remove') }}<span class="sr-only"> {{ __('tenders.items.remove') }}</span></button>
+        @endif
+    </div>
+    @if ($rowError)
+        <p class="field-error sm:col-span-5">{{ $rowError }}</p>
+    @endif
+</li>

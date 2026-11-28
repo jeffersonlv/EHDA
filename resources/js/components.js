@@ -187,3 +187,139 @@ export const contactList = () => ({
         return this.count === 0;
     },
 });
+
+// Itens do edital (M2): adicionar/remover linhas a partir de um <template> (nomes com
+// __INDEX__), numerar o novo item como o maior nº + 1 e preencher a unidade com a do
+// produto escolhido (data-unit da opção) quando o campo estiver vazio ou ainda tiver a
+// unidade preenchida automaticamente. Itens travados (resultado informado) não têm "remover".
+export const tenderItems = () => ({
+    count: 0,
+    next: 0,
+    init() {
+        this.count = this.rows().length;
+        this.next = Number(this.$root.dataset.next ?? this.count);
+    },
+    rows() {
+        return Array.from(this.$refs.list.querySelectorAll('[data-item]'));
+    },
+    nextNumber() {
+        const numbers = this.rows()
+            .map((row) => Number(row.querySelector('[data-number]')?.value ?? 0))
+            .filter((n) => Number.isFinite(n));
+        return numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
+    },
+    add() {
+        const index = String(this.next++);
+        const number = this.nextNumber();
+        const fragment = this.$refs.template.content.cloneNode(true);
+        fragment.querySelectorAll('[name], [id], [for], [aria-describedby]').forEach((el) => {
+            ['name', 'id', 'for', 'aria-describedby'].forEach((attr) => {
+                const value = el.getAttribute(attr);
+                if (value && value.includes('__INDEX__')) {
+                    el.setAttribute(attr, value.replaceAll('__INDEX__', index));
+                }
+            });
+        });
+        const numberInput = fragment.querySelector('[data-number]');
+        if (numberInput) {
+            numberInput.value = String(number);
+        }
+        this.$refs.list.appendChild(fragment);
+        this.count = this.rows().length;
+        const rows = this.rows();
+        rows[rows.length - 1]?.querySelector('select')?.focus();
+    },
+    remove(event) {
+        const row = event.target.closest('[data-item]');
+        if (!row || row.dataset.locked === '1') {
+            return;
+        }
+        row.remove();
+        this.count = this.rows().length;
+    },
+    fillUnit(event) {
+        const select = event.target;
+        const row = select.closest('[data-item]');
+        const unit = row?.querySelector('[data-unit]');
+        const option = select.selectedOptions?.[0];
+        if (!unit || !option) {
+            return;
+        }
+        const productUnit = option.dataset.unit ?? '';
+        if (unit.value === '' || unit.value === unit.dataset.auto) {
+            unit.value = productUnit;
+            unit.dataset.auto = productUnit;
+        }
+    },
+    get empty() {
+        return this.count === 0;
+    },
+    get filled() {
+        return this.count > 0;
+    },
+});
+
+// Aviso de sessão no passado (P1 do diretor): compara a data/hora digitadas com "agora" no
+// fuso da empresa (data-now = "AAAA-MM-DDTHH:MM", data-saved = valor salvo na edição) e
+// mostra o aviso com a confirmação. Só apresentação: o servidor exige a confirmação.
+export const sessionWarning = () => ({
+    past: false,
+    init() {
+        this.check();
+    },
+    check() {
+        const date = this.$refs.date?.value ?? '';
+        const time = this.$refs.time?.value ?? '';
+        if (date === '' || time === '') {
+            this.past = false;
+            return;
+        }
+        const value = `${date}T${time}`;
+        const saved = this.$root.dataset.saved ?? '';
+        this.past = value <= (this.$root.dataset.now ?? '') && value !== saved;
+    },
+    get future() {
+        return !this.past;
+    },
+});
+
+// Gaveta "Anexar documentos gerais" (<dialog>): abre/fecha, busca local pelo texto de
+// cada item (data-search) e conta os selecionados para o botão "Vincular N documentos"
+// (rótulos em data-label-none / data-label-count com ":count").
+export const documentPicker = () => ({
+    selected: 0,
+    term: '',
+    open() {
+        this.$refs.dialog?.showModal?.();
+        this.$nextTick(() => this.$refs.search?.focus());
+    },
+    close() {
+        this.$refs.dialog?.close?.();
+    },
+    filter() {
+        const term = (this.$refs.search?.value ?? '').trim().toLocaleLowerCase('pt-BR');
+        this.term = term;
+        let visible = 0;
+        this.items().forEach((item) => {
+            const match = term === '' || (item.dataset.search ?? '').toLocaleLowerCase('pt-BR').includes(term);
+            item.hidden = !match;
+            visible += match ? 1 : 0;
+        });
+        if (this.$refs.none) {
+            this.$refs.none.hidden = visible > 0;
+        }
+    },
+    items() {
+        return Array.from(this.$refs.list?.querySelectorAll('[data-option]') ?? []);
+    },
+    count() {
+        this.selected = this.items().filter((item) => item.querySelector('input[type="checkbox"]')?.checked).length;
+    },
+    get submitLabel() {
+        const dataset = this.$root.dataset;
+        return this.selected === 0 ? dataset.labelNone : (dataset.labelCount ?? '').replace(':count', String(this.selected));
+    },
+    get nothingSelected() {
+        return this.selected === 0;
+    },
+});

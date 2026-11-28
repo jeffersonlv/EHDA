@@ -1,0 +1,100 @@
+@php
+    use App\Enums\Module;
+    use App\Enums\TenderItemResult;
+    $local = $tender->localSessionAt($company);
+    $total = $tender->items->count();
+    $linked = $tender->documents->count() + $tender->generalDocuments->count();
+@endphp
+<x-layouts.app :title="$tender->number">
+    <x-tenders.header :tender="$tender" :company="$company" :informed="$informed" active="data" />
+
+    <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="flex min-w-0 flex-col gap-5">
+            <section class="card">
+                <div class="card-header"><h2 class="section-title">{{ __('tenders.show.data') }}</h2></div>
+                <dl class="card-body data-list">
+                    <div><dt>{{ __('tenders.show.public_body') }}</dt><dd>{{ $tender->publicBody->name }}</dd></div>
+                    <div><dt>{{ __('tenders.show.uasg') }}</dt><dd class="tabular-nums">{{ $tender->publicBody->uasg }}</dd></div>
+                    <div><dt>{{ __('tenders.show.buying_unit') }}</dt><dd>{{ $tender->publicBody->buying_unit }}</dd></div>
+                    <div><dt>{{ __('tenders.show.number') }}</dt><dd>{{ $tender->number }}</dd></div>
+                    <div><dt>{{ __('tenders.show.session') }}</dt><dd class="tabular-nums">{{ __('tenders.show.session_value', ['date' => $local->format(__('app.formats.date')), 'time' => $local->format('H:i')]) }}</dd></div>
+                    <div><dt>{{ __('tenders.show.portal') }}</dt><dd>{{ $tender->portal ?? __('app.common.none') }}</dd></div>
+                    <div><dt>{{ __('tenders.show.result') }}</dt><dd>{{ __('tenders.summary.informed_short', ['informed' => $informed, 'total' => $total]) }}</dd></div>
+                    <div><dt>{{ __('tenders.show.created_by') }}</dt><dd>{{ __('tenders.registered_by', ['name' => $tender->creator?->name ?? __('tenders.unknown_user'), 'date' => $tender->created_at->copy()->setTimezone($company->timezone())->format(__('app.formats.date'))]) }}</dd></div>
+                    @if ($tender->object)
+                        <div class="sm:col-span-2"><dt>{{ __('tenders.fields.object') }}</dt><dd class="whitespace-pre-line">{{ $tender->object }}</dd></div>
+                    @endif
+                </dl>
+            </section>
+
+            <section class="card" id="items">
+                <div class="card-header">
+                    <div>
+                        <h2 class="section-title">{{ __('tenders.items.title', ['count' => $total]) }}</h2>
+                        <p class="text-sm text-ink-muted">{{ __('tenders.items.hint') }}</p>
+                    </div>
+                    @canModule(Module::Tenders, 'update')
+                        <a href="{{ route('tenders.edit', $tender) }}#items" class="btn btn-secondary max-sm:w-full">+ {{ __('tenders.items.add') }}</a>
+                    @endcanModule
+                </div>
+                <table class="rtable rtable-wide">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ __('tenders.items.number') }}</th>
+                            <th scope="col">{{ __('tenders.items.product') }}</th>
+                            <th scope="col">{{ __('tenders.items.quantity') }}</th>
+                            <th scope="col">{{ __('tenders.items.result') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($tender->items as $item)
+                            <tr>
+                                <td data-label="{{ __('tenders.items.number') }}" class="tabular-nums font-semibold">{{ $item->number }}</td>
+                                <td data-label="{{ __('tenders.items.product') }}">
+                                    <span class="flex min-w-0 flex-col">
+                                        <span class="font-medium">{{ $item->product->name }}</span>
+                                        <span class="text-xs text-ink-muted">{{ $item->product->type->label() }}</span>
+                                    </span>
+                                </td>
+                                <td data-label="{{ __('tenders.items.quantity') }}" class="whitespace-nowrap tabular-nums">{{ $item->formattedQuantity() }} {{ $item->unit }}</td>
+                                <td data-label="{{ __('tenders.items.result') }}">
+                                    <span class="flex min-w-0 flex-col items-start gap-1">
+                                        <span class="badge {{ $item->result->badgeClass() }}">{{ $item->result->label() }}</span>
+                                        @if ($item->result === TenderItemResult::Pending)
+                                            <span class="text-xs text-ink-muted">{{ __('tenders.items.pending_hint') }}</span>
+                                        @elseif ($item->position)
+                                            <span class="text-xs text-ink-muted">{{ __('tenders.items.position', ['position' => $item->position]) }}</span>
+                                        @endif
+                                    </span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <aside class="card h-fit" aria-labelledby="summary-title">
+            <div class="card-header"><h2 id="summary-title" class="section-title">{{ __('tenders.show.summary') }}</h2></div>
+            <dl class="card-body flex flex-col gap-4 text-sm">
+                <div>
+                    <dt class="text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ __('tenders.show.result') }}</dt>
+                    <dd class="mt-1">{{ __('tenders.summary.informed_short', ['informed' => $informed, 'total' => $total]) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ __('tenders.show.documents') }}</dt>
+                    <dd class="mt-1">
+                        <a href="{{ route('tenders.documents.index', $tender) }}" class="link link-touch">{{ trans_choice('tenders.show.documents_value', $linked, ['count' => $linked]) }}</a>
+                        @if ($alerts->isNotEmpty() && $tender->status === \App\Enums\TenderStatus::Scheduled)
+                            · <span class="font-semibold text-danger-fg">{{ trans_choice('tenders.show.documents_alert', $alerts->count(), ['count' => $alerts->count()]) }}</span>
+                        @endif
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ __('tenders.show.clarifications') }}</dt>
+                    <dd class="mt-1"><a href="{{ route('tenders.clarifications', $tender) }}" class="link link-touch">{{ $tender->clarification ? __('tenders.show.clarifications_set') : __('tenders.show.clarifications_none') }}</a></dd>
+                </div>
+            </dl>
+        </aside>
+    </div>
+</x-layouts.app>

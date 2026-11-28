@@ -1,0 +1,161 @@
+@php
+    use App\Enums\Module;
+    use App\Enums\TenderItemResult;
+    use App\Enums\TenderStatus;
+    use App\Models\Tender;
+    $user = auth()->user();
+    $tab = $filters['tab'] ?? 'all';
+    $period = $filters['period'] ?? 'recent';
+    $tabUrl = fn (string $key) => route('tenders.index', array_filter(array_merge($filters, ['tab' => $key === 'all' ? null : $key]), fn ($v) => $v !== null));
+@endphp
+<x-layouts.app :title="__('tenders.title')">
+    <x-page-header :title="__('tenders.title')">
+        @if ($user->can('tenders.export') || $user->can('tenders.create'))
+            <x-slot:actions>
+                @canModule(Module::Tenders, 'export')
+                    <a href="{{ route('tenders.export', $filters) }}" class="btn btn-secondary">{{ __('app.actions.export') }}</a>
+                @endcanModule
+                @canModule(Module::Tenders, 'create')
+                    <a href="{{ route('tenders.create') }}" class="btn btn-primary">{{ __('tenders.new') }}</a>
+                @endcanModule
+            </x-slot:actions>
+        @endif
+    </x-page-header>
+
+    <nav class="pill-row" aria-label="{{ __('tenders.tabs.label') }}">
+        @foreach (Tender::TABS as $key)
+            <a href="{{ $tabUrl($key) }}" class="pill" @if ($tab === $key) aria-current="page" @endif>
+                {{ __('tenders.tabs.'.$key) }} <span class="pill-count">{{ $counts[$key] }}</span>
+            </a>
+        @endforeach
+    </nav>
+
+    @if ($counts['pending'] > 0)
+        <div class="alert alert-warn flex-wrap items-center justify-between" role="status">
+            <div>
+                <p class="font-semibold">{{ trans_choice('tenders.queue.banner', $counts['pending'], ['count' => $counts['pending']]) }}</p>
+                <p>{{ __('tenders.queue.banner_text') }}</p>
+            </div>
+            @if ($tab !== 'pending')
+                <a href="{{ $tabUrl('pending') }}" class="btn btn-secondary">{{ __('tenders.queue.see') }}</a>
+            @endif
+        </div>
+    @endif
+
+    <section class="card">
+        <form method="GET" action="{{ route('tenders.index') }}" class="filter-bar" role="search">
+            <div class="filter-grow">
+                <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
+                <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __('tenders.search_placeholder') }}">
+            </div>
+            <div class="filter-field">
+                <label for="tab" class="field-label">{{ __('tenders.filters.result') }}</label>
+                <select id="tab" name="tab" class="input">
+                    @foreach (Tender::TABS as $key)
+                        <option value="{{ $key === 'all' ? '' : $key }}" @selected($tab === $key)>{{ $key === 'all' ? __('tenders.tabs.all') : __('tenders.tabs.'.$key) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="public_body" class="field-label">{{ __('tenders.filters.public_body') }}</label>
+                <select id="public_body" name="public_body" class="input">
+                    <option value="">{{ __('tenders.filters.all_public_bodies') }}</option>
+                    @foreach ($publicBodies as $body)
+                        <option value="{{ $body->uuid }}" @selected(($filters['public_body'] ?? null) === $body->uuid)>{{ $body->name }} ({{ $body->uasg }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="period" class="field-label">{{ __('tenders.filters.session') }}</label>
+                <select id="period" name="period" class="input">
+                    @foreach (Tender::PERIODS as $key)
+                        <option value="{{ $key === 'recent' ? '' : $key }}" @selected($period === $key)>{{ __('tenders.periods.'.$key) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="filter-field sm:w-40">
+                <label for="from" class="field-label">{{ __('tenders.filters.from') }}</label>
+                <input id="from" name="from" type="date" value="{{ $filters['from'] ?? '' }}" min="2000-01-01" max="2099-12-31" class="input" @error('from') aria-invalid="true" @enderror>
+                <x-input-error name="from" />
+            </div>
+            <div class="filter-field sm:w-40">
+                <label for="to" class="field-label">{{ __('tenders.filters.to') }}</label>
+                <input id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}" min="2000-01-01" max="2099-12-31" class="input" @error('to') aria-invalid="true" @enderror>
+                <x-input-error name="to" />
+            </div>
+            <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
+            @if ($filters !== [])
+                <a href="{{ route('tenders.index') }}" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.clear') }}</a>
+            @endif
+        </form>
+
+        @if ($tenders->isEmpty())
+            @if ($filters !== [])
+                <x-empty-state :title="__('tenders.empty_search')" icon="tenders" />
+            @else
+                <x-empty-state :title="__('tenders.empty_title')" :text="__('tenders.empty_text')" icon="tenders">
+                    @canModule(Module::Tenders, 'create')
+                        <a href="{{ route('tenders.create') }}" class="btn btn-primary mt-2">{{ __('tenders.new') }}</a>
+                    @endcanModule
+                </x-empty-state>
+            @endif
+        @else
+            <table class="rtable rtable-wide">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ __('tenders.columns.number') }}</th>
+                        <th scope="col">{{ __('tenders.columns.public_body') }}</th>
+                        <th scope="col">{{ __('tenders.columns.session') }}</th>
+                        <th scope="col">{{ __('tenders.columns.items') }}</th>
+                        <th scope="col">{{ __('tenders.columns.result') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($tenders as $tender)
+                        @php
+                            $local = $tender->localSessionAt($company);
+                            $missing = $tender->items_count - $tender->informed_items_count;
+                            $summary = collect(TenderItemResult::informed())
+                                ->filter(fn ($r) => $tender->{$r->value.'_items_count'} > 0)
+                                ->map(fn ($r) => trans_choice('tenders.result_summary.'.$r->value, $tender->{$r->value.'_items_count'}, ['count' => $tender->{$r->value.'_items_count'}]))
+                                ->implode(' · ');
+                        @endphp
+                        <tr @class(['row-pending' => $tender->status === TenderStatus::Pending])>
+                            <td data-label="{{ __('tenders.columns.number') }}">
+                                <a href="{{ route('tenders.show', $tender) }}" class="link link-touch whitespace-nowrap">{{ $tender->number }}</a>
+                            </td>
+                            <td data-label="{{ __('tenders.columns.public_body') }}">
+                                <span class="flex min-w-0 flex-col">
+                                    <span class="font-medium">{{ $tender->publicBody->name }}</span>
+                                    <span class="text-xs text-ink-muted">{{ __('tenders.show.uasg') }} {{ $tender->publicBody->uasg }}</span>
+                                </span>
+                            </td>
+                            <td data-label="{{ __('tenders.columns.session') }}" class="whitespace-nowrap tabular-nums">{{ $local->format(__('app.formats.datetime')) }}</td>
+                            <td data-label="{{ __('tenders.columns.items') }}" class="tabular-nums">{{ $tender->items_count }}</td>
+                            <td data-label="{{ __('tenders.columns.result') }}">
+                                <span class="flex min-w-0 flex-col items-start gap-1">
+                                    @if ($tender->status === TenderStatus::Won || $tender->status === TenderStatus::PartiallyWon)
+                                        <span class="badge badge-success whitespace-nowrap">{{ __('tenders.summary.won_of', ['won' => $tender->won_items_count, 'total' => $tender->items_count]) }}</span>
+                                    @else
+                                        <x-tenders.status-badge :tender="$tender" />
+                                    @endif
+                                    <span class="text-xs text-ink-muted">
+                                        @if ($tender->status === TenderStatus::Pending)
+                                            {{ $tender->items_count === 0 ? __('tenders.summary.no_items') : trans_choice('tenders.summary.without_result', $missing, ['count' => $missing]) }}
+                                        @elseif ($tender->status === TenderStatus::Scheduled)
+                                            {{ __('tenders.summary.session_on', ['date' => $local->format('d/m')]) }}
+                                        @else
+                                            {{ $summary }}
+                                        @endif
+                                    </span>
+                                </span>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+
+        <x-list-footer :paginator="$tenders" :label="__('tenders.showing', ['shown' => $tenders->total(), 'total' => $counts['all']])" />
+    </section>
+</x-layouts.app>
