@@ -25,6 +25,8 @@ return [
     'current_file' => 'Arquivo atual',
     'download' => 'Baixar :name',
     'save' => 'Salvar documento',
+    'quota_exceeded' => 'A empresa atingiu o limite de :quota MB para documentos. Exclua ou substitua documentos antigos antes de enviar outro.',
+    'usage' => 'Espaço usado: :used MB de :quota MB',
     'confirm_delete' => 'Excluir o documento :name e o arquivo? Esta ação não pode ser desfeita.',
 
     'fields' => [

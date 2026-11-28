@@ -86,7 +86,7 @@
                     @foreach ($documents as $document)
                         @php $status = $document->status($company); @endphp
                         <tr>
-                            <td data-label="{{ __('documents.fields.name') }}">
+                            <td data-label="{{ __('documents.fields.name') }}" class="cell-main">
                                 <span class="flex min-w-0 flex-col">
                                     <strong class="font-semibold">{{ $document->name }}</strong>
                                     <span class="text-xs text-ink-muted">{{ $document->type->label() }}</span>
@@ -119,6 +119,9 @@
             </table>
         @endif
 
-        <x-list-footer :paginator="$documents" :label="trans_choice('documents.count', $documents->total(), ['count' => $documents->total()])" />
+        <x-list-footer :paginator="$documents" :label="trans_choice('documents.count', $documents->total(), ['count' => $documents->total()]).' · '.__('documents.usage', [
+            'used' => number_format($usedBytes / 1048576, 1, ',', '.'),
+            'quota' => number_format($quotaBytes / 1048576, 0, ',', '.'),
+        ])" />
     </section>
 </x-layouts.app>

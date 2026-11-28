@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -35,6 +36,7 @@ class DocumentStorage
      */
     public function create(Company $company, array $data, UploadedFile $file): Document
     {
+        $this->ensureQuota($company, (int) $file->getSize());
         $stored = $this->store($file, $company);
 
         try {
@@ -72,31 +74,89 @@ class DocumentStorage
     }
 
     /**
-     * Troca o arquivo: grava o novo, atualiza a linha em transação e só depois do commit
-     * apaga o antigo; se a transação falhar, apaga o novo.
+     * Atualiza os dados e, se vier arquivo, troca o PDF — tudo numa transação com trava na
+     * linha (SEC1-04, QA). O arquivo antigo só é apagado depois do commit (lido com a trava,
+     * então substituições concorrentes não deixam órfãos); se a transação falhar, o novo é apagado.
+     *
+     * @param  array{type: string, name: string, valid_until: ?string}  $data
      */
-    public function replace(Document $document, UploadedFile $file): void
+    public function update(Document $document, array $data, ?UploadedFile $file = null): void
     {
         $company = $document->company()->firstOrFail();
-        $old = ['path' => $document->path, 'original_name' => $document->original_name, 'size' => $document->size];
-        $stored = $this->store($file, $company);
+        $stored = null;
+
+        if ($file !== null) {
+            $this->ensureQuota($company, (int) $file->getSize(), (int) $document->size);
+            $stored = $this->store($file, $company);
+        }
 
         try {
-            DB::transaction(function () use ($document, $stored) {
-                $document->forceFill($stored)->save();
+            $old = DB::transaction(function () use ($document, $data, $stored) {
+                $locked = Document::query()->whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+                $old = ['path' => $locked->path, 'original_name' => $locked->original_name, 'size' => $locked->size];
+
+                $document->fill($data);
+
+                if ($stored !== null) {
+                    $document->forceFill($stored);
+                }
+
+                $document->save();
+
+                if ($stored !== null) {
+                    DB::afterCommit(fn () => Storage::disk(self::DISK)->delete($old['path']));
+                }
+
+                return $old;
             });
         } catch (Throwable $e) {
-            Storage::disk(self::DISK)->delete($stored['path']);
+            if ($stored !== null) {
+                Storage::disk(self::DISK)->delete($stored['path']);
+            }
 
             throw $e;
         }
 
-        Storage::disk(self::DISK)->delete($old['path']);
+        if ($stored !== null) {
+            $this->audit->log('documents.file_replaced', $document, [
+                'old' => ['original_name' => $old['original_name'], 'size' => $old['size']],
+                'new' => ['original_name' => $stored['original_name'], 'size' => $stored['size']],
+            ]);
+        }
+    }
 
-        $this->audit->log('documents.file_replaced', $document, [
-            'old' => ['original_name' => $old['original_name'], 'size' => $old['size']],
-            'new' => ['original_name' => $stored['original_name'], 'size' => $stored['size']],
-        ]);
+    /**
+     * Só troca o arquivo, mantendo os dados.
+     */
+    public function replace(Document $document, UploadedFile $file): void
+    {
+        $this->update($document, [], $file);
+    }
+
+    /**
+     * Espaço usado pelos documentos da empresa (gerais e de editais), em bytes.
+     */
+    public function usedBytes(Company $company): int
+    {
+        return (int) Document::query()->forCompany($company)->sum('size');
+    }
+
+    public function quotaBytes(): int
+    {
+        return (int) config('ehda.documents.company_quota_mb', 500) * 1024 * 1024;
+    }
+
+    /**
+     * Cota por empresa (SEC1-02): recusa o envio que passaria do teto, com mensagem clara.
+     * $freedBytes = tamanho do arquivo que será substituído.
+     */
+    public function ensureQuota(Company $company, int $newBytes, int $freedBytes = 0): void
+    {
+        if ($this->usedBytes($company) - $freedBytes + $newBytes > $this->quotaBytes()) {
+            throw ValidationException::withMessages([
+                'file' => __('documents.quota_exceeded', ['quota' => (int) config('ehda.documents.company_quota_mb', 500)]),
+            ]);
+        }
     }
 
     /**

@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class DocumentController extends Controller
 {
-    public function index(DocumentIndexRequest $request): View
+    public function index(DocumentIndexRequest $request, DocumentStorage $storage): View
     {
         $this->authorize('viewAny', Document::class);
 
@@ -38,6 +38,8 @@ class DocumentController extends Controller
             'expiringCount' => Document::query()->general()->expiring($company)->count(),
             'types' => DocumentType::cases(),
             'statuses' => DocumentStatus::cases(),
+            'usedBytes' => $storage->usedBytes($company),
+            'quotaBytes' => $storage->quotaBytes(),
         ]);
     }
 
@@ -96,11 +98,7 @@ class DocumentController extends Controller
     {
         $this->authorize('update', $document);
 
-        $document->update($request->documentData());
-
-        if ($request->hasFile('file')) {
-            $storage->replace($document, $request->file('file'));
-        }
+        $storage->update($document, $request->documentData(), $request->file('file'));
 
         return redirect()->route('documents.index')->with('status', __('documents.flash.updated'));
     }

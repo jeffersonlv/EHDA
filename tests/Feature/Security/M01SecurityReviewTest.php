@@ -7,7 +7,6 @@ use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Document;
 use App\Models\Product;
-use App\Models\Segment;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
 use App\Services\Permissions\PermissionManager;
@@ -44,7 +43,7 @@ it('SEC1-01: does not show supplier names in the product list or CSV to a user d
 
     $csv = $this->actingAs($user)->get(route('products.export'))->streamedContent();
     expect($csv)->not->toContain('Fornecedor Alfa');
-})->skip('SEC1-01');
+});
 
 it('SEC1-01: does not export product names in the supplier CSV to a user denied View on products', function () {
     $user = memberFor($this->company, 'manager');
@@ -56,7 +55,7 @@ it('SEC1-01: does not export product names in the supplier CSV to a user denied 
 
     $csv = $this->actingAs($user)->get(route('suppliers.export'))->streamedContent();
     expect($csv)->not->toContain('Produto Alfa');
-})->skip('SEC1-01');
+});
 
 it('SEC1-01 (OK): hides products on the supplier screen without View on products', function () {
     $user = memberFor($this->company, 'manager');
@@ -73,7 +72,7 @@ it('SEC1-02: rate-limits document uploads and replacements', function () {
 
         expect(collect($middleware)->contains(fn ($m) => is_string($m) && str_starts_with($m, 'throttle')))->toBeTrue($name);
     }
-})->skip('SEC1-02');
+});
 
 // ---------------------------------------------------------------- OK: autorização
 

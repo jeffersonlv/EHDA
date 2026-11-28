@@ -163,3 +163,56 @@ it('validates the validity date', function (string $date) {
     $this->actingAs($this->admin)->post(route('documents.store'), ['name' => 'X', 'type' => 'other', 'valid_until' => $date, 'file' => fakePdf()])
         ->assertSessionHasErrors('valid_until');
 })->with(['20/11/2026', '1999-12-31', '2100-01-01', 'amanhã']);
+
+it('refuses an upload above the company storage quota with a clear message (SEC1-02)', function () {
+    config(['ehda.documents.company_quota_mb' => 1]);
+    Document::factory()->create(['company_id' => $this->company->id, 'size' => 1024 * 1024 - 100]);
+    $other = Company::factory()->create();
+    Document::factory()->create(['company_id' => $other->id, 'size' => 50 * 1024 * 1024]);
+    $admin = companyAdminFor($this->company);
+
+    $this->actingAs($admin)->post(route('documents.store'), ['name' => 'Excesso', 'type' => 'other', 'file' => fakePdf()])
+        ->assertSessionHasErrors(['file' => 'A empresa atingiu o limite de 1 MB para documentos. Exclua ou substitua documentos antigos antes de enviar outro.']);
+
+    expect(Document::query()->where('name', 'Excesso')->exists())->toBeFalse()
+        ->and(count(Storage::disk('local')->allFiles('companies/'.$this->company->uuid.'/documents')))->toBe(1);
+
+    // Substituir o próprio arquivo grande por um pequeno cabe (o tamanho antigo é liberado).
+    $big = Document::query()->firstOrFail();
+    $this->actingAs($admin)->put(route('documents.update', $big), ['name' => 'Grande', 'type' => 'other', 'file' => fakePdf()])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->get(route('documents.index'))->assertSee('Espaço usado:')->assertSee('de 1 MB');
+});
+
+it('updates data and file in one transaction and deletes the old file only after commit (SEC1-04)', function () {
+    $document = Document::factory()->create(['company_id' => $this->company->id, 'name' => 'Antes']);
+    $oldPath = $document->path;
+
+    // Falha depois de gravar o novo arquivo: dados e arquivo antigo ficam, o novo some.
+    Document::saving(function (Document $d) {
+        if ($d->name === 'Quebra') {
+            throw new RuntimeException('falha simulada');
+        }
+    });
+
+    expect(fn () => $this->actingAs($this->admin)->withoutExceptionHandling()->put(route('documents.update', $document), [
+        'name' => 'Quebra', 'type' => 'other', 'file' => fakePdf('novo.pdf'),
+    ]))->toThrow(RuntimeException::class);
+
+    expect($document->fresh()->name)->toBe('Antes')->and($document->fresh()->path)->toBe($oldPath)
+        ->and(Storage::disk('local')->allFiles('companies/'.$this->company->uuid.'/documents'))->toBe([$oldPath]);
+});
+
+it('keeps separate per-user counters for uploads (SEC1-02)', function () {
+    config(['ehda.rate_limits.uploads_per_minute' => 2]);
+
+    foreach ([1, 2] as $i) {
+        $this->actingAs($this->admin)->post(route('documents.store'), ['name' => "Doc {$i}", 'type' => 'other', 'file' => fakePdf()])->assertRedirect();
+    }
+
+    $this->actingAs($this->admin)->post(route('documents.store'), ['name' => 'Doc 3', 'type' => 'other', 'file' => fakePdf()])->assertStatus(429);
+    // Exportar e baixar continuam com os próprios contadores.
+    $this->actingAs($this->admin)->get(route('documents.export'))->assertOk();
+    $this->actingAs($this->admin)->get(route('documents.download', Document::query()->firstOrFail()))->assertOk();
+});

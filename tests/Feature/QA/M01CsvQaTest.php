@@ -183,7 +183,7 @@ it('keeps the export limit (10/min) separate from the download limit (60/min)', 
     }
 
     $this->actingAs($this->admin)->get(route('documents.export'))->assertOk();
-})->skip('BUG QA1-02');
+});
 
 it('limits exports to 10 per minute per user across the four lists', function () {
     foreach (range(1, 10) as $i) {

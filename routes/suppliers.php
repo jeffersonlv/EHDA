@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'company'])->prefix('suppliers')->name('suppliers.')->group(function () {
     Route::get('/', [SupplierController::class, 'index'])->can('viewAny', Supplier::class)->name('index');
-    Route::get('/export', [SupplierController::class, 'export'])->can('export', Supplier::class)->middleware('throttle:10,1')->name('export');
+    Route::get('/export', [SupplierController::class, 'export'])->can('export', Supplier::class)->middleware('throttle:exports')->name('export');
     Route::get('/create', [SupplierController::class, 'create'])->can('create', Supplier::class)->name('create');
     Route::post('/', [SupplierController::class, 'store'])->can('create', Supplier::class)->name('store');
     Route::get('/{supplier}', [SupplierController::class, 'show'])->can('view', 'supplier')->name('show');

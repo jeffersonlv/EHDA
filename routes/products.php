@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'company'])->group(function () {
     Route::prefix('products')->name('products.')->group(function () {
         Route::get('/', [ProductController::class, 'index'])->can('viewAny', Product::class)->name('index');
-        Route::get('/export', [ProductController::class, 'export'])->can('export', Product::class)->middleware('throttle:10,1')->name('export');
+        Route::get('/export', [ProductController::class, 'export'])->can('export', Product::class)->middleware('throttle:exports')->name('export');
         Route::get('/create', [ProductController::class, 'create'])->can('create', Product::class)->name('create');
         Route::post('/', [ProductController::class, 'store'])->can('create', Product::class)->name('store');
         Route::get('/{product}/edit', [ProductController::class, 'edit'])->can('view', 'product')->name('edit');

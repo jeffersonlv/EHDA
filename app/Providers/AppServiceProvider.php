@@ -67,6 +67,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by('password-reset|'.$request->ip());
         });
 
+        // M1: contadores separados por tipo de operação (QA1-02, SEC1-02), por usuário.
+        // Limiter nomeado = chave própria (md5 do nome + usuário): download não consome a cota do export.
+        foreach (['exports' => 'exports_per_minute', 'downloads' => 'downloads_per_minute', 'document-uploads' => 'uploads_per_minute'] as $name => $key) {
+            RateLimiter::for($name, function (Request $request) use ($key) {
+                return Limit::perMinute((int) config("ehda.rate_limits.{$key}"))->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()));
+            });
+        }
+
         $this->registerPermissions();
     }
 
