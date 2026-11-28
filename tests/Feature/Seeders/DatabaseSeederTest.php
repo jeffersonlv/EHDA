@@ -1,11 +1,22 @@
 <?php
 
+use App\Models\AuditLog;
 use App\Models\Company;
+use App\Models\Document;
+use App\Models\Product;
+use App\Models\PublicBody;
 use App\Models\Role;
+use App\Models\Segment;
+use App\Models\Supplier;
+use App\Models\SupplierContact;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\Storage;
 
-beforeEach(fn () => config(['ehda.seed_password' => 'Password!123']));
+beforeEach(function () {
+    config(['ehda.seed_password' => 'Password!123']);
+    Storage::fake('local');
+});
 
 it('seeds companies A and B with their users and a platform admin', function () {
     $this->seed(DatabaseSeeder::class);
@@ -62,4 +73,48 @@ it('refuses to run outside local and testing', function () {
 
     expect(fn () => app(DatabaseSeeder::class)->setContainer(app())->__invoke())
         ->toThrow(RuntimeException::class, 'local/testing');
+});
+
+it('seeds M1 registrations for both companies, with distinct names and PDFs in each company folder', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    $a = Company::where('cnpj', DatabaseSeeder::COMPANY_A_CNPJ)->firstOrFail();
+    $b = Company::where('cnpj', DatabaseSeeder::COMPANY_B_CNPJ)->firstOrFail();
+    $count = fn (string $class, Company $company) => $class::withoutGlobalScopes()->where('company_id', $company->id)->count();
+
+    expect($count(PublicBody::class, $a))->toBe(6)
+        ->and($count(Segment::class, $a))->toBe(6)
+        ->and($count(Product::class, $a))->toBeGreaterThanOrEqual(10)
+        ->and($count(Supplier::class, $a))->toBe(6)
+        ->and($count(Document::class, $a))->toBe(8)
+        ->and($count(PublicBody::class, $b))->toBe(2)
+        ->and($count(Supplier::class, $b))->toBe(2)
+        ->and($count(Document::class, $b))->toBe(2);
+
+    $namesA = Supplier::withoutGlobalScopes()->where('company_id', $a->id)->pluck('name');
+    $namesB = Supplier::withoutGlobalScopes()->where('company_id', $b->id)->pluck('name');
+    expect($namesA->intersect($namesB))->toBeEmpty();
+
+    // Um fornecedor sem contato (sem principal); nos demais, exatamente um principal.
+    foreach (Supplier::withoutGlobalScopes()->get() as $supplier) {
+        $contacts = SupplierContact::withoutGlobalScopes()->where('supplier_id', $supplier->id);
+        expect((clone $contacts)->where('is_primary', true)->count())->toBe((clone $contacts)->exists() ? 1 : 0);
+    }
+    expect(Supplier::withoutGlobalScopes()->where('company_id', $a->id)->whereDoesntHave('contacts', fn ($q) => $q->withoutGlobalScopes())->pluck('name')->all())->toBe(['Papel & Cia Atacado']);
+
+    // 1 vencido e 1 vencendo na empresa A.
+    $statuses = Document::withoutGlobalScopes()->where('company_id', $a->id)->get()->map(fn ($d) => $d->status($a)->value)->countBy();
+    expect($statuses['expired'])->toBe(1)->and($statuses['expiring'])->toBe(1);
+
+    foreach (Document::withoutGlobalScopes()->with('company')->get() as $document) {
+        expect($document->path)->toStartWith('companies/'.$document->company->uuid.'/documents/');
+        Storage::disk('local')->assertExists($document->path);
+    }
+
+    $this->seed(DatabaseSeeder::class);
+    expect(Document::withoutGlobalScopes()->count())->toBe(10)
+        ->and(Product::withoutGlobalScopes()->count())->toBe($count(Product::class, $a) + 2)
+        ->and(SupplierContact::withoutGlobalScopes()->count())->toBe(9)
+        ->and(count(Storage::disk('local')->allFiles()))->toBe(10)
+        ->and(AuditLog::count())->toBe(0);
 });

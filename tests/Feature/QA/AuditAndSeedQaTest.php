@@ -12,6 +12,7 @@ use App\Services\Permissions\PermissionManager;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 
 /*
 | QA (M0): auditoria sem dados sensíveis em todos os fluxos; seeds idempotentes.
@@ -71,7 +72,11 @@ it('keeps audit rows of company A out of company B (company_id always set on com
 });
 
 describe('seeds', function () {
-    beforeEach(fn () => config(['ehda.seed_password' => 'Password!123']));
+    beforeEach(function () {
+        config(['ehda.seed_password' => 'Password!123']);
+        // M1: o seed grava PDFs de demonstração.
+        Storage::fake('local');
+    });
 
     it('does not duplicate permissions, overwrite customised roles or reactivate users when run again', function () {
         $this->seed(DatabaseSeeder::class);
