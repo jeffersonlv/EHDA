@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CompanyStatus;
 use App\Models\Concerns\HasPublicUuid;
 use App\Support\Cnpj;
+use Carbon\CarbonImmutable;
 use Database\Factories\CompanyFactory;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -22,9 +23,10 @@ class Company extends Model
     use HasFactory, HasPublicUuid;
 
     /**
-     * Chaves de settings aceitas no M0 (B3: tributo padrão e dias de alerta chegam no M6).
+     * Chaves de settings aceitas. document_alert_days (M1, ADR-0013) é lido desde o M1;
+     * a tela que o edita e o tributo padrão chegam no M6.
      */
-    public const SETTINGS_KEYS = ['timezone'];
+    public const SETTINGS_KEYS = ['timezone', 'document_alert_days'];
 
     /**
      * status e settings não são mass-assignable: só por métodos do servidor.
@@ -88,6 +90,29 @@ class Company extends Model
     }
 
     /**
+     * Dias antes do vencimento em que o documento passa a "vencendo" (ADR-0013, D6 do M1).
+     */
+    public function documentAlertDays(): int
+    {
+        $days = $this->settings['document_alert_days'] ?? null;
+
+        return self::validAlertDays($days) ? (int) $days : (int) config('ehda.document_alert_days', 30);
+    }
+
+    /**
+     * "Hoje" no fuso da empresa (D7 do M1), à meia-noite.
+     */
+    public function today(): CarbonImmutable
+    {
+        return CarbonImmutable::now($this->timezone())->startOfDay();
+    }
+
+    private static function validAlertDays(mixed $days): bool
+    {
+        return is_int($days) && $days >= 1 && $days <= 365;
+    }
+
+    /**
      * Atualiza só as chaves permitidas de settings.
      *
      * @param  array<string, mixed>  $values
@@ -102,6 +127,10 @@ class Company extends Model
 
         if (isset($values['timezone']) && ! in_array($values['timezone'], DateTimeZone::listIdentifiers(), true)) {
             throw new InvalidArgumentException('Fuso horário inválido.');
+        }
+
+        if (array_key_exists('document_alert_days', $values) && ! self::validAlertDays($values['document_alert_days'])) {
+            throw new InvalidArgumentException('Dias de alerta de documentos devem ser um inteiro de 1 a 365.');
         }
 
         $this->settings = array_merge($this->settings ?? [], $values);

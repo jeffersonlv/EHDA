@@ -15,6 +15,36 @@ class AuditLogger
 {
     private const SENSITIVE = ['password', 'token', 'secret', 'key', 'hash'];
 
+    /**
+     * Auditoria automática dos models (Concerns\Auditable) desligada — só para o seed de demonstração.
+     */
+    private static bool $modelEventsMuted = false;
+
+    /**
+     * Executa $callback sem a auditoria automática de models (seed de demonstração).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withoutModelEvents(callable $callback): mixed
+    {
+        $previous = self::$modelEventsMuted;
+        self::$modelEventsMuted = true;
+
+        try {
+            return $callback();
+        } finally {
+            self::$modelEventsMuted = $previous;
+        }
+    }
+
+    public static function modelEventsMuted(): bool
+    {
+        return self::$modelEventsMuted;
+    }
+
     public function log(string $action, ?Model $subject = null, array $meta = [], ?User $user = null): AuditLog
     {
         return AuditLog::record($action, $subject, $this->clean($meta), $user);
