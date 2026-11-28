@@ -7,6 +7,7 @@ use App\Models\PublicBody;
 use App\Models\Segment;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
+use App\Models\Tender;
 use App\Services\Documents\DocumentStorage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -232,7 +233,9 @@ it('refuses to serve a document whose stored path was tampered with', function (
 ]);
 
 it('resolves only general documents in the M1 routes', function () {
-    DB::table('documents')->where('id', $this->a['document']->id)->update(['tender_id' => 99]);
+    // M2: tender_id tem FK; um edital real da empresa A torna o documento "específico".
+    $tender = Tender::factory()->forPublicBody($this->a['publicBody'])->create();
+    DB::table('documents')->where('id', $this->a['document']->id)->update(['tender_id' => $tender->id]);
 
     $this->actingAs($this->adminA)->get(route('documents.edit', $this->a['document']))->assertNotFound();
 });

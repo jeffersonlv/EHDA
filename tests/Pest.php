@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\Segment;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
+use App\Models\Tender;
 use App\Models\User;
 use App\Services\Permissions\DefaultRoles;
 use App\Services\Permissions\PermissionManager;
@@ -90,4 +91,43 @@ function cadastrosFor(Company $company, string $label): array
         'contact' => $contact,
         'document' => Document::factory()->create(['company_id' => $company->id, 'name' => "Documento {$label}"]),
     ];
+}
+
+/**
+ * Corpo do formulário de edital (M2). $products: lista de produtos (um item por produto,
+ * quantidade 10) ou linhas prontas de items[].
+ *
+ * @param  list<Product|array<string, mixed>>  $items
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function tenderPayload(PublicBody $publicBody, array $items, array $overrides = []): array
+{
+    $rows = [];
+
+    foreach (array_values($items) as $i => $item) {
+        $rows[] = $item instanceof Product
+            ? ['number' => $i + 1, 'product' => $item->uuid, 'quantity' => '10', 'unit' => '']
+            : $item;
+    }
+
+    return array_merge([
+        'public_body' => $publicBody->uuid,
+        'number' => 'PE 045/2026',
+        'session_date' => now('America/Sao_Paulo')->addDays(10)->format('Y-m-d'),
+        'session_time' => '09:00',
+        'portal' => 'Compras públicas (eletrônico)',
+        'object' => 'Aquisição de material de limpeza',
+        'items' => $rows,
+    ], $overrides);
+}
+
+/**
+ * Edital com itens numa empresa (sem usuário logado: crie antes do actingAs()).
+ */
+function tenderFor(Company $company, int $items = 2, array $attributes = []): Tender
+{
+    $publicBody = PublicBody::factory()->create(['company_id' => $company->id]);
+
+    return Tender::factory()->forPublicBody($publicBody)->withItems($items)->create($attributes);
 }
