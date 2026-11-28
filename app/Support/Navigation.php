@@ -16,7 +16,10 @@ use Illuminate\Support\Facades\Route;
  */
 class Navigation
 {
-    public function __construct(private readonly PermissionResolver $permissions) {}
+    public function __construct(
+        private readonly PermissionResolver $permissions,
+        private readonly NavigationBadges $badges,
+    ) {}
 
     /**
      * @return list<array{route: string, url: string, label: string, short: string, icon: string, bottom: bool, active: bool, badge: ?int, separated: bool}>
@@ -41,7 +44,7 @@ class Navigation
                 'icon' => $item['icon'],
                 'bottom' => (bool) ($item['bottom'] ?? false),
                 'active' => request()->routeIs($this->pattern($item['route'])),
-                'badge' => $item['badge'] ?? null,
+                'badge' => isset($item['badge']) ? $this->badges->resolve($item['badge'], $user) : null,
                 'separated' => (bool) ($item['separated'] ?? false),
             ];
         }

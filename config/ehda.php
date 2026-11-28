@@ -64,6 +64,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Documentações (M1, ADR-0006 e ADR-0013)
+    |--------------------------------------------------------------------------
+    |
+    | document_alert_days: padrão de quem ainda não definiu
+    | companies.settings.document_alert_days (tela no M6).
+    | documents.max_kb: limite por PDF (P7: 10 MB). Conferir upload_max_filesize
+    | e post_max_size ≥ 12M no Hostinger.
+    |
+    */
+
+    'document_alert_days' => 30,
+
+    'documents' => [
+        'max_kb' => 10240,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Navegação da área da empresa (ordem do protótipo)
     |--------------------------------------------------------------------------
     |
@@ -82,7 +100,7 @@ return [
         ['route' => 'products.index', 'label' => 'app.nav.products', 'icon' => 'products', 'bottom' => false, 'module' => Module::Products],
         ['route' => 'quotes.index', 'label' => 'app.nav.quotes', 'icon' => 'quotes', 'bottom' => true, 'module' => Module::Quotes],
         ['route' => 'price-simulations.index', 'label' => 'app.nav.calculator', 'icon' => 'calculator', 'bottom' => false, 'module' => Module::Calculator],
-        ['route' => 'documents.index', 'label' => 'app.nav.documents', 'short' => 'app.nav.documents_short', 'icon' => 'documents', 'bottom' => true, 'module' => Module::Documents],
+        ['route' => 'documents.index', 'label' => 'app.nav.documents', 'short' => 'app.nav.documents_short', 'icon' => 'documents', 'bottom' => true, 'module' => Module::Documents, 'badge' => 'documents.alerts'],
         ['route' => 'settings.index', 'label' => 'app.nav.settings', 'icon' => 'settings', 'bottom' => false, 'module' => null, 'admin_only' => true, 'separated' => true],
     ],
 

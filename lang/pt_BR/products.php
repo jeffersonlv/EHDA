@@ -1,0 +1,80 @@
+<?php
+
+return [
+    'title' => 'Produtos e serviços',
+    'new' => 'Novo produto/serviço',
+    'new_title' => 'Novo produto/serviço',
+    'edit_title' => 'Editar produto/serviço',
+    'view_title' => 'Produto/serviço',
+    'count_in' => '{0} Nenhum item em :segment|{1} 1 item em :segment|[2,*] :count itens em :segment',
+    'count' => '{0} Nenhum item|{1} 1 item|[2,*] :count itens',
+    'search_placeholder' => 'Nome do produto ou serviço',
+    'all_types' => 'Todos',
+    'empty_title' => 'Nenhum produto ou serviço',
+    'empty_text' => 'Cadastre os produtos e serviços que sua empresa oferece nos editais.',
+    'empty_search' => 'Nenhum item encontrado com estes filtros.',
+    'no_segments' => 'Crie um segmento antes de cadastrar produtos e serviços.',
+    'more_suppliers' => '+:count',
+    'no_suppliers' => 'Nenhum',
+    'save' => 'Salvar',
+    'confirm_delete' => 'Excluir :name? Os vínculos com fornecedores também serão removidos.',
+
+    'types' => [
+        'product' => 'Produto',
+        'service' => 'Serviço',
+    ],
+
+    'fields' => [
+        'name' => 'Nome',
+        'type' => 'Tipo',
+        'segment' => 'Segmento',
+        'unit' => 'Unidade',
+        'unit_placeholder' => 'Ex.: Galão, Pacote, Serviço',
+        'suppliers_count' => 'Fornec.',
+        'suppliers' => 'Fornecedores',
+        'reference' => 'Termo de referência',
+        'reference_hint' => 'Texto usado para conferir propostas e pedir orçamentos',
+        'description' => 'Descrição',
+        'specification' => 'Especificação',
+        'linked_suppliers' => 'Fornecedores que oferecem',
+        'link_supplier' => 'Vincular fornecedor',
+        'no_linked_suppliers' => 'Nenhum fornecedor vinculado.',
+        'select_supplier' => 'Escolha um fornecedor',
+    ],
+
+    'export' => [
+        'name' => 'Nome',
+        'type' => 'Tipo',
+        'segment' => 'Segmento',
+        'unit' => 'Unidade',
+        'suppliers' => 'Fornecedores',
+        'description' => 'Descrição',
+        'specification' => 'Especificação',
+    ],
+
+    'flash' => [
+        'created' => 'Produto/serviço cadastrado.',
+        'updated' => 'Produto/serviço atualizado.',
+        'deleted' => 'Produto/serviço excluído.',
+    ],
+
+    'segments' => [
+        'title' => 'Segmentos',
+        'all' => 'Todos os segmentos',
+        'new' => 'Novo segmento',
+        'new_title' => 'Novo segmento',
+        'edit_title' => 'Editar segmento',
+        'view_title' => 'Segmento',
+        'edit' => 'Editar segmento :name',
+        'name' => 'Nome do segmento',
+        'empty' => 'Nenhum segmento cadastrado.',
+        'save' => 'Salvar segmento',
+        'confirm_delete' => 'Excluir o segmento :name?',
+        'delete_blocked' => '{1} Este segmento tem 1 produto. Mova ou exclua o produto antes.|[2,*] Este segmento tem :count produtos. Mova ou exclua os :count produtos antes.',
+        'flash' => [
+            'created' => 'Segmento cadastrado.',
+            'updated' => 'Segmento atualizado.',
+            'deleted' => 'Segmento excluído.',
+        ],
+    ],
+];

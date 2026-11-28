@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\CrossCompanyException;
+use App\Exceptions\DeletionBlockedException;
 use App\Http\Middleware\EnforceRememberLifetime;
 use App\Http\Middleware\EnsureUserBelongsToCompany;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             // Um arquivo de rotas por módulo (M1+ acrescenta public-bodies, suppliers…),
             // para os módulos não editarem o mesmo arquivo. Todos usam o grupo "web".
-            foreach (['admin'] as $module) {
+            foreach (['admin', 'public-bodies', 'products', 'suppliers', 'documents'] as $module) {
                 $file = base_path("routes/{$module}.php");
 
                 if (is_file($file)) {
@@ -50,6 +51,16 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // SEC-04: ação sobre usuário/perfil de outra empresa responde 404 (ADR-0003).
         $exceptions->map(CrossCompanyException::class, fn (CrossCompanyException $e) => new NotFoundHttpException(previous: $e));
+
+        // Exclusão segura (M1, 2.9): volta à página com o motivo; 409 em JSON. Não é erro do sistema.
+        $exceptions->dontReport(DeletionBlockedException::class);
+        $exceptions->render(function (DeletionBlockedException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage(), 'reasons' => $e->reasons], 409);
+            }
+
+            return back()->with('error', $e->getMessage());
+        });
 
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->expectsJson());
 

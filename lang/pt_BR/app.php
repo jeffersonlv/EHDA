@@ -66,6 +66,28 @@ return [
         'empty_text' => 'Os indicadores de editais, orçamentos, documentos e margens aparecem aqui conforme os módulos forem liberados.',
     ],
 
+    'actions' => [
+        'edit' => 'Editar',
+        'view' => 'Ver',
+        'delete' => 'Excluir',
+        'export' => 'Exportar',
+        'cancel' => 'Cancelar',
+        'save' => 'Salvar',
+        'search' => 'Buscar',
+        'filter' => 'Filtrar',
+        'clear' => 'Limpar filtros',
+        'add' => 'Adicionar',
+        'remove' => 'Remover',
+        'back' => 'Voltar',
+        'row_actions' => 'Ações',
+    ],
+
+    'common' => [
+        'required_hint' => 'Campos com * são obrigatórios.',
+        'read_only' => 'Você pode ver este registro, mas não tem permissão para editar.',
+        'none' => '—',
+    ],
+
     'formats' => [
         // Carbon::translatedFormat: "terça-feira, 24 de novembro de 2026".
         'long_date' => 'l, j \d\e F \d\e Y',

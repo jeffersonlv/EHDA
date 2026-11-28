@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Module;
+use App\Http\Requests\Lists\SupplierIndexRequest;
+use App\Http\Requests\Suppliers\SupplierRequest;
+use App\Models\Product;
+use App\Models\Segment;
+use App\Models\Supplier;
+use App\Services\AuditLogger;
+use App\Services\Permissions\PermissionResolver;
+use App\Services\Suppliers\SupplierService;
+use App\Support\CsvExporter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Fornecedores + contatos (ADR-0005). Contatos não têm rota própria (D1).
+ */
+class SupplierController extends Controller
+{
+    public function index(SupplierIndexRequest $request): View
+    {
+        $this->authorize('viewAny', Supplier::class);
+
+        $filters = $request->filters();
+        $canSeeProducts = $this->canSeeProducts();
+
+        return view('suppliers.index', [
+            'suppliers' => $this->query($filters)->paginate(20)->withQueryString(),
+            'filters' => $filters,
+            'canSeeProducts' => $canSeeProducts,
+            'segments' => $canSeeProducts ? Segment::query()->orderBy('name')->get(['id', 'uuid', 'name']) : collect(),
+            'products' => $canSeeProducts ? Product::query()->orderBy('name')->get(['id', 'uuid', 'name']) : collect(),
+        ]);
+    }
+
+    public function export(SupplierIndexRequest $request, AuditLogger $audit): StreamedResponse
+    {
+        $this->authorize('export', Supplier::class);
+
+        $filters = $request->filters();
+        $query = $this->query($filters);
+
+        $audit->log('suppliers.exported', null, ['filters' => $filters, 'rows' => (clone $query)->count()]);
+
+        return CsvExporter::download(
+            'fornecedores-'.now()->format('Y-m-d').'.csv',
+            array_map(fn (string $f) => __('suppliers.export.'.$f), ['name', 'legal_name', 'cnpj', 'segments', 'primary_contact', 'phone', 'mobile', 'email', 'products', 'status']),
+            $query,
+            fn (Supplier $s) => [
+                $s->name,
+                $s->legal_name,
+                $s->formattedCnpj(),
+                $s->segments()->pluck('name')->implode(', '),
+                $s->primaryContact?->name,
+                $s->primaryContact?->phone,
+                $s->primaryContact?->mobile,
+                $s->primaryContact?->email,
+                $s->products->pluck('name')->implode(', '),
+                $s->active ? __('suppliers.status.active') : __('suppliers.status.inactive'),
+            ],
+        );
+    }
+
+    public function create(): View
+    {
+        $this->authorize('create', Supplier::class);
+
+        $supplier = new Supplier;
+        $supplier->setRelation('contacts', collect());
+        $supplier->setRelation('products', collect());
+
+        return $this->form($supplier, true);
+    }
+
+    public function store(SupplierRequest $request, SupplierService $service): RedirectResponse
+    {
+        $this->authorize('create', Supplier::class);
+
+        $supplier = $service->save(new Supplier, $request->validated());
+
+        return redirect()->route('suppliers.show', $supplier)->with('status', __('suppliers.flash.created'));
+    }
+
+    public function show(Supplier $supplier): View
+    {
+        $this->authorize('view', $supplier);
+
+        $supplier->load(['contacts', 'products' => fn (BelongsToMany $q) => $q->with('segment')->orderBy('name')]);
+
+        return $this->form($supplier, request()->user()->can('update', $supplier));
+    }
+
+    public function update(SupplierRequest $request, Supplier $supplier, SupplierService $service): RedirectResponse
+    {
+        $this->authorize('update', $supplier);
+
+        $service->save($supplier, $request->validated());
+
+        return redirect()->route('suppliers.show', $supplier)->with('status', __('suppliers.flash.updated'));
+    }
+
+    public function destroy(Supplier $supplier, SupplierService $service): RedirectResponse
+    {
+        $this->authorize('delete', $supplier);
+
+        $service->delete($supplier);
+
+        return redirect()->route('suppliers.index')->with('status', __('suppliers.flash.deleted'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function query(array $filters): Builder
+    {
+        return Supplier::query()
+            ->filter($filters)
+            ->with(['primaryContact', 'products' => fn (BelongsToMany $q) => $q->with('segment')->orderBy('name')])
+            ->orderBy('name')
+            ->orderBy('id');
+    }
+
+    private function canSeeProducts(): bool
+    {
+        return app(PermissionResolver::class)->allows(request()->user(), Module::Products);
+    }
+
+    private function form(Supplier $supplier, bool $canSave): View
+    {
+        $canSeeProducts = $this->canSeeProducts();
+
+        return view('suppliers.show', [
+            'supplier' => $supplier,
+            'canSave' => $canSave,
+            'canSeeProducts' => $canSeeProducts,
+            'availableProducts' => $canSeeProducts
+                ? Product::query()->with('segment')->orderBy('name')->get()
+                : collect(),
+        ]);
+    }
+}

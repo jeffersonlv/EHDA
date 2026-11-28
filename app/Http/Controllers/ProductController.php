@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Module;
+use App\Enums\ProductType;
+use App\Http\Requests\Lists\ProductIndexRequest;
+use App\Http\Requests\Products\ProductRequest;
+use App\Models\Product;
+use App\Models\Segment;
+use App\Models\Supplier;
+use App\Services\AuditLogger;
+use App\Services\Permissions\PermissionResolver;
+use App\Services\Products\ProductService;
+use App\Support\CsvExporter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Produtos e serviços (M1), com a coluna de segmentos.
+ */
+class ProductController extends Controller
+{
+    public function index(ProductIndexRequest $request): View
+    {
+        $this->authorize('viewAny', Product::class);
+
+        $filters = $request->filters();
+        $segments = Segment::query()->withCount('products')->orderBy('name')->get();
+
+        return view('products.index', [
+            'products' => $this->query($filters)->withCount('suppliers')->paginate(20)->withQueryString(),
+            'segments' => $segments,
+            'currentSegment' => isset($filters['segment']) ? $segments->firstWhere('uuid', $filters['segment']) : null,
+            'totalProducts' => $segments->sum('products_count'),
+            'filters' => $filters,
+            'types' => ProductType::cases(),
+        ]);
+    }
+
+    public function export(ProductIndexRequest $request, AuditLogger $audit): StreamedResponse
+    {
+        $this->authorize('export', Product::class);
+
+        $filters = $request->filters();
+        $query = $this->query($filters);
+
+        $audit->log('products.exported', null, ['filters' => $filters, 'rows' => (clone $query)->count()]);
+
+        return CsvExporter::download(
+            'produtos-'.now()->format('Y-m-d').'.csv',
+            array_map(fn (string $f) => __('products.export.'.$f), ['name', 'type', 'segment', 'unit', 'suppliers', 'description', 'specification']),
+            $query,
+            fn (Product $p) => [
+                $p->name,
+                $p->type->label(),
+                $p->segment->name,
+                $p->unit,
+                $p->suppliers->pluck('name')->implode(', '),
+                $p->description,
+                $p->specification,
+            ],
+        );
+    }
+
+    public function create(Request $request): View
+    {
+        $this->authorize('create', Product::class);
+
+        $product = new Product(['type' => ProductType::Product]);
+        $segment = is_string($request->query('segment')) ? Segment::query()->where('uuid', $request->query('segment'))->first() : null;
+
+        return $this->form($product, $segment?->uuid, true);
+    }
+
+    public function store(ProductRequest $request, ProductService $service): RedirectResponse
+    {
+        $this->authorize('create', Product::class);
+
+        $product = $service->save(new Product, $request->validated());
+
+        return redirect()->route('products.index', ['segment' => $product->segment()->value('uuid')])->with('status', __('products.flash.created'));
+    }
+
+    public function edit(Product $product): View
+    {
+        $this->authorize('view', $product);
+
+        $product->load(['segment', 'suppliers' => fn (BelongsToMany $q) => $q->orderBy('name')]);
+
+        return $this->form($product, $product->segment->uuid, request()->user()->can('update', $product));
+    }
+
+    public function update(ProductRequest $request, Product $product, ProductService $service): RedirectResponse
+    {
+        $this->authorize('update', $product);
+
+        $service->save($product, $request->validated());
+
+        return redirect()->route('products.index', ['segment' => $product->segment()->value('uuid')])->with('status', __('products.flash.updated'));
+    }
+
+    public function destroy(Product $product, ProductService $service): RedirectResponse
+    {
+        $this->authorize('delete', $product);
+
+        $service->delete($product);
+
+        return redirect()->route('products.index')->with('status', __('products.flash.deleted'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function query(array $filters): Builder
+    {
+        return Product::query()
+            ->filter($filters)
+            ->with(['segment', 'suppliers' => fn (BelongsToMany $q) => $q->orderBy('name')])
+            ->orderBy('name')
+            ->orderBy('id');
+    }
+
+    private function form(Product $product, ?string $segmentUuid, bool $canSave): View
+    {
+        $canSeeSuppliers = app(PermissionResolver::class)->allows(request()->user(), Module::Suppliers);
+
+        return view('products.form', [
+            'product' => $product,
+            'segments' => Segment::query()->orderBy('name')->get(),
+            'segmentUuid' => $segmentUuid,
+            'types' => ProductType::cases(),
+            'canSave' => $canSave,
+            'canSeeSuppliers' => $canSeeSuppliers,
+            'suppliers' => $canSeeSuppliers ? Supplier::query()->orderBy('name')->get(['id', 'uuid', 'name', 'cnpj']) : collect(),
+        ]);
+    }
+}
