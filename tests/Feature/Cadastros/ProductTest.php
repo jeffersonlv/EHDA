@@ -92,7 +92,10 @@ it('shows two supplier names and +N', function () {
         $product->suppliers()->attach(Supplier::factory()->create(['company_id' => $this->company->id, 'name' => $name]));
     }
 
-    $this->actingAs($this->admin)->get(route('products.index'))->assertSee('Alfa, Beta')->assertSee('+2')->assertDontSee('Alfa, Beta, Delta');
+    // Desktop: 2 nomes + "+2"; celular/tablet (card): todos os nomes visíveis (QA1-03).
+    $this->actingAs($this->admin)->get(route('products.index'))
+        ->assertSee('Alfa, Beta, <span class="badge badge-neutral" aria-hidden="true">+2</span>', false)
+        ->assertSee('<span class="lg:hidden">Alfa, Beta, Delta, Gama</span>', false);
 });
 
 it('deletes a product, removing its links and keeping the suppliers', function () {

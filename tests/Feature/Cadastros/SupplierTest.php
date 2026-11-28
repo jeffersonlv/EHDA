@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\Segment;
@@ -193,4 +194,17 @@ it('deletes a supplier with its contacts and links', function () {
 
 it('keeps the generated factory CNPJs valid', function () {
     expect(Cnpj::isValid(Supplier::factory()->alphanumericCnpj()->make(['company_id' => $this->company->id])->cnpj))->toBeTrue();
+});
+
+it('ignores segment and product filters without View on products (SEC1-01)', function () {
+    $segment = Segment::factory()->create(['company_id' => $this->company->id]);
+    $product = Product::factory()->inSegment($segment)->create();
+    $linked = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Vinculado']);
+    $linked->products()->attach($product);
+    Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Sem vínculo']);
+    $user = userWithPermissions($this->company, ['suppliers' => ['view', 'export']]);
+
+    $this->actingAs($user)->get(route('suppliers.index', ['product' => $product->uuid]))->assertOk()->assertSee('Sem vínculo');
+    expect($this->actingAs($user)->get(route('suppliers.export', ['segment' => $segment->uuid]))->streamedContent())->toContain('Sem vínculo')
+        ->and(AuditLog::query()->where('action', 'suppliers.exported')->latest('id')->first()->meta['filters'])->toBe([]);
 });

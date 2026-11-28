@@ -31,9 +31,11 @@ class ProductController extends Controller
 
         $filters = $request->filters();
         $segments = Segment::query()->withCount('products')->orderBy('name')->get();
+        $canSeeSuppliers = $this->canSeeSuppliers();
 
         return view('products.index', [
-            'products' => $this->query($filters)->withCount('suppliers')->paginate(20)->withQueryString(),
+            'products' => $this->query($filters, $canSeeSuppliers)->withCount('suppliers')->paginate(20)->withQueryString(),
+            'canSeeSuppliers' => $canSeeSuppliers,
             'segments' => $segments,
             'currentSegment' => isset($filters['segment']) ? $segments->firstWhere('uuid', $filters['segment']) : null,
             'totalProducts' => $segments->sum('products_count'),
@@ -47,23 +49,28 @@ class ProductController extends Controller
         $this->authorize('export', Product::class);
 
         $filters = $request->filters();
-        $query = $this->query($filters);
+        // QA1-01/SEC1-01: nomes de fornecedores só para quem pode Ver fornecedores.
+        $canSeeSuppliers = $this->canSeeSuppliers();
+        $query = $this->query($filters, $canSeeSuppliers);
+        $columns = $canSeeSuppliers
+            ? ['name', 'type', 'segment', 'unit', 'suppliers', 'description', 'specification']
+            : ['name', 'type', 'segment', 'unit', 'description', 'specification'];
 
         $audit->log('products.exported', null, ['filters' => $filters, 'rows' => (clone $query)->count()]);
 
         return CsvExporter::download(
             'produtos-'.now()->format('Y-m-d').'.csv',
-            array_map(fn (string $f) => __('products.export.'.$f), ['name', 'type', 'segment', 'unit', 'suppliers', 'description', 'specification']),
+            array_map(fn (string $f) => __('products.export.'.$f), $columns),
             $query,
-            fn (Product $p) => [
+            fn (Product $p) => array_values(array_filter([
                 $p->name,
                 $p->type->label(),
                 $p->segment->name,
                 $p->unit,
-                $p->suppliers->pluck('name')->implode(', '),
+                $canSeeSuppliers ? $p->suppliers->pluck('name')->implode(', ') : false,
                 $p->description,
                 $p->specification,
-            ],
+            ], fn ($value) => $value !== false)),
         );
     }
 
@@ -116,18 +123,23 @@ class ProductController extends Controller
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function query(array $filters): Builder
+    private function query(array $filters, bool $withSuppliers): Builder
     {
         return Product::query()
             ->filter($filters)
-            ->with(['segment', 'suppliers' => fn (BelongsToMany $q) => $q->orderBy('name')])
+            ->with($withSuppliers ? ['segment', 'suppliers' => fn (BelongsToMany $q) => $q->orderBy('name')] : ['segment'])
             ->orderBy('name')
             ->orderBy('id');
     }
 
+    private function canSeeSuppliers(): bool
+    {
+        return app(PermissionResolver::class)->allows(request()->user(), Module::Suppliers);
+    }
+
     private function form(Product $product, ?string $segmentUuid, bool $canSave): View
     {
-        $canSeeSuppliers = app(PermissionResolver::class)->allows(request()->user(), Module::Suppliers);
+        $canSeeSuppliers = $this->canSeeSuppliers();
 
         return view('products.form', [
             'product' => $product,

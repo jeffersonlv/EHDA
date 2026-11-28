@@ -108,15 +108,16 @@
                             <th scope="col">{{ __('products.fields.type') }}</th>
                             <th scope="col">{{ __('products.fields.unit') }}</th>
                             <th scope="col">{{ __('products.fields.suppliers_count') }}</th>
-                            <th scope="col">{{ __('products.fields.suppliers') }}</th>
+                            @if ($canSeeSuppliers)
+                                <th scope="col">{{ __('products.fields.suppliers') }}</th>
+                            @endif
                             <th scope="col" class="cell-actions"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($products as $product)
-                            @php $names = $product->suppliers->pluck('name'); @endphp
                             <tr>
-                                <td data-label="{{ __('products.fields.name') }}">
+                                <td data-label="{{ __('products.fields.name') }}" class="cell-main">
                                     <a href="{{ route('products.edit', $product) }}" class="link link-touch">{{ $product->name }}</a>
                                     @if (! $currentSegment)
                                         <span class="block text-xs text-ink-muted">{{ $product->segment->name }}</span>
@@ -127,13 +128,20 @@
                                 </td>
                                 <td data-label="{{ __('products.fields.unit') }}">{{ $product->unit ?? __('app.common.none') }}</td>
                                 <td data-label="{{ __('products.fields.suppliers_count') }}" class="tabular-nums">{{ $product->suppliers_count }}</td>
-                                <td data-label="{{ __('products.fields.suppliers') }}" class="text-ink-soft">
-                                    @if ($names->isEmpty())
-                                        <span class="text-ink-muted">{{ __('products.no_suppliers') }}</span>
-                                    @else
-                                        {{ $names->take(2)->implode(', ') }}@if ($names->count() > 2), <span title="{{ $names->slice(2)->implode(', ') }}">{{ __('products.more_suppliers', ['count' => $names->count() - 2]) }}</span>@endif
-                                    @endif
-                                </td>
+                                @if ($canSeeSuppliers)
+                                    @php $names = $product->suppliers->pluck('name'); @endphp
+                                    <td data-label="{{ __('products.fields.suppliers') }}" class="cell-wide text-ink-soft">
+                                        @if ($names->isEmpty())
+                                            <span class="text-ink-muted">{{ __('products.no_suppliers') }}</span>
+                                        @elseif ($names->count() <= 2)
+                                            {{ $names->implode(', ') }}
+                                        @else
+                                            {{-- QA1-03: celular/tablet mostram todos os nomes; desktop mostra 2 + "+N" (os demais para leitor de tela e no title). --}}
+                                            <span class="lg:hidden">{{ $names->implode(', ') }}</span>
+                                            <span class="max-lg:hidden" title="{{ $names->slice(2)->implode(', ') }}">{{ $names->take(2)->implode(', ') }}, <span class="badge badge-neutral" aria-hidden="true">{{ __('products.more_suppliers', ['count' => $names->count() - 2]) }}</span><span class="sr-only">{{ $names->slice(2)->implode(', ') }}</span></span>
+                                        @endif
+                                    </td>
+                                @endif
                                 <td data-label="{{ __('app.actions.row_actions') }}" class="cell-actions">
                                     <x-row-actions
                                         :edit-url="route('products.edit', $product)"

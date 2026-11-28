@@ -45,14 +45,21 @@ class SupplierController extends Controller
 
         $filters = $request->filters();
         $query = $this->query($filters);
+        // QA1-01/SEC1-01: nomes de produtos só para quem pode Ver produtos (segmentos ficam — Y8).
+        $canSeeProducts = $this->canSeeProducts();
+        $columns = ['name', 'legal_name', 'cnpj', 'segments', 'primary_contact', 'phone', 'mobile', 'email', 'products', 'status'];
+
+        if (! $canSeeProducts) {
+            $columns = array_values(array_diff($columns, ['products']));
+        }
 
         $audit->log('suppliers.exported', null, ['filters' => $filters, 'rows' => (clone $query)->count()]);
 
         return CsvExporter::download(
             'fornecedores-'.now()->format('Y-m-d').'.csv',
-            array_map(fn (string $f) => __('suppliers.export.'.$f), ['name', 'legal_name', 'cnpj', 'segments', 'primary_contact', 'phone', 'mobile', 'email', 'products', 'status']),
+            array_map(fn (string $f) => __('suppliers.export.'.$f), $columns),
             $query,
-            fn (Supplier $s) => [
+            fn (Supplier $s) => array_values(array_filter([
                 $s->name,
                 $s->legal_name,
                 $s->formattedCnpj(),
@@ -61,9 +68,9 @@ class SupplierController extends Controller
                 $s->primaryContact?->phone,
                 $s->primaryContact?->mobile,
                 $s->primaryContact?->email,
-                $s->products->pluck('name')->implode(', '),
+                $canSeeProducts ? $s->products->pluck('name')->implode(', ') : false,
                 $s->active ? __('suppliers.status.active') : __('suppliers.status.inactive'),
-            ],
+            ], fn ($value) => $value !== false)),
         );
     }
 

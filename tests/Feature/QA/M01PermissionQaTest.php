@@ -180,21 +180,21 @@ it('does not show supplier names on the product list to a user who cannot see su
     $user = userWithPermissions($this->company, ['products' => ['view']]);
 
     $this->actingAs($user)->get(route('products.index'))->assertOk()->assertDontSee('Fornecedor Alfa');
-})->skip('BUG QA1-01');
+});
 
 it('does not export supplier names in the products CSV to a user who cannot see suppliers', function () {
     $user = userWithPermissions($this->company, ['products' => ['export']]);
 
     $csv = $this->actingAs($user)->get(route('products.export'))->assertOk()->streamedContent();
     expect($csv)->not->toContain('Fornecedor Alfa');
-})->skip('BUG QA1-01');
+});
 
 it('does not export product names in the suppliers CSV to a user who cannot see products (Y8)', function () {
     $user = userWithPermissions($this->company, ['suppliers' => ['export']]);
 
     $csv = $this->actingAs($user)->get(route('suppliers.export'))->assertOk()->streamedContent();
     expect($csv)->not->toContain('Produto Alfa');
-})->skip('BUG QA1-01');
+});
 
 it('does not show the supplier list of a product on its form to a user who cannot see suppliers', function () {
     $user = userWithPermissions($this->company, ['products' => ['view', 'update']]);
