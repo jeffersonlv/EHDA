@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TenderStatus;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Document;
@@ -9,8 +10,12 @@ use App\Models\Role;
 use App\Models\Segment;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
+use App\Models\Tender;
+use App\Models\TenderItem;
 use App\Models\User;
+use App\Services\Tenders\TenderStatusResolver;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -86,7 +91,9 @@ it('seeds M1 registrations for both companies, with distinct names and PDFs in e
         ->and($count(Segment::class, $a))->toBe(6)
         ->and($count(Product::class, $a))->toBeGreaterThanOrEqual(10)
         ->and($count(Supplier::class, $a))->toBe(6)
-        ->and($count(Document::class, $a))->toBe(8)
+        // M2: + 2 documentos específicos do PE 045/2026.
+        ->and(Document::withoutGlobalScopes()->where('company_id', $a->id)->whereNull('tender_id')->count())->toBe(8)
+        ->and($count(Document::class, $a))->toBe(10)
         ->and($count(PublicBody::class, $b))->toBe(2)
         ->and($count(Supplier::class, $b))->toBe(2)
         ->and($count(Document::class, $b))->toBe(2);
@@ -103,7 +110,7 @@ it('seeds M1 registrations for both companies, with distinct names and PDFs in e
     expect(Supplier::withoutGlobalScopes()->where('company_id', $a->id)->whereDoesntHave('contacts', fn ($q) => $q->withoutGlobalScopes())->pluck('name')->all())->toBe(['Papel & Cia Atacado']);
 
     // 1 vencido e 1 vencendo na empresa A.
-    $statuses = Document::withoutGlobalScopes()->where('company_id', $a->id)->get()->map(fn ($d) => $d->status($a)->value)->countBy();
+    $statuses = Document::withoutGlobalScopes()->where('company_id', $a->id)->whereNull('tender_id')->get()->map(fn ($d) => $d->status($a)->value)->countBy();
     expect($statuses['expired'])->toBe(1)->and($statuses['expiring'])->toBe(1);
 
     foreach (Document::withoutGlobalScopes()->with('company')->get() as $document) {
@@ -112,9 +119,36 @@ it('seeds M1 registrations for both companies, with distinct names and PDFs in e
     }
 
     $this->seed(DatabaseSeeder::class);
-    expect(Document::withoutGlobalScopes()->count())->toBe(10)
+    expect(Document::withoutGlobalScopes()->count())->toBe(12)
         ->and(Product::withoutGlobalScopes()->count())->toBe($count(Product::class, $a) + 2)
         ->and(SupplierContact::withoutGlobalScopes()->count())->toBe(9)
-        ->and(count(Storage::disk('local')->allFiles()))->toBe(10)
+        ->and(count(Storage::disk('local')->allFiles()))->toBe(12)
         ->and(AuditLog::count())->toBe(0);
+});
+
+it('seeds M2 tenders for A and B with statuses coherent with the resolver, idempotently', function () {
+    $this->seed(DatabaseSeeder::class);
+    $this->seed(DatabaseSeeder::class);
+
+    $a = Company::where('cnpj', DatabaseSeeder::COMPANY_A_CNPJ)->firstOrFail();
+    $b = Company::where('cnpj', DatabaseSeeder::COMPANY_B_CNPJ)->firstOrFail();
+    $byStatus = fn (Company $c) => Tender::withoutGlobalScopes()->where('company_id', $c->id)->get()->countBy(fn ($t) => $t->status->value)->sortKeys()->all();
+
+    expect(Tender::withoutGlobalScopes()->where('company_id', $a->id)->count())->toBe(11)
+        ->and($byStatus($a))->toBe(['lost' => 3, 'partially_won' => 2, 'pending' => 3, 'scheduled' => 3])
+        ->and($byStatus($b))->toBe(['pending' => 1, 'scheduled' => 1])
+        ->and(AuditLog::count())->toBe(0);
+
+    foreach (Tender::withoutGlobalScopes()->get() as $tender) {
+        $results = TenderItem::withoutGlobalScopes()->where('tender_id', $tender->id)->pluck('result');
+        expect($tender->status)->toBe(TenderStatusResolver::derive($results, $tender->session_at->isPast()))
+            ->and($tender->status_pending)->toBe($tender->status === TenderStatus::Pending);
+    }
+
+    // Itens e vínculos sempre na mesma empresa do edital.
+    expect(TenderItem::withoutGlobalScopes()->join('tenders', 'tenders.id', '=', 'tender_items.tender_id')->whereColumn('tenders.company_id', '!=', 'tender_items.company_id')->count())->toBe(0)
+        ->and(DB::table('document_tender')->count())->toBe(9);
+
+    $this->actingAs(User::where('email', 'a1@empresa-a.test')->first())->get(route('tenders.index'))
+        ->assertOk()->assertSee('3 editais com sessão encerrada aguardam o resultado dos itens.')->assertSee('Impugnado');
 });

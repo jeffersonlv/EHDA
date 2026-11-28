@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { confirmSubmit, contactList, linkPicker, navDrawer, passwordToggle, userMenu } from '../../resources/js/components.js';
+import { confirmSubmit, contactList, documentPicker, linkPicker, navDrawer, passwordToggle, sessionWarning, tenderItems, userMenu } from '../../resources/js/components.js';
 
 const root = resolve(import.meta.dirname, '../..');
 const read = (p) => readFileSync(resolve(root, p), 'utf8');
@@ -192,12 +192,104 @@ describe('Blade x Alpine', () => {
 
     it('Blade bindings only reference plain properties and methods (CSP build)', () => {
         const files = ['components/nav/mobile-bar', 'components/nav/bottom-nav', 'components/nav/drawer', 'components/nav/topbar', 'components/password-input',
-            'products/form', 'suppliers/show', 'suppliers/_contact'];
+            'products/form', 'suppliers/show', 'suppliers/_contact',
+            'tenders/form', 'tenders/_item', 'tenders/documents', 'documents/index'];
         for (const file of files) {
             const html = read(`resources/views/${file}.blade.php`);
             for (const [, expr] of html.matchAll(/x-(?:on:[a-z.]+|bind:[a-z-]+|text)="([^"]*)"/g)) {
                 expect(expr, `${file}: ${expr}`).toMatch(/^[A-Za-z]+$/);
             }
         }
+    });
+});
+
+describe('sessionWarning', () => {
+    it('shows the warning only for a past date/time different from the saved one', () => {
+        const date = { value: '2026-11-27' };
+        const time = { value: '09:00' };
+        const warn = mount(sessionWarning, { dataset: { now: '2026-11-28T12:00', saved: '' }, refs: { date, time } });
+        warn.init();
+        expect(warn.past).toBe(true);
+        expect(warn.future).toBe(false);
+
+        date.value = '2026-12-01';
+        warn.check();
+        expect(warn.past).toBe(false);
+
+        const kept = mount(sessionWarning, { dataset: { now: '2026-11-28T12:00', saved: '2026-11-20T09:00' }, refs: { date: { value: '2026-11-20' }, time: { value: '09:00' } } });
+        kept.init();
+        expect(kept.past).toBe(false);
+    });
+});
+
+describe('tenderItems', () => {
+    it('numbers new rows as max + 1, keeps locked rows and fills the unit from the product', () => {
+        const rows = [];
+        const makeRow = (number, locked = false) => {
+            const numberInput = { value: String(number) };
+            const unit = { value: '', dataset: { auto: '' } };
+            const row = {
+                dataset: locked ? { locked: '1' } : {},
+                querySelector: (sel) => (sel === '[data-number]' ? numberInput : sel === '[data-unit]' ? unit : null),
+                remove: () => rows.splice(rows.indexOf(row), 1),
+            };
+            row.unit = unit;
+            return row;
+        };
+        rows.push(makeRow(1), makeRow(7, true));
+        const list = { querySelectorAll: () => rows, appendChild: () => rows.push(makeRow(0)) };
+        const fragmentNumber = { value: '' };
+        const template = { content: { cloneNode: () => ({ querySelectorAll: () => [], querySelector: () => fragmentNumber }) } };
+        const items = mount(tenderItems, { dataset: { next: '2' }, refs: { list, template } });
+        items.init();
+
+        items.add();
+        expect(fragmentNumber.value).toBe('8');
+        expect(items.count).toBe(3);
+
+        items.remove({ target: { closest: () => rows[1] } });
+        expect(items.count).toBe(3);
+        items.remove({ target: { closest: () => rows[0] } });
+        expect(items.count).toBe(2);
+
+        const row = makeRow(2);
+        items.fillUnit({ target: { closest: () => row, selectedOptions: [{ dataset: { unit: 'Galão' } }] } });
+        expect(row.unit.value).toBe('Galão');
+        row.unit.value = 'Caixa';
+        items.fillUnit({ target: { closest: () => row, selectedOptions: [{ dataset: { unit: 'Pacote' } }] } });
+        expect(row.unit.value).toBe('Caixa');
+    });
+});
+
+describe('documentPicker', () => {
+    it('filters by text and counts the selected documents for the submit label', () => {
+        const option = (search, checked) => ({ dataset: { search }, hidden: false, querySelector: () => ({ checked }) });
+        const options = [option('CND Federal', true), option('Alvará 2026', false), option('Balanço', true)];
+        const none = { hidden: true };
+        const dialog = { showModal: vi.fn(), close: vi.fn() };
+        const search = { value: '', focus: vi.fn() };
+        const picker = mount(documentPicker, {
+            dataset: { labelNone: 'Vincular documentos', labelCount: 'Vincular :count documentos' },
+            refs: { dialog, search, none, list: { querySelectorAll: () => options } },
+        });
+
+        picker.open();
+        expect(dialog.showModal).toHaveBeenCalled();
+        expect(picker.submitLabel).toBe('Vincular documentos');
+        expect(picker.nothingSelected).toBe(true);
+
+        picker.count();
+        expect(picker.submitLabel).toBe('Vincular 2 documentos');
+
+        search.value = 'alv';
+        picker.filter();
+        expect(options.map((o) => o.hidden)).toEqual([true, false, true]);
+        expect(none.hidden).toBe(true);
+        search.value = 'zzz';
+        picker.filter();
+        expect(none.hidden).toBe(false);
+
+        picker.close();
+        expect(dialog.close).toHaveBeenCalled();
     });
 });

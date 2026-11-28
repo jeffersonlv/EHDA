@@ -3,6 +3,7 @@
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasPublicUuid;
+use App\Models\Contracts\GuardsDeletion;
 use App\Policies\CompanyScopedPolicy;
 
 arch('models outside the allowlist use BelongsToCompany and HasPublicUuid')
@@ -41,3 +42,11 @@ arch('controllers do not touch files directly (only DocumentStorage)')
 arch('M1 registration models are audited and isolated')
     ->expect(['App\Models\PublicBody', 'App\Models\Segment', 'App\Models\Product', 'App\Models\Supplier', 'App\Models\SupplierContact', 'App\Models\Document'])
     ->toUseTraits([BelongsToCompany::class, HasPublicUuid::class, Auditable::class]);
+
+arch('M2 tender models are audited and isolated')
+    ->expect(['App\Models\Tender', 'App\Models\TenderItem'])
+    ->toUseTraits([BelongsToCompany::class, HasPublicUuid::class, Auditable::class]);
+
+arch('Tender guards its deletion')
+    ->expect('App\Models\Tender')
+    ->toImplement(GuardsDeletion::class);

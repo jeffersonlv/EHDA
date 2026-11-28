@@ -2,6 +2,8 @@
 
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Contracts\GuardsDeletion;
+use App\Models\Tender;
+use App\Models\TenderItem;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
@@ -87,4 +89,27 @@ it('guards deletion on every model with a destroy route', function () {
             expect(is_subclass_of($class, GuardsDeletion::class))->toBeTrue($class);
         }
     }
+});
+
+it('protects every M2 route with auth, company and a can: middleware', function () {
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'tenders.'));
+
+    expect($routes->count())->toBe(15);
+
+    foreach ($routes as $route) {
+        $middleware = $route->gatherMiddleware();
+
+        expect($middleware)->toContain('auth', 'company')
+            ->and(collect($middleware)->contains(fn ($m) => is_string($m) && str_starts_with($m, 'can:')))->toBeTrue($route->getName());
+    }
+
+    // Filhas de {tender} com documento resolvem pelo edital (scopeBindings).
+    foreach (['tenders.documents.detach', 'tenders.documents.destroy', 'tenders.documents.download'] as $name) {
+        expect(Route::getRoutes()->getByName($name)->enforcesScopedBindings())->toBeTrue($name);
+    }
+});
+
+it('keeps server-only tender columns out of mass assignment', function () {
+    expect((new Tender)->getFillable())->not->toContain('status', 'status_pending', 'created_by', 'company_id', 'public_body_id', 'session_at')
+        ->and((new TenderItem)->getFillable())->not->toContain('result', 'position', 'awarded_unit_price', 'awarded_total', 'result_informed_at', 'result_informed_by', 'tender_id', 'product_id', 'company_id');
 });
