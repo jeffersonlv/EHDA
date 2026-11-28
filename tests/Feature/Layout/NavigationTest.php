@@ -27,8 +27,13 @@ it('marks the current page with aria-current', function () {
 it('hides navigation items whose routes do not exist yet', function () {
     $html = $this->actingAs(companyAdminFor())->get('/dashboard')->getContent();
 
-    foreach (['Editais', 'Órgãos públicos', 'Fornecedores', 'Produtos e segmentos', 'Orçamentos', 'Calculadora', 'Documentações', 'Configurações'] as $label) {
+    foreach (['Editais', 'Orçamentos', 'Calculadora', 'Configurações'] as $label) {
         expect($html)->not->toContain('>'.$label.'<');
+    }
+
+    // M1 acendeu os cadastros (D9 do M0).
+    foreach (['Órgãos públicos', 'Fornecedores', 'Produtos e segmentos', 'Documentações'] as $label) {
+        expect($html)->toContain('>'.$label.'<');
     }
 
     expect(Route::has('tenders.index'))->toBeFalse()

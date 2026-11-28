@@ -64,6 +64,38 @@
     .badge-success { @apply bg-success-bg text-success-fg; }
     .badge-warning { @apply bg-warning-bg text-warning-fg; }
     .badge-neutral { @apply bg-neutral-bg text-neutral-fg; }
+    .badge-danger { @apply bg-danger-bg text-danger-fg; }
+    .badge-brand { @apply bg-brand-50 text-brand-700; }
+
+    /* Chips (segmentos, fornecedores vinculados) e pílulas de filtro */
+    .chip { @apply inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface-alt px-2.5 py-0.5 text-xs font-medium text-ink-soft; overflow-wrap: anywhere; }
+    .pill {
+        @apply inline-flex min-h-touch items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-soft hover:bg-surface-alt lg:min-h-[2.5rem];
+    }
+    .pill[aria-current='page'] { @apply border-brand-200 bg-brand-50 font-semibold text-brand-700; }
+    .pill-count { @apply text-xs font-semibold text-ink-muted; }
+
+    /* Lista lateral de segmentos (desktop) */
+    .side-item {
+        @apply flex min-h-touch min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-3 py-2 text-sm text-ink-soft hover:bg-surface-alt lg:min-h-[2.5rem];
+    }
+    .side-item[aria-current='page'] { @apply bg-brand-50 font-semibold text-brand-700; }
+
+    /* Barra de filtros das listas */
+    .filter-bar { @apply flex flex-wrap items-end gap-3 border-b border-line px-4 py-4 sm:px-5; }
+    .filter-bar > .filter-grow { @apply min-w-[12rem] flex-1; }
+    .filter-bar > .filter-field { @apply w-full sm:w-48; }
+
+    /* Ações do formulário: fixas no rodapé abaixo de 1024 px, acima da navegação inferior. */
+    .form-actions {
+        @apply sticky bottom-[4.25rem] z-10 -mx-4 flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-4 py-3
+               sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0;
+    }
+    .form-actions > * { @apply max-lg:flex-1; }
+
+    /* Grade dos formulários: 1 coluna no celular, 2 a partir do tablet. */
+    .form-grid { @apply grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5; }
+    .form-grid > .span-full { @apply sm:col-span-2; }
 
     /* Avatar com iniciais */
     .avatar { @apply grid shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-700; }
@@ -86,11 +118,24 @@
     .rtable { @apply w-full border-collapse text-sm; }
     .rtable th { @apply border-b border-line bg-surface-alt px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted; }
     .rtable td { @apply border-b border-line-soft px-4 py-3 align-middle text-ink; }
+    .rtable tbody tr:last-child td { @apply border-b-0; }
+    .rtable .cell-actions { @apply text-right; }
     @media (max-width: 599px) {
         .rtable, .rtable tbody, .rtable tr, .rtable td { display: block; width: 100%; }
         .rtable thead { display: none; }
         .rtable tr { @apply border-b border-line px-4 py-3; }
         .rtable td { @apply grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-3 border-0 px-0 py-1; overflow-wrap: anywhere; }
         .rtable td::before { content: attr(data-label); @apply text-xs font-semibold text-ink-muted; }
+        .rtable .cell-actions { @apply text-left; }
+    }
+    /* Tabelas largas (fornecedores, documentações) viram cards também no tablet (Resp12/Resp20). */
+    @media (min-width: 600px) and (max-width: 1023px) {
+        .rtable-wide, .rtable-wide tbody, .rtable-wide tr, .rtable-wide td { display: block; width: 100%; }
+        .rtable-wide thead { display: none; }
+        .rtable-wide tr { @apply border-b border-line px-6 py-4; }
+        .rtable-wide td { @apply grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-4 border-0 px-0 py-1; overflow-wrap: anywhere; }
+        .rtable-wide td::before { content: attr(data-label); @apply text-xs font-semibold text-ink-muted; }
+        .rtable-wide .cell-actions { @apply text-left; }
+        .rtable-wide .cell-actions > div { @apply justify-start; }
     }
 }

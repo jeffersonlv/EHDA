@@ -9,6 +9,7 @@ use App\Services\Permissions\PermissionResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Fixtures\Models\Probe;
 use Tests\Fixtures\ProbeRoutes;
 
@@ -101,7 +102,9 @@ it('never shows data of company B on any GET route of the app for a user of comp
     expect($uris)->toContain('dashboard', 'admin', 'login', '/');
 
     foreach ($uris as $uri) {
-        $content = $this->actingAs($userA)->followingRedirects()->get('/'.ltrim($uri, '/'))->getContent();
+        $response = $this->actingAs($userA)->followingRedirects()->get('/'.ltrim($uri, '/'));
+        // M1: exports CSV são respostas em stream.
+        $content = $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : $response->getContent();
 
         expect($content)->not->toContain('Boa Vista Suprimentos')
             ->and($content)->not->toContain($this->companyB->cnpj)

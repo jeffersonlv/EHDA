@@ -44,7 +44,7 @@
 
             @if ($companies->hasPages())
                 <div class="px-4 py-3 sm:px-5">
-                    {{ $companies->links('admin.pagination') }}
+                    {{ $companies->links('components.pagination') }}
                 </div>
             @endif
         @endif
