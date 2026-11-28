@@ -1,10 +1,19 @@
 <?php
 
 use App\Models\Company;
+use App\Models\Document;
+use App\Models\Product;
+use App\Models\PublicBody;
 use App\Models\Role;
+use App\Models\Segment;
+use App\Models\Supplier;
+use App\Models\SupplierContact;
 use App\Models\User;
 use App\Services\Permissions\DefaultRoles;
+use App\Services\Permissions\PermissionManager;
+use Database\Seeders\DemoPdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -36,4 +45,49 @@ function platformAdmin(array $attributes = []): User
 function roleOf(Company $company, string $role): Role
 {
     return DefaultRoles::find($company, $role) ?? throw new RuntimeException("Perfil padrão {$role} ausente.");
+}
+
+/**
+ * Usuário de empresa com um perfil próprio que só tem a matriz informada (ADR-0012),
+ * ex.: ['suppliers' => ['view', 'update']]. "Ver" é ligado pelo normalize().
+ *
+ * @param  array<string, list<string>>  $matrix
+ */
+function userWithPermissions(Company $company, array $matrix): User
+{
+    $role = Role::factory()->create(['company_id' => $company->id]);
+    app(PermissionManager::class)->syncRolePermissions($role, $matrix);
+
+    return User::factory()->withRole($role)->create();
+}
+
+/**
+ * PDF mínimo válido como upload (passa em finfo + "%PDF-").
+ */
+function fakePdf(string $name = 'certidao.pdf', string $title = 'Documento'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, DemoPdf::make($title));
+}
+
+/**
+ * Cadastros completos do M1 numa empresa (sem usuário logado: crie antes do actingAs()).
+ *
+ * @return array{publicBody: PublicBody, segment: Segment, product: Product, supplier: Supplier, contact: SupplierContact, document: Document}
+ */
+function cadastrosFor(Company $company, string $label): array
+{
+    $segment = Segment::factory()->create(['company_id' => $company->id, 'name' => "Segmento {$label}"]);
+    $product = Product::factory()->inSegment($segment)->create(['name' => "Produto {$label}"]);
+    $supplier = Supplier::factory()->create(['company_id' => $company->id, 'name' => "Fornecedor {$label}", 'legal_name' => "Razão {$label} Ltda"]);
+    $contact = SupplierContact::factory()->primary()->create(['supplier_id' => $supplier->id, 'name' => "Contato {$label}"]);
+    $supplier->products()->attach($product->id);
+
+    return [
+        'publicBody' => PublicBody::factory()->create(['company_id' => $company->id, 'name' => "Órgão {$label}"]),
+        'segment' => $segment,
+        'product' => $product,
+        'supplier' => $supplier,
+        'contact' => $contact,
+        'document' => Document::factory()->create(['company_id' => $company->id, 'name' => "Documento {$label}"]),
+    ];
 }
