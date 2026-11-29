@@ -38,9 +38,9 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `supplier_contacts` | id, uuid, company_id, supplier_id, name, phone, mobile, email, is_primary | 1:N (ADR-0005) |
 | `product_supplier` | product_id, supplier_id | N:M |
 | `quotes` | id, uuid, company_id, number (ORC-NNNN por empresa), supplier_id, supplier_contact_id, product_id, tender_item_id (nulo), requested_by, answered_by, requested_at (data), reference_quantity, unit, target_price, target_lead_time_days, target_freight, status (`awaiting`, `answered`), price, lead_time_days, freight, tax_pct, valid_until, answered_at (data), response_days, datasheet_path, datasheet_original_name, datasheet_size | ADR-0008; um orçamento por fornecedor; PDF na cota única da empresa |
-| `price_simulations` | id, uuid, company_id, product_id, quote_id (nulo), cost, tax_pct, freight, margin_pct, reference_price, final_price, net_margin, worth_it | ADR-0007 |
+| `price_simulations` | id, uuid, company_id, title, product_id, quote_id (nulo), tender_item_id (nulo), quantity, cost, tax_pct, freight (por unidade), margin_pct, reference_price, final_price (teto ao centavo), net_margin (R$ por unidade), worth_it, calculation_version, created_by, updated_by | ADR-0007; servidor recalcula ao salvar |
 | `tenders` | id, uuid, company_id, public_body_id, created_by, number, object, portal, session_at (UTC), clarification, status (derivado dos itens: `scheduled`, `pending`, `won`, `partially_won`, `lost`), status_pending | Edital (ADR-0004, 0010) |
-| `tender_items` | id, uuid, company_id, tender_id, number, product_id, unit, quantity (decimal 14,3), result (`pending`, `won`, `lost`, `disqualified`, `ineligible`, `challenged`), position, awarded_unit_price, awarded_total, result_informed_at, result_informed_by | Resultado por item (ADR-0010) |
+| `tender_items` | id, uuid, company_id, tender_id, number, product_id, unit, quantity (decimal 14,3), result (`pending`, `won`, `lost`, `disqualified`, `ineligible`, `challenged`), position, awarded_unit_price, awarded_total, result_informed_at, result_informed_by, reference_price (nulo) | Resultado por item (ADR-0010) |
 | `documents` | id, uuid, company_id, tender_id (nulo = geral), type, name, original_name, path, size, valid_until | ADR-0006; só PDF até 10 MB; tipos em `DocumentType` |
 | `document_tender` | document_id, tender_id, company_id | Documentos gerais anexados a editais (ADR-0006) |
 | `commitment_notes` | id, uuid, company_id, tender_id, number, issued_at, amount | Nota de empenho (edital com ao menos um item vencido) |
@@ -55,7 +55,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 - Resultado informado por item; status do edital derivado dos itens; pós-venda liberado com ao menos um item `won` (ADR-0010).
 - Permissão efetiva = ajuste individual, senão perfil; Admin do sistema tem tudo; último Admin ativo protegido; recurso de outra empresa → 404, sem permissão → 403 (ADR-0003, 0012).
 - Documento geral pode ser anexado a vários editais; alerta quando vence antes da sessão (ADR-0006).
-- Calculadora: `final_price = (cost + freight) / (1 − tax_pct − margin_pct)`; veredito só com `reference_price`; `tax_pct + margin_pct ≥ 100%` é erro de validação (ADR-0007).
+- Calculadora: `final_price = (cost + freight) / (1 − tax_pct − margin_pct)`; veredito só com `reference_price`; `tax_pct + margin_pct ≥ 100%` é erro de validação; valor final arredondado para cima ao centavo (ADR-0007, M4 P3).
 - O front só exibe; o servidor valida e decide.
 
 ## 6. Interface

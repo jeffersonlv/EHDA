@@ -229,7 +229,7 @@ Campos `company_id`, `number`, `status`, `product_id`, `supplier_id`, `contact_i
 
 ### 3.4 Policy
 
-`QuotePolicy extends CompanyScopedPolicy`, `module()` = `Module::Quotes`. Sobrescreve **só** `create`: além de `quotes.create`, exige **Ver** em Produtos **e** em Fornecedores (sem eles não há como escolher o que cotar nem a quem) ⇒ 403 com mensagem "Para solicitar orçamentos é preciso ver Produtos e Fornecedores." (P1). As demais ações seguem a base (404 entre empresas antes de 403). Atalhos cruzados: "Simular" exige `Route::has('calculator.create')` **e** `calculator.create`.
+`QuotePolicy extends CompanyScopedPolicy`, `module()` = `Module::Quotes`. Sobrescreve **só** `create`: além de `quotes.create`, exige **Ver** em Produtos **e** em Fornecedores (sem eles não há como escolher o que cotar nem a quem) ⇒ 403 com mensagem "Para solicitar orçamentos é preciso ver Produtos e Fornecedores." (P1). As demais ações seguem a base (404 entre empresas antes de 403). Atalhos cruzados: "Simular" exige `Route::has('calculator.create')` **e** `price-simulations.index?quote=`.
 
 ### 3.5 Auditoria
 
@@ -297,7 +297,7 @@ Dataset ação × rota com perfil vazio + `PermissionManager`:
 - cada ação sozinha libera só a sua rota; `deny` individual sobre perfil que permite → 403; `allow` sobre perfil que nega → passa;
 - Operador padrão: solicita e registra devolutiva; 403 em excluir e exportar; sem botões no HTML;
 - `quotes.create` **sem** `products.view` ou **sem** `suppliers.view` → 403 em create/store (3.4);
-- **"Negar Ver" cruzado** (lista, detalhe, comparativo, CSV da lista e do comparativo): sem `suppliers.view` → nenhum nome/telefone/e-mail de contato nem CNPJ no HTML e nas colunas do CSV (cabeçalho sem "Contato"), nome do fornecedor presente; sem `tenders.view` → nenhum número de edital no HTML/CSV, `?tender=`/`?tender_item=` ignorados, `tender_item` no `store` ignorado; sem `products.view` → termo de referência ausente; sem `calculator.create` (ou sem a rota) → "Simular" ausente; **nenhuma tela/CSV do M3 contém "Margem"** (com e sem `financials`);
+- **"Negar Ver" cruzado** (lista, detalhe, comparativo, CSV da lista e do comparativo): sem `suppliers.view` → nenhum nome/telefone/e-mail de contato nem CNPJ no HTML e nas colunas do CSV (cabeçalho sem "Contato"), nome do fornecedor presente; sem `tenders.view` → nenhum número de edital no HTML/CSV, `?tender=`/`?tender_item=` ignorados, `tender_item` no `store` ignorado; sem `products.view` → termo de referência ausente; sem `price-simulations.index?quote=` (ou sem a rota) → "Simular" ausente; **nenhuma tela/CSV do M3 contém "Margem"** (com e sem `financials`);
 - telas de outros módulos: colunas/blocos de orçamento em Fornecedores, FornecedorDetalhe e EditalDetalhe somem sem `quotes.view`; "Solicitar"/"Orçamento" somem sem `quotes.create`.
 
 ### 5.3 Solicitar — `tests/Feature/Quotes/QuoteRequestTest.php`
