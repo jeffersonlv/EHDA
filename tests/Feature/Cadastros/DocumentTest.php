@@ -4,6 +4,10 @@ use App\Enums\DocumentStatus;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Document;
+use App\Services\AuditLogger;
+use App\Services\DeletionGuard;
+use App\Services\Documents\DocumentStorage;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -183,6 +187,34 @@ it('refuses an upload above the company storage quota with a clear message (SEC1
         ->assertSessionHasNoErrors();
 
     $this->actingAs($admin)->get(route('documents.index'))->assertSee('Espaço usado:')->assertSee('de 1 MB');
+});
+
+it('rechecks the quota inside the locked transaction, so a concurrent upload cannot pass the limit (S-01)', function () {
+    config(['ehda.documents.company_quota_mb' => 1]);
+    $company = $this->company;
+
+    // Simula outro envio que termina entre a conferência rápida e a transação.
+    app()->bind(DocumentStorage::class, fn ($app) => new class($app->make(AuditLogger::class), $app->make(DeletionGuard::class), $company) extends DocumentStorage
+    {
+        public function __construct(AuditLogger $audit, DeletionGuard $guard, private readonly Company $company)
+        {
+            parent::__construct($audit, $guard);
+        }
+
+        public function store(UploadedFile $file, Company $company): array
+        {
+            $stored = parent::store($file, $company);
+            Document::factory()->create(['company_id' => $this->company->id, 'name' => 'Concorrente', 'size' => 1024 * 1024 - 100]);
+
+            return $stored;
+        }
+    });
+
+    $this->actingAs($this->admin)->post(route('documents.store'), ['name' => 'Atrasado', 'type' => 'other', 'file' => fakePdf()])
+        ->assertSessionHasErrors('file');
+
+    expect(Document::query()->pluck('name')->all())->toBe(['Concorrente'])
+        ->and(count(Storage::disk('local')->allFiles('companies/'.$this->company->uuid.'/documents')))->toBe(1);
 });
 
 it('updates data and file in one transaction and deletes the old file only after commit (SEC1-04)', function () {

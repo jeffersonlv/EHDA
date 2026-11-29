@@ -36,11 +36,15 @@ class DocumentStorage
      */
     public function create(Company $company, array $data, UploadedFile $file): Document
     {
+        // Conferência rápida antes de gravar o arquivo; a que vale é a de dentro da transação (S-01).
         $this->ensureQuota($company, (int) $file->getSize());
         $stored = $this->store($file, $company);
 
         try {
-            return DB::transaction(function () use ($data, $stored) {
+            return DB::transaction(function () use ($company, $data, $stored) {
+                $this->lockCompany($company);
+                $this->ensureQuota($company, $stored['size']);
+
                 $document = new Document($data);
                 $document->forceFill($stored);
                 $document->save();
@@ -86,14 +90,23 @@ class DocumentStorage
         $stored = null;
 
         if ($file !== null) {
+            // Conferência rápida; a definitiva é dentro da transação, com trava (S-01).
             $this->ensureQuota($company, (int) $file->getSize(), (int) $document->size);
             $stored = $this->store($file, $company);
         }
 
         try {
-            $old = DB::transaction(function () use ($document, $data, $stored) {
+            $old = DB::transaction(function () use ($company, $document, $data, $stored) {
+                if ($stored !== null) {
+                    $this->lockCompany($company); // sempre empresa → documento, nesta ordem
+                }
+
                 $locked = Document::query()->whereKey($document->getKey())->lockForUpdate()->firstOrFail();
                 $old = ['path' => $locked->path, 'original_name' => $locked->original_name, 'size' => $locked->size];
+
+                if ($stored !== null) {
+                    $this->ensureQuota($company, $stored['size'], (int) $locked->size);
+                }
 
                 $document->fill($data);
 
@@ -148,7 +161,8 @@ class DocumentStorage
 
     /**
      * Cota por empresa (SEC1-02): recusa o envio que passaria do teto, com mensagem clara.
-     * $freedBytes = tamanho do arquivo que será substituído.
+     * $freedBytes = tamanho do arquivo que será substituído. Para ser rígida, chame dentro de
+     * uma transação depois de lockCompany() (S-01).
      */
     public function ensureQuota(Company $company, int $newBytes, int $freedBytes = 0): void
     {
@@ -227,6 +241,14 @@ class DocumentStorage
         }
 
         return $name;
+    }
+
+    /**
+     * S-01: trava a linha da empresa para que envios simultâneos confiram a cota um de cada vez.
+     */
+    private function lockCompany(Company $company): void
+    {
+        Company::query()->whereKey($company->getKey())->lockForUpdate()->first();
     }
 
     private function directory(Company $company): string
