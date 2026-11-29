@@ -470,7 +470,7 @@ Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
 
 ### Rebase sobre o M1 aceito (29/11/2026)
 
-`git rebase master` (M1 aceito, `31b93aa`) dos 15 commits do M2; conflitos resolvidos preservando os dois lados.
+`git rebase master` (M1 aceito, `31b93aa`; depois reaplicado sobre `57653ee`, só docs do M3/M4) dos 15 commits do M2; conflitos resolvidos preservando os dois lados.
 
 - **Conflitos:** `DeletionGuard::delete($model, $afterDelete, $beforeDelete)` — M1 (S-04) e M2 chegaram à mesma assinatura; só o comentário foi unificado, chamadores sem mudança. `documents/index` — rodapé com contagem da aba (geral/específica) **e** espaço usado/cota do M1. `public/build` regerado.
 - **Cota e trava (SEC1-02, S-01):** `DocumentStorage::createWithQuota()` (conferência rápida + reconferência dentro da transação com a empresa travada) é usado por `create()` (M1) e por `TenderDocumentService::upload()` — específicos de edital contam na cota. `forget()` do M2 mantido.
