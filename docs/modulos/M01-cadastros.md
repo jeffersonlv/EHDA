@@ -483,6 +483,16 @@ Os testes dos revisores (`tests/Feature/QA/M01*`, `tests/Feature/Security/M01Sec
 
 Verificação desta rodada: `php artisan test` **683 testes, 6632 asserções, verde, nenhum `skip` de QA1/SEC1**; `npx vitest run` 9 verdes; Pint limpo; `composer audit` e `npm audit --audit-level=high` limpos; `npm run build` ok; produtos (lista e segmento) em 390/768/1440 sem rolagem horizontal, ações em linha no desktop, console sem erro/CSP.
 
+### Correções da revisão final (29/11/2026, `M01-revisao.md`)
+
+| Achado | Correção | Testes |
+|---|---|---|
+| R-01 | Trait `App\Http\Requests\Concerns\ForgetsInput`: `forgetInput()` tira a chave da query string, do corpo de formulário **e** do corpo JSON (antes só uma origem era limpa). Usado em todos os requests do M1 que dependem de "Ver" em outro módulo: `SupplierIndexRequest` (`segment`/`product`, lista e export; `filters()` também descarta as chaves sem a permissão, como segunda defesa), `SupplierRequest` (`product_uuids`) e `ProductRequest` (`supplier_uuids`). Os demais requests (`ProductIndexRequest`, `DocumentIndexRequest`, `PublicBodyIndexRequest`, `DocumentRequest`, `SegmentRequest`) não têm campo de outro módulo. | `tests/Feature/Security/CrossModuleInputSourcesTest.php` (25 casos: query, formulário e JSON; sem "Ver" → ignorado, com "Ver" → aplicado; export confere `meta.filters`). Em GET o corpo de formulário não é lido pelo PHP/Laravel, então ali o caso "form" só confirma que nada passa. |
+| S-01 | `DocumentStorage::create()`/`update()` mantêm a conferência rápida antes de gravar o arquivo e conferem a cota de novo **dentro da transação**, depois de `lockForUpdate` na linha da empresa (ordem fixa empresa → documento); na substituição, desconta o tamanho lido com a trava. Se a cota estourar, o PDF recém-gravado é apagado. | `DocumentTest` ("rechecks the quota inside the locked transaction…", simula envio concorrente) |
+| S-04 | `DeletionGuard::delete()` ganhou `$beforeDelete` (roda na transação, depois de conferir bloqueios). `SupplierService::delete()` apaga os contatos pelo Eloquent antes do fornecedor: um `supplier_contacts.deleted` por contato na auditoria; a FK `cascade` fica como rede de segurança. | `CadastrosAuditTest` ("audits each contact removed together with a deleted supplier") |
+
+Verificação: `php artisan test` **710 testes, 6719 asserções, verde**; `vendor/bin/pint --test` limpo. Lock de linha só é real em MySQL (SQLite ignora `lockForUpdate`): conferir no `hostinger-dev` junto com as pendências acima.
+
 ### Riscos aceitos e backlog
 
 | Achado | Resumo | Decisão | Módulo previsto |
@@ -492,3 +502,8 @@ Verificação desta rodada: `php artisan test` **683 testes, 6632 asserções, v
 | SEC1-05 | PDF poliglota (`%PDF-` + HTML) é aceito; hoje não explorável (sempre `attachment`, `application/pdf`, `nosniff`, CSP) | Regra do projeto: documentos **sempre `attachment`**; teste que falhe com `inline` quando houver visualizador; antivírus indisponível no Hostinger → risco aceito | M2 (teste) / aceito |
 | SEC1-06 | Nome do contato do fornecedor (dado pessoal) fica em `audit_logs` sem prazo | Definir retenção/anonimização de `meta.name` de `supplier_contacts.*` com a LGPD | M8 |
 | SEC1-07 | Sem rotas aninhadas no M1 | **Obrigatório no M2:** `Route::scopeBindings()` + teste A × A' (filho de outro pai da mesma empresa → 404) em toda rota aninhada (já repassado ao plano do M2) | M2 |
+| S-02 (revisão) | `throttle:document-uploads` também conta edições sem arquivo | Renomear para `document-writes` ou aplicar só com arquivo | M2 |
+| S-03 (revisão) | Linha do CSV usa `false` como sentinela + `array_filter` | Montar a linha por mapa coluna → valor, filtrando pelas chaves do cabeçalho | M2 |
+| S-05 (revisão) | Regra CSS duplicada `.rtable-wide .cell-actions > div` no bloco do tablet | Juntar numa só (`dev-frontend`) | M2 |
+| S-06 (revisão) | `app(PermissionResolver::class)->allows(user, Module::X)` repetido em controllers e requests | Helper único (`User::canView(Module)`) antes dos módulos cruzados do M2/M3 | M2 |
+| S-07 (revisão) | Seção "Revisão" deste plano sem link para `M01-revisao.md` | Link de uma linha na consolidação do M1 | Consolidação |
