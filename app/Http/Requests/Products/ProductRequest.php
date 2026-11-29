@@ -4,6 +4,7 @@ namespace App\Http\Requests\Products;
 
 use App\Enums\Module;
 use App\Enums\ProductType;
+use App\Http\Requests\Concerns\ForgetsInput;
 use App\Models\Product;
 use App\Services\Permissions\PermissionResolver;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,6 +18,8 @@ use Illuminate\Validation\Rule;
  */
 class ProductRequest extends FormRequest
 {
+    use ForgetsInput;
+
     public function authorize(): bool
     {
         return true;
@@ -27,7 +30,7 @@ class ProductRequest extends FormRequest
         $canSeeSuppliers = app(PermissionResolver::class)->allows($this->user(), Module::Suppliers);
 
         if (! $canSeeSuppliers || ! $this->boolean('suppliers_sync')) {
-            $this->getInputSource()->remove('supplier_uuids');
+            $this->forgetInput('supplier_uuids');
         } elseif (! $this->has('supplier_uuids')) {
             $this->merge(['supplier_uuids' => []]);
         }

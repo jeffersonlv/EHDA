@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Suppliers;
 
 use App\Enums\Module;
+use App\Http\Requests\Concerns\ForgetsInput;
 use App\Models\Supplier;
 use App\Rules\Cnpj;
 use App\Services\Permissions\PermissionResolver;
@@ -20,6 +21,8 @@ use Illuminate\Validation\Validator;
  */
 class SupplierRequest extends FormRequest
 {
+    use ForgetsInput;
+
     public function authorize(): bool
     {
         return true;
@@ -74,14 +77,14 @@ class SupplierRequest extends FormRequest
         $canSeeProducts = app(PermissionResolver::class)->allows($this->user(), Module::Products);
 
         if (! $canSeeProducts || ! $this->boolean('products_sync')) {
-            $this->getInputSource()->remove('product_uuids');
+            $this->forgetInput('product_uuids');
         } elseif (! $this->has('product_uuids')) {
             $data['product_uuids'] = [];
         }
 
         // Desativar (P5) só na edição; o formulário manda active=0 + checkbox active=1.
         if (! $this->route('supplier') instanceof Supplier) {
-            $this->getInputSource()->remove('active');
+            $this->forgetInput('active');
         }
 
         $this->merge($data);
