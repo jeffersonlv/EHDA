@@ -507,3 +507,11 @@ Verificação: `php artisan test` **710 testes, 6719 asserções, verde**; `vend
 | S-05 (revisão) | Regra CSS duplicada `.rtable-wide .cell-actions > div` no bloco do tablet | Juntar numa só (`dev-frontend`) | M2 |
 | S-06 (revisão) | `app(PermissionResolver::class)->allows(user, Module::X)` repetido em controllers e requests | Helper único (`User::canView(Module)`) antes dos módulos cruzados do M2/M3 | M2 |
 | S-07 (revisão) | Seção "Revisão" deste plano sem link para `M01-revisao.md` | Link de uma linha na consolidação do M1 | Consolidação |
+
+## Aceite do diretor de TI (29/11/2026)
+
+**Status: Aceito.** Fluxo do ADR-0015 cumprido: plano → implementação → QA (`M01-qa.md`) e segurança (`M01-seguranca.md`) em paralelo → correções → revisão (`M01-revisao.md`) → correção R-01 (+ S-01, S-04) → aceite.
+
+- Verificado pelo diretor: `php artisan test` com 710 testes verdes, nenhum skip de QA1/SEC1, Pint limpo.
+- Pendências no ambiente do Jef: migrations e trava de cota (S-01) em MySQL no `hostinger-dev`; `upload_max_filesize`/`post_max_size` ≥ 12 MB no Hostinger.
+- Riscos aceitos e backlog: tabela acima.
