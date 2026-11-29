@@ -9,6 +9,7 @@ use App\Models\Document;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
+use App\Models\Tender;
 use App\Services\Permissions\PermissionManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -72,6 +73,10 @@ beforeEach(function () {
     $this->a = cadastrosFor($this->companyA, 'Alfa');
     $this->b = cadastrosFor($this->companyB, 'Bravo');
 
+    // M2: editais entram na varredura (rotas com {tender}).
+    $this->a['tender'] = tenderFor($this->companyA, 1, ['number' => 'PE Alfa 001/2026']);
+    $this->b['tender'] = tenderFor($this->companyB, 1, ['number' => 'PE Bravo 001/2026']);
+
     // Registro de B por classe de model (para a varredura).
     $this->bByClass = collect($this->b)->mapWithKeys(fn (Model $m) => [$m::class => $m])->all();
     $this->aByClass = collect($this->a)->mapWithKeys(fn (Model $m) => [$m::class => $m])->all();
@@ -127,7 +132,8 @@ it('answers 404 (never 403/200) for a record of company B on every scanned route
 
     foreach ($this->b as $record) {
         $fresh = $record::withoutGlobalScopes()->find($record->id);
-        expect($fresh)->not->toBeNull()->and($fresh->name)->toBe($record->name);
+        $label = $record instanceof Tender ? 'number' : 'name';
+        expect($fresh)->not->toBeNull()->and($fresh->{$label})->toBe($record->{$label});
     }
     Storage::disk('local')->assertExists($this->b['document']->path);
 })->with(['admin', 'manager', 'operator', 'no permissions', 'deny view override']);
@@ -138,6 +144,7 @@ it('never shows company B data on any GET route, including the parameterized one
         'Órgão Bravo', 'Segmento Bravo', 'Produto Bravo', 'Fornecedor Bravo', 'Razão Bravo', 'Contato Bravo', 'Documento Bravo', 'Boa Vista', $this->companyB->uuid,
         $this->b['supplier']->cnpj, $this->b['supplier']->formattedCnpj(), $this->b['publicBody']->uasg,
         $this->b['product']->uuid, $this->b['supplier']->uuid, $this->b['segment']->uuid, $this->b['contact']->uuid, $this->b['document']->uuid,
+        'PE Bravo', $this->b['tender']->uuid,
     ];
 
     $uris = [];

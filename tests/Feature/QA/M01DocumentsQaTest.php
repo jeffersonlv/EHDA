@@ -227,8 +227,9 @@ it('keeps date filters right when valid_until is stored as a plain Y-m-d (as MyS
 });
 
 it('does not count specific (tender) documents in the menu counter', function () {
+    // M2: documents.tender_id tem FK — usa um edital real (agendado, sem contador de pendentes).
     $doc = Document::factory()->expired()->create(['company_id' => $this->company->id]);
-    DB::table('documents')->where('id', $doc->id)->update(['tender_id' => 999]);
+    DB::table('documents')->where('id', $doc->id)->update(['tender_id' => tenderFor($this->company, 1)->id]);
 
     $this->actingAs($this->admin)->get(route('dashboard'))->assertDontSee('nav-badge', false);
     $this->actingAs($this->admin)->get(route('documents.edit', $doc->uuid))->assertNotFound();
