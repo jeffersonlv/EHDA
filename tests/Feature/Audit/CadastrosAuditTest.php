@@ -59,6 +59,20 @@ it('records only the names of phone and e-mail fields for contacts (LGPD)', func
     expect($update->meta['changes'])->toBe(['phone' => 'changed', 'email' => 'changed']);
 });
 
+it('audits each contact removed together with a deleted supplier (S-04)', function () {
+    $supplier = Supplier::factory()->create(['company_id' => $this->company->id]);
+    $primary = SupplierContact::factory()->primary()->create(['supplier_id' => $supplier->id, 'name' => 'Carla']);
+    $other = SupplierContact::factory()->create(['supplier_id' => $supplier->id, 'name' => 'Davi']);
+
+    $this->actingAs($this->admin)->delete(route('suppliers.destroy', $supplier))->assertRedirect(route('suppliers.index'));
+
+    $deleted = AuditLog::query()->where('action', 'supplier_contacts.deleted')->get();
+    expect(SupplierContact::withoutGlobalScopes()->count())->toBe(0)
+        ->and($deleted->pluck('meta.name')->sort()->values()->all())->toBe(['Carla', 'Davi'])
+        ->and($deleted->pluck('subject_id')->sort()->values()->all())->toBe(collect([$primary->id, $other->id])->sort()->values()->all())
+        ->and(AuditLog::query()->where('action', 'suppliers.deleted')->count())->toBe(1);
+});
+
 it('audits link syncs with attached and detached UUIDs', function () {
     $segment = Segment::factory()->create(['company_id' => $this->company->id]);
     $product = Product::factory()->inSegment($segment)->create();

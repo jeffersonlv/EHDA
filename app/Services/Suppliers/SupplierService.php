@@ -49,9 +49,15 @@ class SupplierService
         });
     }
 
+    /**
+     * S-04: os contatos saem pelo Eloquent (um "supplier_contacts.deleted" cada na auditoria)
+     * antes do fornecedor; a FK cascade fica só como rede de segurança.
+     */
     public function delete(Supplier $supplier): void
     {
-        $this->guard->delete($supplier);
+        $this->guard->delete($supplier, beforeDelete: function (Supplier $supplier) {
+            SupplierContact::query()->where('supplier_id', $supplier->getKey())->get()->each->delete();
+        });
     }
 
     /**

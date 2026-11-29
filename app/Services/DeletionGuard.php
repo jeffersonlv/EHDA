@@ -18,15 +18,21 @@ class DeletionGuard
 
     /**
      * @param  (callable(Model): void)|null  $afterDelete  roda dentro da transação, depois do delete
+     * @param  (callable(Model): void)|null  $beforeDelete  roda dentro da transação, já liberado e antes do delete
+     *                                                      (ex.: apagar filhos pelo Eloquent para auditar — S-04)
      */
-    public function delete(Model&GuardsDeletion $model, ?callable $afterDelete = null): void
+    public function delete(Model&GuardsDeletion $model, ?callable $afterDelete = null, ?callable $beforeDelete = null): void
     {
-        $blockers = DB::transaction(function () use ($model, $afterDelete) {
+        $blockers = DB::transaction(function () use ($model, $afterDelete, $beforeDelete) {
             $model->newQuery()->whereKey($model->getKey())->lockForUpdate()->first();
 
             $blockers = $model->deletionBlockers();
 
             if ($blockers === []) {
+                if ($beforeDelete !== null) {
+                    $beforeDelete($model);
+                }
+
                 $model->delete();
 
                 if ($afterDelete !== null) {

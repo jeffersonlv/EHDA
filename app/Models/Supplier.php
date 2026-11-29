@@ -83,7 +83,7 @@ class Supplier extends Model implements GuardsDeletion
 
     /**
      * Plano 2.9 / P5: qualquer orçamento (M3) ou compra (M5) bloqueia; o fornecedor pode ser desativado.
-     * Permitido: contatos e vínculos somem pela FK (cascade).
+     * Permitido: contatos saem pelo SupplierService (auditados, S-04); vínculos somem pela FK.
      */
     public function deletionBlockers(): array
     {
