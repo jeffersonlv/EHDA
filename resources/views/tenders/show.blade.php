@@ -37,9 +37,9 @@
                         <h2 class="section-title">{{ __('tenders.items.title', ['count' => $total]) }}</h2>
                         <p class="text-sm text-ink-muted">{{ __('tenders.items.hint') }}</p>
                     </div>
-                    @canModule(Module::Tenders, 'update')
+                    @if ($canSeeProducts && auth()->user()->can('update', $tender))
                         <a href="{{ route('tenders.edit', $tender) }}#items" class="btn btn-secondary max-sm:w-full">+ {{ __('tenders.items.add') }}</a>
-                    @endcanModule
+                    @endif
                 </div>
                 <table class="rtable rtable-wide">
                     <thead>

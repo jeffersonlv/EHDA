@@ -468,12 +468,22 @@ Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
 - Job manual: com uma sessão agendada vencida → "Editais marcados como pendentes: 1"; repetido → 0; `schedule:list` mostra o comando a cada minuto antes do `queue:work`.
 - Chrome headless (Playwright) em 390/768/1440 px: lista, novo/editar, detalhe, Documentos (com gaveta), Esclarecimentos, Órgãos e Documentações — sem rolagem horizontal, alvos ≥ 44 px abaixo de 1024, sem erro de console/CSP; aviso de sessão no passado, numeração de itens e unidade automática conferidos.
 
+### Rebase sobre o M1 aceito (29/11/2026)
+
+`git rebase master` (M1 aceito, `31b93aa`) dos 15 commits do M2; conflitos resolvidos preservando os dois lados.
+
+- **Conflitos:** `DeletionGuard::delete($model, $afterDelete, $beforeDelete)` — M1 (S-04) e M2 chegaram à mesma assinatura; só o comentário foi unificado, chamadores sem mudança. `documents/index` — rodapé com contagem da aba (geral/específica) **e** espaço usado/cota do M1. `public/build` regerado.
+- **Cota e trava (SEC1-02, S-01):** `DocumentStorage::createWithQuota()` (conferência rápida + reconferência dentro da transação com a empresa travada) é usado por `create()` (M1) e por `TenderDocumentService::upload()` — específicos de edital contam na cota. `forget()` do M2 mantido.
+- **Limitadores nomeados:** `tenders.export` → `throttle:exports`; `tenders.documents.store` → `document-uploads`; `tenders.documents.download` → `downloads`. Filhas já tinham `scopeBindings()` (SEC1-07, teste novo).
+- **"Negar Ver" de outros módulos (SEC1-01, R-01):** sem Ver em **Órgãos**: lista, detalhe, cabeçalho e formulário sem nome/UASG; filtro escondido e `public_body` descartado de query/form/JSON (`TenderIndexRequest` com `ForgetsInput` + segunda defesa em `filters()`); busca não alcança o órgão; CSV sem as colunas Órgão/UASG; na edição o órgão salvo é mantido, na criação erro "é preciso Ver em Órgãos". Sem Ver em **Produtos**: itens mostram "Produto oculto"; `items.*.product` descartado e item existente mantém o produto salvo; item novo → erro; sem "Adicionar item". Sem Ver em **Documentações**: a aba Documentos mostra só a contagem dos gerais (sem nome/validade), anexar **e desvincular** → 403 — **substitui o P6** (que mostrava nome e validade). Em Órgãos (tela do M1 alterada pelo M2), "Último edital" só com Ver em Editais (a contagem fica, como "Fornec." no M1).
+- **Testes:** `tests/Feature/Security/TendersCrossModuleTest.php` (17); `TendersPermissionTest` (desvincular exige Ver em Documentações); `M01IsolationQaTest` passa a varrer as rotas com `{tender}`; `M01DocumentsQaTest` usa edital real (FK `documents.tender_id`).
+- **Verificação:** `php artisan test` 903 verdes; `pint --test` ok; `npx vitest run` 12; `npm run build` ok; `migrate:fresh --seed` → `migrate:rollback --step=4` → `migrate` → `db:seed` ok; `ehda:refresh-tender-status` → 1 e depois 0. Chrome headless 390/768/1440 (admin e Gerente com Ver negado em Órgãos/Produtos/Documentações): editais (lista, pendentes, novo, detalhe, editar, Documentos, Esclarecimentos), Órgãos e Documentações (duas abas) — sem rolagem horizontal, alvos ≥ 44 px, sem erro de console (só os 403 esperados), sem órgão/produto vazando.
+
 ### Pendências
 
 | Item | Onde |
 |---|---|
 | Em **MySQL**: FKs `restrict` novas, `DISTINCT` + `lockForUpdate` do job, `orderByRaw` da fila, `migrate:rollback --step=4`. | `hostinger-dev` |
-| Se o M1 mudar na revisão: conferir `DeletionGuard`, `DocumentStorage::forget`, `Auditable` e as telas de Órgãos/Documentações. | Merge M1 → M2 |
 | Tela de resultado por item, aba Resultado/Pós-venda, bloqueio por empenho. | M5 |
 | Cartão de pendentes no dashboard e e-mail. | M6 |
 | Fluxo ADR-0015: `qa`, `seguranca`, `revisor`. | Próximo passo |

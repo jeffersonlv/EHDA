@@ -23,7 +23,7 @@
             <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.product') }} <span class="field-required" aria-hidden="true">*</span></label>
             @if (! $canSeeProducts)
                 {{-- Regra do M1 (SEC1-01): sem "Ver" em Produtos o item mantém o produto salvo (o servidor descarta o campo). --}}
-                <input id="{{ $id }}" type="text" value="{{ __('tenders.hidden.product') }}" class="input text-ink-muted sm:mt-0" readonly
+                <input id="{{ $id }}" type="text" value="{{ __('tenders.hidden.product_short') }}" class="input text-ink-muted sm:mt-0" readonly
                        @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
             @else
                 @if ($locked)

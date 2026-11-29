@@ -301,6 +301,7 @@ return [
     'hidden' => [
         'public_body' => 'Órgão oculto (sem permissão de Ver em Órgãos)',
         'product' => 'Produto oculto (sem permissão de Ver em Produtos)',
+        'product_short' => 'Produto oculto',
         'form_notice' => 'Seu perfil não pode ver :modules. Esses campos ficam como estão; para escolhê-los, peça a permissão de Ver ao administrador.',
         'modules_public_bodies' => 'Órgãos',
         'modules_products' => 'Produtos',

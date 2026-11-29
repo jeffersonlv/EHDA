@@ -139,7 +139,7 @@ it('hides item products on the detail and the form without View on products', fu
     $user = m2DenyView($this->company, Module::Products);
     $this->actingAs($user);
 
-    $this->get(route('tenders.show', $this->tender))->assertOk()->assertDontSee('Papel Reservado')->assertSee('Produto oculto');
+    $this->get(route('tenders.show', $this->tender))->assertOk()->assertDontSee('Papel Reservado')->assertSee('Produto oculto')->assertDontSee(route('tenders.edit', $this->tender).'#items', false);
     $this->get(route('tenders.edit', $this->tender))->assertOk()->assertDontSee('Papel Reservado')->assertDontSee('Caneta Trocada')
         ->assertDontSee($this->product->uuid)->assertDontSee(__('tenders.items.add'));
 
