@@ -46,7 +46,7 @@
         <form method="GET" action="{{ route('tenders.index') }}" class="filter-bar" role="search">
             <div class="filter-grow">
                 <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
-                <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __('tenders.search_placeholder') }}">
+                <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ $canSeePublicBodies ? __('tenders.search_placeholder') : __('tenders.search_placeholder_no_public_body') }}">
             </div>
             <div class="filter-field">
                 <label for="tab" class="field-label">{{ __('tenders.filters.result') }}</label>
@@ -56,15 +56,17 @@
                     @endforeach
                 </select>
             </div>
-            <div class="filter-field">
-                <label for="public_body" class="field-label">{{ __('tenders.filters.public_body') }}</label>
-                <select id="public_body" name="public_body" class="input">
-                    <option value="">{{ __('tenders.filters.all_public_bodies') }}</option>
-                    @foreach ($publicBodies as $body)
-                        <option value="{{ $body->uuid }}" @selected(($filters['public_body'] ?? null) === $body->uuid)>{{ $body->name }} ({{ $body->uasg }})</option>
-                    @endforeach
-                </select>
-            </div>
+            @if ($canSeePublicBodies)
+                <div class="filter-field">
+                    <label for="public_body" class="field-label">{{ __('tenders.filters.public_body') }}</label>
+                    <select id="public_body" name="public_body" class="input">
+                        <option value="">{{ __('tenders.filters.all_public_bodies') }}</option>
+                        @foreach ($publicBodies as $body)
+                            <option value="{{ $body->uuid }}" @selected(($filters['public_body'] ?? null) === $body->uuid)>{{ $body->name }} ({{ $body->uasg }})</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             <div class="filter-field">
                 <label for="period" class="field-label">{{ __('tenders.filters.session') }}</label>
                 <select id="period" name="period" class="input">
@@ -104,7 +106,9 @@
                 <thead>
                     <tr>
                         <th scope="col">{{ __('tenders.columns.number') }}</th>
-                        <th scope="col">{{ __('tenders.columns.public_body') }}</th>
+                        @if ($canSeePublicBodies)
+                            <th scope="col">{{ __('tenders.columns.public_body') }}</th>
+                        @endif
                         <th scope="col">{{ __('tenders.columns.session') }}</th>
                         <th scope="col">{{ __('tenders.columns.items') }}</th>
                         <th scope="col">{{ __('tenders.columns.result') }}</th>
@@ -124,12 +128,14 @@
                             <td data-label="{{ __('tenders.columns.number') }}">
                                 <a href="{{ route('tenders.show', $tender) }}" class="link link-touch whitespace-nowrap">{{ $tender->number }}</a>
                             </td>
-                            <td data-label="{{ __('tenders.columns.public_body') }}">
-                                <span class="flex min-w-0 flex-col">
-                                    <span class="font-medium">{{ $tender->publicBody->name }}</span>
-                                    <span class="text-xs text-ink-muted">{{ __('tenders.show.uasg') }} {{ $tender->publicBody->uasg }}</span>
-                                </span>
-                            </td>
+                            @if ($canSeePublicBodies)
+                                <td data-label="{{ __('tenders.columns.public_body') }}">
+                                    <span class="flex min-w-0 flex-col">
+                                        <span class="font-medium">{{ $tender->publicBody->name }}</span>
+                                        <span class="text-xs text-ink-muted">{{ __('tenders.show.uasg') }} {{ $tender->publicBody->uasg }}</span>
+                                    </span>
+                                </td>
+                            @endif
                             <td data-label="{{ __('tenders.columns.session') }}" class="whitespace-nowrap tabular-nums">{{ $local->format(__('app.formats.datetime')) }}</td>
                             <td data-label="{{ __('tenders.columns.items') }}" class="tabular-nums">{{ $tender->items_count }}</td>
                             <td data-label="{{ __('tenders.columns.result') }}">

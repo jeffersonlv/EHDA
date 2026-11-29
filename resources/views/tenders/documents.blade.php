@@ -37,7 +37,9 @@
             <p class="field-error px-4 sm:px-5">{{ $message }}</p>
         @enderror
 
-        @if ($tender->generalDocuments->isEmpty())
+        @if (! $canSeeGeneral)
+            <p class="card-body text-sm text-ink-muted">{{ trans_choice('tenders.hidden.general_documents', $tender->generalDocuments->count(), ['count' => $tender->generalDocuments->count()]) }}</p>
+        @elseif ($tender->generalDocuments->isEmpty())
             <p class="card-body text-sm text-ink-muted">{{ __('tenders.documents.general_empty') }}</p>
         @else
             <table class="rtable rtable-wide">
@@ -70,9 +72,7 @@
                             </td>
                             <td data-label="{{ __('app.actions.row_actions') }}" class="cell-actions">
                                 <div class="flex flex-wrap items-center justify-end gap-2 max-lg:justify-start">
-                                    @if ($canSeeGeneral)
-                                        <a href="{{ route('documents.download', $document) }}" class="btn btn-secondary">{{ __('tenders.documents.download') }}<span class="sr-only"> {{ $document->name }}</span></a>
-                                    @endif
+                                    <a href="{{ route('documents.download', $document) }}" class="btn btn-secondary">{{ __('tenders.documents.download') }}<span class="sr-only"> {{ $document->name }}</span></a>
                                     @if ($canReplaceGeneral)
                                         <a href="{{ route('documents.edit', $document) }}#file" class="btn btn-secondary">{{ __('documents.replace') }}<span class="sr-only"> {{ $document->name }}</span></a>
                                     @endif

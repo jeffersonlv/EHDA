@@ -22,11 +22,18 @@ class PublicBodyController extends Controller
         $this->authorize('viewAny', PublicBody::class);
 
         $filters = $request->filters();
+        // M2: colunas Editais (contagem) e Último edital (sessão mais recente, no fuso da empresa).
+        // Regra do M1 (SEC1-01): a data do último edital é dado de Editais — só com "Ver" lá.
+        $canSeeTenders = $request->user()->can('tenders.view');
+        $query = PublicBody::query()->filter($filters)->withCount('tenders');
+
+        if ($canSeeTenders) {
+            $query->withMax('tenders', 'session_at');
+        }
 
         return view('public-bodies.index', [
-            // M2: colunas Editais e Último edital (sessão mais recente, exibida no fuso da empresa).
-            'publicBodies' => PublicBody::query()->filter($filters)->withCount('tenders')->withMax('tenders', 'session_at')
-                ->orderBy('name')->orderBy('uasg')->paginate(20)->withQueryString(),
+            'publicBodies' => $query->orderBy('name')->orderBy('uasg')->paginate(20)->withQueryString(),
+            'canSeeTenders' => $canSeeTenders,
             'filters' => $filters,
             'timezone' => $request->user()->company->timezone(),
         ]);

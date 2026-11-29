@@ -2,15 +2,34 @@
 
 namespace App\Http\Requests\Lists;
 
+use App\Enums\Module;
+use App\Http\Requests\Concerns\ForgetsInput;
 use App\Models\Tender;
+use App\Services\Permissions\PermissionResolver;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
  * Filtros da lista/fila de editais e do export (plano 3.3). Órgão de outra empresa: lista vazia.
+ * Sem "Ver" em Órgãos (regra do M1, SEC1-01/R-01) o filtro public_body é descartado de toda
+ * a entrada e a busca não alcança o órgão.
  */
 class TenderIndexRequest extends ListRequest
 {
+    use ForgetsInput;
+
+    protected function prepareForValidation(): void
+    {
+        if (! $this->canSeePublicBodies()) {
+            $this->forgetInput('public_body');
+        }
+    }
+
+    public function canSeePublicBodies(): bool
+    {
+        return app(PermissionResolver::class)->allows($this->user(), Module::PublicBodies);
+    }
+
     protected function filterRules(): array
     {
         return [
@@ -42,6 +61,11 @@ class TenderIndexRequest extends ListRequest
     public function filters(): array
     {
         $filters = parent::filters();
+
+        // Defesa extra: mesmo que a chave escape da limpeza, não vira filtro sem a permissão.
+        if (! $this->canSeePublicBodies()) {
+            unset($filters['public_body']);
+        }
 
         if (($filters['tab'] ?? null) === 'all') {
             unset($filters['tab']);

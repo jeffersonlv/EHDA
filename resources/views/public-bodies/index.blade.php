@@ -43,7 +43,9 @@
                         <th scope="col">{{ __('public_bodies.fields.buying_unit') }}</th>
                         <th scope="col">{{ __('public_bodies.fields.uasg') }}</th>
                         <th scope="col">{{ __('tenders.public_bodies.tenders') }}</th>
-                        <th scope="col">{{ __('tenders.public_bodies.last_tender') }}</th>
+                        @if ($canSeeTenders)
+                            <th scope="col">{{ __('tenders.public_bodies.last_tender') }}</th>
+                        @endif
                         <th scope="col" class="cell-actions"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
                     </tr>
                 </thead>
@@ -54,7 +56,9 @@
                             <td data-label="{{ __('public_bodies.fields.buying_unit') }}">{{ $body->buying_unit }}</td>
                             <td data-label="{{ __('public_bodies.fields.uasg') }}" class="whitespace-nowrap tabular-nums">{{ $body->uasg }}</td>
                             <td data-label="{{ __('tenders.public_bodies.tenders') }}" class="tabular-nums">{{ $body->tenders_count }}</td>
-                            <td data-label="{{ __('tenders.public_bodies.last_tender') }}" class="whitespace-nowrap tabular-nums">{{ $body->tenders_max_session_at ? \Carbon\CarbonImmutable::parse($body->tenders_max_session_at, 'UTC')->setTimezone($timezone)->format(__('app.formats.date')) : __('app.common.none') }}</td>
+                            @if ($canSeeTenders)
+                                <td data-label="{{ __('tenders.public_bodies.last_tender') }}" class="whitespace-nowrap tabular-nums">{{ $body->tenders_max_session_at ? \Carbon\CarbonImmutable::parse($body->tenders_max_session_at, 'UTC')->setTimezone($timezone)->format(__('app.formats.date')) : __('app.common.none') }}</td>
+                            @endif
                             <td data-label="{{ __('app.actions.row_actions') }}" class="cell-actions">
                                 <x-row-actions
                                     :edit-url="route('public-bodies.edit', $body)"

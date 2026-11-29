@@ -196,18 +196,22 @@ class Tender extends Model implements GuardsDeletion
      *
      * @param  array<string, mixed>  $filters
      */
-    public function scopeFilter(Builder $query, array $filters, Company $company, ?CarbonImmutable $now = null): Builder
+    public function scopeFilter(Builder $query, array $filters, Company $company, ?CarbonImmutable $now = null, bool $withPublicBodies = true): Builder
     {
         $term = trim((string) ($filters['q'] ?? ''));
 
         if ($term !== '') {
-            $query->where(function (Builder $inner) use ($term) {
+            $query->where(function (Builder $inner) use ($term, $withPublicBodies) {
                 Search::apply($inner, ['number', 'object'], $term);
-                $inner->orWhereIn('public_body_id', Search::apply(PublicBody::query()->select('id'), ['name', 'uasg', 'buying_unit'], $term));
+
+                // Sem "Ver" em Órgãos a busca não alcança nome/UASG do órgão (não vira oráculo).
+                if ($withPublicBodies) {
+                    $inner->orWhereIn('public_body_id', Search::apply(PublicBody::query()->select('id'), ['name', 'uasg', 'buying_unit'], $term));
+                }
             });
         }
 
-        if (! empty($filters['public_body'])) {
+        if ($withPublicBodies && ! empty($filters['public_body'])) {
             $query->whereIn('public_body_id', PublicBody::query()->select('id')->where('uuid', $filters['public_body']));
         }
 

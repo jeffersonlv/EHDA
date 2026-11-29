@@ -20,6 +20,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Aba Documentos do edital (ADR-0006, D5/D6): específicos ({document} = Tender::documents())
  * e gerais anexados ({generalDocument} = Tender::generalDocuments()), sempre com scopeBindings.
+ * Gerais (nome, validade, anexar, desvincular) só com "Ver" em Documentações (regra do M1,
+ * SEC1-01; substitui o P6, que mostrava nome e validade sem a permissão).
  */
 class TenderDocumentController extends Controller
 {
@@ -34,7 +36,7 @@ class TenderDocumentController extends Controller
         $canUpdate = $user->can('update', $tender);
 
         $tender->load([
-            'publicBody',
+            ...($resolver->allows($user, Module::PublicBodies) ? ['publicBody'] : []),
             'items:id,tender_id,result',
             'documents' => fn ($q) => $q->orderBy('created_at')->orderBy('id'),
             'generalDocuments' => fn ($q) => $q->orderBy('name'),
@@ -77,6 +79,8 @@ class TenderDocumentController extends Controller
     public function detach(Tender $tender, Document $generalDocument, TenderDocumentService $service): RedirectResponse
     {
         $this->authorize('update', $tender);
+        // Regra do M1 (SEC1-01): documento geral é dado de Documentações — só com "Ver" lá.
+        $this->authorize('viewAny', Document::class);
 
         $service->detach($tender, $generalDocument);
 

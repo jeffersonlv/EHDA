@@ -8,6 +8,7 @@ return [
     'count' => '{0} Nenhum edital|{1} 1 edital|[2,*] :count editais',
     'showing' => 'Mostrando :shown de :total editais · pendentes primeiro, depois por data da sessão',
     'search_placeholder' => 'Número, objeto, órgão ou UASG',
+    'search_placeholder_no_public_body' => 'Número ou objeto',
     'empty_title' => 'Nenhum edital cadastrado',
     'empty_text' => 'Cadastre o edital com o órgão, a data da sessão e os itens. Na data e hora da sessão ele passa a “Pendente” automaticamente.',
     'empty_search' => 'Nenhum edital encontrado com estes filtros.',
@@ -258,6 +259,8 @@ return [
         'locked_item_removed' => 'O item :number tem resultado informado e não pode ser removido.',
         'locked_item_changed' => 'O item :number tem resultado informado: produto, quantidade e unidade não podem mudar.',
         'period_too_long' => 'O período pode ter no máximo 3 anos.',
+        'public_body_hidden' => 'Para escolher o órgão é preciso ter permissão de Ver em Órgãos.',
+        'product_hidden' => 'Para escolher o produto de um item novo é preciso ter permissão de Ver em Produtos.',
     ],
 
     'export' => [
@@ -292,5 +295,16 @@ return [
     'public_bodies' => [
         'tenders' => 'Editais',
         'last_tender' => 'Último edital',
+    ],
+
+    // Regra do M1 (SEC1-01): dado de outro módulo só com "Ver" naquele módulo.
+    'hidden' => [
+        'public_body' => 'Órgão oculto (sem permissão de Ver em Órgãos)',
+        'product' => 'Produto oculto (sem permissão de Ver em Produtos)',
+        'form_notice' => 'Seu perfil não pode ver :modules. Esses campos ficam como estão; para escolhê-los, peça a permissão de Ver ao administrador.',
+        'modules_public_bodies' => 'Órgãos',
+        'modules_products' => 'Produtos',
+        'modules_and' => ' e ',
+        'general_documents' => '{0} Nenhum documento geral vinculado.|{1} 1 documento geral vinculado. Seu perfil não pode ver Documentações, então nome e arquivo ficam ocultos.|[2,*] :count documentos gerais vinculados. Seu perfil não pode ver Documentações, então nomes e arquivos ficam ocultos.',
     ],
 ];

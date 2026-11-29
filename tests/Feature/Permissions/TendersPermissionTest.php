@@ -33,7 +33,7 @@ function m2RouteActions(): array
         'tenders.documents.index' => [['tenders' => ['view']], 'GET'],
         'tenders.documents.store' => [['tenders' => ['update']], 'POST'],
         'tenders.documents.attach' => [['tenders' => ['update'], 'documents' => ['view']], 'POST'],
-        'tenders.documents.detach' => [['tenders' => ['update']], 'DELETE'],
+        'tenders.documents.detach' => [['tenders' => ['update'], 'documents' => ['view']], 'DELETE'],
         'tenders.documents.destroy' => [['tenders' => ['update']], 'DELETE'],
         'tenders.documents.download' => [['tenders' => ['view']], 'GET'],
     ];
@@ -113,14 +113,18 @@ it('lets the default Operator create and edit, but not delete or export (buttons
         ->and($show)->toContain(route('tenders.edit', $this->tender))->not->toContain('value="DELETE"');
 });
 
-it('needs documents.view to attach general documents and to download them from the tab', function () {
+it('needs documents.view to see, attach, detach and download general documents from the tab (M1 rule SEC1-01)', function () {
     $user = userWithPermissions($this->company, ['tenders' => ['view', 'update']]);
 
     $this->actingAs($user)->post(route('tenders.documents.attach', $this->tender), ['document_uuids' => [$this->other->uuid]])->assertForbidden();
+    $this->actingAs($user)->delete(route('tenders.documents.detach', [$this->tender, $this->general]))->assertForbidden();
+    expect($this->tender->generalDocuments()->count())->toBe(1);
     $html = $this->actingAs($user)->get(route('tenders.documents.index', $this->tender))->assertOk()->getContent();
 
-    expect($html)->toContain('Certidão Geral')
+    expect($html)->not->toContain('Certidão Geral')
+        ->and($html)->toContain('1 documento geral vinculado')
         ->and($html)->not->toContain(route('documents.download', $this->general))
+        ->and($html)->not->toContain(route('tenders.documents.detach', [$this->tender, $this->general]))
         ->and($html)->not->toContain('Anexar documentos gerais')
         ->and($html)->toContain(route('tenders.documents.download', [$this->tender, $this->specific]));
     $this->actingAs($user)->get(route('documents.download', $this->general))->assertForbidden();

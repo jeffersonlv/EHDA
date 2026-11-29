@@ -21,16 +21,22 @@
         @php $id = "item-{$index}-product"; $message = $err('product'); @endphp
         <div class="col-span-2 min-w-0 sm:col-span-1">
             <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.product') }} <span class="field-required" aria-hidden="true">*</span></label>
-            @if ($locked)
-                <input type="hidden" name="items[{{ $index }}][product]" value="{{ $item['product'] ?? '' }}">
+            @if (! $canSeeProducts)
+                {{-- Regra do M1 (SEC1-01): sem "Ver" em Produtos o item mantém o produto salvo (o servidor descarta o campo). --}}
+                <input id="{{ $id }}" type="text" value="{{ __('tenders.hidden.product') }}" class="input text-ink-muted sm:mt-0" readonly
+                       @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
+            @else
+                @if ($locked)
+                    <input type="hidden" name="items[{{ $index }}][product]" value="{{ $item['product'] ?? '' }}">
+                @endif
+                <select id="{{ $id }}" @unless ($locked) name="items[{{ $index }}][product]" @endunless class="input sm:mt-0" required x-on:change="fillUnit" @disabled($locked)
+                        @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
+                    <option value="">{{ __('tenders.items.product_placeholder') }}</option>
+                    @foreach ($products as $product)
+                        <option value="{{ $product->uuid }}" data-unit="{{ $product->unit }}" @selected(($item['product'] ?? null) === $product->uuid)>{{ $product->name }} · {{ $product->type->label() }}</option>
+                    @endforeach
+                </select>
             @endif
-            <select id="{{ $id }}" @unless ($locked) name="items[{{ $index }}][product]" @endunless class="input sm:mt-0" required x-on:change="fillUnit" @disabled($locked)
-                    @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
-                <option value="">{{ __('tenders.items.product_placeholder') }}</option>
-                @foreach ($products as $product)
-                    <option value="{{ $product->uuid }}" data-unit="{{ $product->unit }}" @selected(($item['product'] ?? null) === $product->uuid)>{{ $product->name }} · {{ $product->type->label() }}</option>
-                @endforeach
-            </select>
             @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
         </div>
 

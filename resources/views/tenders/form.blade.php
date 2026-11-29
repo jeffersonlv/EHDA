@@ -17,7 +17,7 @@
         }
     } else {
         $items = $tender->items->map(fn ($i) => [
-            'uuid' => $i->uuid, 'number' => $i->number, 'product' => $i->product->uuid,
+            'uuid' => $i->uuid, 'number' => $i->number, 'product' => $canSeeProducts ? $i->product->uuid : null,
             'quantity' => str_replace('.', ',', rtrim(rtrim((string) $i->quantity, '0'), '.')), 'unit' => $i->unit, 'locked' => $i->isLocked(),
         ])->all();
         if (! $editing && $items === []) {
@@ -25,6 +25,11 @@
         }
     }
     $errorCount = $errors->count();
+    // Regra do M1 (SEC1-01): sem "Ver" no outro módulo, o campo não mostra nem aceita escolha.
+    $hiddenModules = array_values(array_filter([
+        $canSeePublicBodies ? null : __('tenders.hidden.modules_public_bodies'),
+        $canSeeProducts ? null : __('tenders.hidden.modules_products'),
+    ]));
     $publicBodyOptions = $publicBodies->mapWithKeys(fn ($b) => [$b->uuid => __('tenders.fields.public_body_option', ['name' => $b->name, 'unit' => $b->buying_unit, 'uasg' => $b->uasg])])->all();
     $savedSession = $local?->format('Y-m-d\TH:i') ?? '';
     $sessionDate = old('session_date', $local?->format('Y-m-d'));
@@ -58,6 +63,12 @@
         </div>
     @endif
 
+    @if ($hiddenModules !== [])
+        <div class="alert alert-warn" role="status">
+            <p>{{ __('tenders.hidden.form_notice', ['modules' => implode(__('tenders.hidden.modules_and'), $hiddenModules)]) }}</p>
+        </div>
+    @endif
+
     <form id="tender-form" method="POST" action="{{ $editing ? route('tenders.update', $tender) : route('tenders.store') }}" class="flex flex-col gap-5" novalidate>
         @csrf
         @if ($editing)
@@ -73,9 +84,15 @@
             </div>
             <div class="card-body form-grid">
                 <div class="span-full min-w-0">
-                    <x-form.select name="public_body" :label="__('tenders.fields.public_body')" required :options="$publicBodyOptions"
-                        :value="old('public_body', $tender->publicBody?->uuid)" :placeholder="__('tenders.fields.public_body_placeholder')" />
-                    @if ($canCreatePublicBody)
+                    @if ($canSeePublicBodies)
+                        <x-form.select name="public_body" :label="__('tenders.fields.public_body')" required :options="$publicBodyOptions"
+                            :value="old('public_body', $tender->publicBody?->uuid)" :placeholder="__('tenders.fields.public_body_placeholder')" />
+                    @else
+                        <p class="field-label">{{ __('tenders.fields.public_body') }}</p>
+                        <p class="mt-1.5 text-sm text-ink-muted">{{ __('tenders.hidden.public_body') }}</p>
+                        <x-input-error name="public_body" />
+                    @endif
+                    @if ($canCreatePublicBody && $canSeePublicBodies)
                         <p class="field-hint">{{ __('tenders.fields.public_body_missing') }} <a href="{{ route('public-bodies.create') }}" class="link link-touch">{{ __('tenders.fields.public_body_create') }}</a></p>
                     @endif
                 </div>
@@ -129,8 +146,10 @@
                     @include('tenders._item', ['index' => '__INDEX__', 'item' => []])
                 </template>
                 <div class="flex flex-wrap items-center gap-3">
-                    <button type="button" x-on:click="add" class="btn btn-secondary border-dashed max-sm:w-full">+ {{ __('tenders.items.add') }}</button>
-                    @if ($canCreateProduct)
+                    @if ($canSeeProducts)
+                        <button type="button" x-on:click="add" class="btn btn-secondary border-dashed max-sm:w-full">+ {{ __('tenders.items.add') }}</button>
+                    @endif
+                    @if ($canCreateProduct && $canSeeProducts)
                         <a href="{{ route('products.create') }}" class="link link-touch text-sm">{{ __('tenders.items.create_product') }}</a>
                     @endif
                 </div>

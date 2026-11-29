@@ -13,9 +13,13 @@
             <section class="card">
                 <div class="card-header"><h2 class="section-title">{{ __('tenders.show.data') }}</h2></div>
                 <dl class="card-body data-list">
-                    <div><dt>{{ __('tenders.show.public_body') }}</dt><dd>{{ $tender->publicBody->name }}</dd></div>
-                    <div><dt>{{ __('tenders.show.uasg') }}</dt><dd class="tabular-nums">{{ $tender->publicBody->uasg }}</dd></div>
-                    <div><dt>{{ __('tenders.show.buying_unit') }}</dt><dd>{{ $tender->publicBody->buying_unit }}</dd></div>
+                    @if ($canSeePublicBodies)
+                        <div><dt>{{ __('tenders.show.public_body') }}</dt><dd>{{ $tender->publicBody->name }}</dd></div>
+                        <div><dt>{{ __('tenders.show.uasg') }}</dt><dd class="tabular-nums">{{ $tender->publicBody->uasg }}</dd></div>
+                        <div><dt>{{ __('tenders.show.buying_unit') }}</dt><dd>{{ $tender->publicBody->buying_unit }}</dd></div>
+                    @else
+                        <div><dt>{{ __('tenders.show.public_body') }}</dt><dd class="text-ink-muted">{{ __('tenders.hidden.public_body') }}</dd></div>
+                    @endif
                     <div><dt>{{ __('tenders.show.number') }}</dt><dd>{{ $tender->number }}</dd></div>
                     <div><dt>{{ __('tenders.show.session') }}</dt><dd class="tabular-nums">{{ __('tenders.show.session_value', ['date' => $local->format(__('app.formats.date')), 'time' => $local->format('H:i')]) }}</dd></div>
                     <div><dt>{{ __('tenders.show.portal') }}</dt><dd>{{ $tender->portal ?? __('app.common.none') }}</dd></div>
@@ -51,10 +55,14 @@
                             <tr>
                                 <td data-label="{{ __('tenders.items.number') }}" class="tabular-nums font-semibold">{{ $item->number }}</td>
                                 <td data-label="{{ __('tenders.items.product') }}">
-                                    <span class="flex min-w-0 flex-col">
-                                        <span class="font-medium">{{ $item->product->name }}</span>
-                                        <span class="text-xs text-ink-muted">{{ $item->product->type->label() }}</span>
-                                    </span>
+                                    @if ($canSeeProducts)
+                                        <span class="flex min-w-0 flex-col">
+                                            <span class="font-medium">{{ $item->product->name }}</span>
+                                            <span class="text-xs text-ink-muted">{{ $item->product->type->label() }}</span>
+                                        </span>
+                                    @else
+                                        <span class="text-ink-muted">{{ __('tenders.hidden.product') }}</span>
+                                    @endif
                                 </td>
                                 <td data-label="{{ __('tenders.items.quantity') }}" class="whitespace-nowrap tabular-nums">{{ $item->formattedQuantity() }} {{ $item->unit }}</td>
                                 <td data-label="{{ __('tenders.items.result') }}">

@@ -8,9 +8,7 @@ use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
 use App\Services\Documents\DocumentStorage;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 /**
  * Documentos do edital (ADR-0006, D5): específicos (documents.tender_id, arquivo pelo
@@ -31,27 +29,22 @@ class TenderDocumentService
     public function upload(Tender $tender, UploadedFile $file, array $data): Document
     {
         $company = $tender->company()->firstOrFail();
-        $stored = $this->storage->store($file, $company);
-        $name = trim((string) ($data['name'] ?? ''));
 
-        if ($name === '') {
-            $name = (string) preg_replace('/\.pdf$/i', '', $stored['original_name']);
-        }
+        // Cota da empresa com trava (SEC1-02, S-01): específicos contam como os gerais.
+        $document = $this->storage->createWithQuota($company, $file, function (array $stored) use ($tender, $data) {
+            $name = trim((string) ($data['name'] ?? ''));
 
-        try {
-            $document = DB::transaction(function () use ($tender, $data, $stored, $name) {
-                $document = new Document(['type' => $data['type'], 'name' => mb_substr($name, 0, 190), 'valid_until' => $data['valid_until'] ?? null]);
-                $document->forceFill($stored + ['tender_id' => $tender->getKey()]);
+            if ($name === '') {
+                $name = (string) preg_replace('/\.pdf$/i', '', $stored['original_name']);
+            }
 
-                AuditLogger::withoutModelEvents(fn () => $document->save());
+            $document = new Document(['type' => $data['type'], 'name' => mb_substr($name, 0, 190), 'valid_until' => $data['valid_until'] ?? null]);
+            $document->forceFill($stored + ['tender_id' => $tender->getKey()]);
 
-                return $document;
-            });
-        } catch (Throwable $e) {
-            $this->storage->forget([$stored['path']]);
+            AuditLogger::withoutModelEvents(fn () => $document->save());
 
-            throw $e;
-        }
+            return $document;
+        });
 
         $this->audit->log('documents.created', $document, [
             'attributes' => [

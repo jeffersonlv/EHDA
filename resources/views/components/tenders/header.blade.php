@@ -2,8 +2,16 @@
 @php
     use App\Enums\Module;
     use App\Enums\TenderStatus;
+    use App\Services\Permissions\PermissionResolver;
     use Illuminate\Support\Facades\Route;
     $local = $tender->localSessionAt($company);
+    // Regra do M1 (SEC1-01): nome/UASG do órgão só com "Ver" em Órgãos.
+    $canSeePublicBody = app(PermissionResolver::class)->allows(auth()->user(), Module::PublicBodies);
+    $subtitle = array_filter([
+        $canSeePublicBody ? $tender->publicBody->name : null,
+        $canSeePublicBody ? __('tenders.show.uasg').' '.$tender->publicBody->uasg : null,
+        $tender->object,
+    ]);
     $itemsCount = $tender->items->count();
     $canResult = Route::has('tenders.results.edit');
 @endphp
@@ -21,9 +29,9 @@
             <x-tenders.status-badge :tender="$tender" />
             <span class="text-sm text-ink-muted">{{ __('tenders.summary.informed_of', ['informed' => $informed, 'total' => $itemsCount]) }}</span>
         </div>
-        <p class="text-sm text-ink-soft">
-            {{ $tender->publicBody->name }} · {{ __('tenders.show.uasg') }} {{ $tender->publicBody->uasg }}@if ($tender->object) · {{ $tender->object }}@endif
-        </p>
+        @if ($subtitle !== [])
+            <p class="text-sm text-ink-soft">{{ implode(' · ', $subtitle) }}</p>
+        @endif
     </div>
     @if (auth()->user()->can('update', $tender) || auth()->user()->can('delete', $tender) || $canResult)
         <div class="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:flex-auto sm:[&>*]:flex-none">

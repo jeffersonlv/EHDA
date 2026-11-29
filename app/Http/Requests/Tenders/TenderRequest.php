@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests\Tenders;
 
+use App\Enums\Module;
+use App\Http\Requests\Concerns\ForgetsInput;
 use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Tender;
+use App\Services\Permissions\PermissionResolver;
 use App\Support\CompanyClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -21,9 +24,15 @@ use Illuminate\Validation\Validator;
  *   (pending) é decidido pelo TenderStatusUpdater, nunca pelo request.
  * - items.*.uuid: proibido na criação; na edição, só itens DESTE edital.
  * - status, status_pending, created_by, company_id e result* ficam fora das regras.
+ * - Regra do M1 (SEC1-01, R-01): sem "Ver" em Órgãos, public_body é descartado de toda a
+ *   entrada e a edição mantém o órgão salvo (criar exige escolher, logo exige o Ver); sem
+ *   "Ver" em Produtos, items.*.product é descartado e cada item existente mantém o produto
+ *   salvo (item novo exige escolher, logo exige o Ver).
  */
 class TenderRequest extends FormRequest
 {
+    use ForgetsInput;
+
     private ?CarbonImmutable $sessionAt = null;
 
     public function authorize(): bool
@@ -45,13 +54,36 @@ class TenderRequest extends FormRequest
             }
         }
 
+        $current = $this->route('tender');
+
+        if (! $this->canSee(Module::PublicBodies)) {
+            $this->forgetInput('public_body');
+
+            if ($current instanceof Tender) {
+                $data['public_body'] = PublicBody::query()->whereKey($current->public_body_id)->value('uuid');
+            }
+        }
+
         $items = $this->input('items');
+        $canSeeProducts = $this->canSee(Module::Products);
+        $savedProducts = ! $canSeeProducts && $current instanceof Tender
+            ? $current->items()->toBase()->join('products', 'products.id', '=', 'tender_items.product_id')
+                ->select(['tender_items.uuid as item_uuid', 'products.uuid as product_uuid'])->pluck('product_uuid', 'item_uuid')
+            : collect();
 
         if (is_array($items)) {
             $clean = [];
 
             foreach ($items as $row) {
                 if (is_array($row)) {
+                    if (! $canSeeProducts) {
+                        unset($row['product']);
+
+                        if (isset($row['uuid']) && is_string($row['uuid']) && $savedProducts->has(trim($row['uuid']))) {
+                            $row['product'] = $savedProducts->get(trim($row['uuid']));
+                        }
+                    }
+
                     foreach (['uuid', 'unit', 'product', 'number'] as $field) {
                         if (isset($row[$field]) && is_string($row[$field])) {
                             $row[$field] = trim($row[$field]) === '' ? null : trim($row[$field]);
@@ -71,6 +103,11 @@ class TenderRequest extends FormRequest
         }
 
         $this->merge($data);
+    }
+
+    private function canSee(Module $module): bool
+    {
+        return app(PermissionResolver::class)->allows($this->user(), $module);
     }
 
     /**
@@ -205,7 +242,17 @@ class TenderRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        $hidden = [];
+
+        if (! $this->canSee(Module::PublicBodies)) {
+            $hidden['public_body.required'] = __('tenders.validation.public_body_hidden');
+        }
+
+        if (! $this->canSee(Module::Products)) {
+            $hidden['items.*.product.required'] = __('tenders.validation.product_hidden');
+        }
+
+        return $hidden + [
             'items.*.quantity.gt' => __('tenders.validation.quantity_positive'),
             'items.*.quantity.numeric' => __('tenders.validation.quantity_positive'),
             'items.required' => __('tenders.validation.items_required'),

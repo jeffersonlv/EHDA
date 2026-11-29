@@ -24,6 +24,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Editais (M2): lista/fila de pendentes, cadastro com itens, detalhe e exportação.
  * Regras no TenderService/TenderStatusUpdater; aqui só autoriza, valida e redireciona.
+ *
+ * Regra do M1 (SEC1-01): dado de outro módulo depende do "Ver" daquele módulo — sem Ver em
+ * Órgãos não aparecem nome/UASG do órgão (lista, detalhe, CSV, filtro, busca, formulário);
+ * sem Ver em Produtos não aparecem os produtos dos itens.
  */
 class TenderController extends Controller
 {
@@ -33,10 +37,11 @@ class TenderController extends Controller
 
         $company = $this->company();
         $filters = $request->filters();
+        $canSeePublicBodies = $request->canSeePublicBodies();
         $counts = Tender::query()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->map(fn ($n) => (int) $n);
 
         return view('tenders.index', [
-            'tenders' => $this->query($filters, $company)->with('publicBody')->withResultCounts()->paginate(20)->withQueryString(),
+            'tenders' => $this->query($filters, $company, $canSeePublicBodies)->with($canSeePublicBodies ? ['publicBody'] : [])->withResultCounts()->paginate(20)->withQueryString(),
             'filters' => $filters,
             'company' => $company,
             'counts' => [
@@ -47,7 +52,8 @@ class TenderController extends Controller
                 'lost' => $counts->get(TenderStatus::Lost->value, 0),
                 'challenged' => Tender::query()->challenged()->count(),
             ],
-            'publicBodies' => PublicBody::query()->orderBy('name')->orderBy('uasg')->get(['id', 'uuid', 'name', 'uasg']),
+            'canSeePublicBodies' => $canSeePublicBodies,
+            'publicBodies' => $canSeePublicBodies ? PublicBody::query()->orderBy('name')->orderBy('uasg')->get(['id', 'uuid', 'name', 'uasg']) : collect(),
         ]);
     }
 
@@ -57,21 +63,27 @@ class TenderController extends Controller
 
         $company = $this->company();
         $filters = $request->filters();
-        $query = $this->query($filters, $company);
+        $canSeePublicBodies = $request->canSeePublicBodies();
+        $query = $this->query($filters, $company, $canSeePublicBodies);
 
         $audit->log('tenders.exported', null, ['filters' => $filters, 'rows' => (clone $query)->count()]);
 
-        $query->with(['publicBody', 'creator:id,name', 'documents:id,tender_id,valid_until', 'generalDocuments:id,valid_until'])->withResultCounts();
+        $query->with([...($canSeePublicBodies ? ['publicBody'] : []), 'creator:id,name', 'documents:id,tender_id,valid_until', 'generalDocuments:id,valid_until'])->withResultCounts();
         $timezone = $company->timezone();
+        $columns = ['number', 'public_body', 'uasg', 'object', 'portal', 'session', 'timezone', 'status', 'items', 'informed', 'won', 'documents', 'documents_alert', 'created_by', 'created_at'];
+
+        if (! $canSeePublicBodies) {
+            $columns = array_values(array_diff($columns, ['public_body', 'uasg']));
+        }
 
         return CsvExporter::download(
             'editais-'.now($timezone)->format('Y-m-d').'.csv',
-            array_map(fn (string $f) => __('tenders.export.'.$f), ['number', 'public_body', 'uasg', 'object', 'portal', 'session', 'timezone', 'status', 'items', 'informed', 'won', 'documents', 'documents_alert', 'created_by', 'created_at']),
+            array_map(fn (string $f) => __('tenders.export.'.$f), $columns),
             $query,
-            fn (Tender $t) => [
+            fn (Tender $t) => array_values(array_filter([
                 $t->number,
-                $t->publicBody->name,
-                $t->publicBody->uasg,
+                $canSeePublicBodies ? $t->publicBody->name : false,
+                $canSeePublicBodies ? $t->publicBody->uasg : false,
                 $t->object,
                 $t->portal,
                 $t->localSessionAt($company)->format(__('app.formats.datetime')),
@@ -84,7 +96,7 @@ class TenderController extends Controller
                 TenderDocumentAlerts::for($t, $company)->count(),
                 $t->creator?->name,
                 CompanyClock::toLocal($t->created_at, $company)->format(__('app.formats.datetime')),
-            ],
+            ], fn ($value) => $value !== false)),
         );
     }
 
@@ -112,11 +124,18 @@ class TenderController extends Controller
         $this->authorize('view', $tender);
 
         $company = $this->company();
-        $tender->load(['publicBody', 'creator:id,name', 'items.product', 'documents', 'generalDocuments']);
+        $see = $this->visibility();
+        $tender->load([
+            ...($see['publicBodies'] ? ['publicBody'] : []),
+            ...($see['products'] ? ['items.product'] : ['items']),
+            'creator:id,name', 'documents', 'generalDocuments',
+        ]);
 
         return view('tenders.show', [
             'tender' => $tender,
             'company' => $company,
+            'canSeePublicBodies' => $see['publicBodies'],
+            'canSeeProducts' => $see['products'],
             'alerts' => TenderDocumentAlerts::for($tender, $company),
             'informed' => $tender->items->filter->isLocked()->count(),
         ]);
@@ -126,7 +145,7 @@ class TenderController extends Controller
     {
         $this->authorize('update', $tender);
 
-        $tender->load(['items.product']);
+        $tender->load([$this->visibility()['products'] ? 'items.product' : 'items']);
 
         return $this->form($tender);
     }
@@ -152,9 +171,25 @@ class TenderController extends Controller
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function query(array $filters, Company $company): Builder
+    private function query(array $filters, Company $company, bool $withPublicBodies): Builder
     {
-        return Tender::query()->filter($filters, $company)->queueOrder();
+        return Tender::query()->filter($filters, $company, null, $withPublicBodies)->queueOrder();
+    }
+
+    /**
+     * "Ver" nos módulos cujos dados aparecem no edital (regra do M1, SEC1-01).
+     *
+     * @return array{publicBodies: bool, products: bool}
+     */
+    private function visibility(): array
+    {
+        $resolver = app(PermissionResolver::class);
+        $user = request()->user();
+
+        return [
+            'publicBodies' => $resolver->allows($user, Module::PublicBodies),
+            'products' => $resolver->allows($user, Module::Products),
+        ];
     }
 
     private function form(Tender $tender): View
@@ -162,12 +197,19 @@ class TenderController extends Controller
         $company = $this->company();
         $resolver = app(PermissionResolver::class);
         $user = request()->user();
+        $see = $this->visibility();
+
+        if ($see['publicBodies'] && $tender->exists) {
+            $tender->loadMissing('publicBody');
+        }
 
         return view('tenders.form', [
             'tender' => $tender,
             'company' => $company,
-            'publicBodies' => PublicBody::query()->orderBy('name')->orderBy('uasg')->get(['id', 'uuid', 'name', 'buying_unit', 'uasg']),
-            'products' => Product::query()->orderBy('name')->get(['id', 'uuid', 'name', 'unit', 'type']),
+            'canSeePublicBodies' => $see['publicBodies'],
+            'canSeeProducts' => $see['products'],
+            'publicBodies' => $see['publicBodies'] ? PublicBody::query()->orderBy('name')->orderBy('uasg')->get(['id', 'uuid', 'name', 'buying_unit', 'uasg']) : collect(),
+            'products' => $see['products'] ? Product::query()->orderBy('name')->get(['id', 'uuid', 'name', 'unit', 'type']) : collect(),
             'canCreatePublicBody' => $resolver->allows($user, Module::PublicBodies, 'create'),
             'canCreateProduct' => $resolver->allows($user, Module::Products, 'create'),
             'nowLocal' => now($company->timezone())->format('Y-m-d\TH:i'),

@@ -36,20 +36,35 @@ class DocumentStorage
      */
     public function create(Company $company, array $data, UploadedFile $file): Document
     {
+        return $this->createWithQuota($company, $file, function (array $stored) use ($data) {
+            $document = new Document($data);
+            $document->forceFill($stored);
+            $document->save();
+
+            return $document;
+        });
+    }
+
+    /**
+     * Grava o PDF e cria a linha com a cota conferida dentro da transação, com a empresa
+     * travada (SEC1-02, S-01). Vale para documentos gerais (M1) e específicos de edital (M2).
+     * $persist recebe o que store() devolveu, cria e salva o Document; se a transação falhar,
+     * o arquivo novo é apagado.
+     *
+     * @param  callable(array{path: string, original_name: string, size: int}): Document  $persist
+     */
+    public function createWithQuota(Company $company, UploadedFile $file, callable $persist): Document
+    {
         // Conferência rápida antes de gravar o arquivo; a que vale é a de dentro da transação (S-01).
         $this->ensureQuota($company, (int) $file->getSize());
         $stored = $this->store($file, $company);
 
         try {
-            return DB::transaction(function () use ($company, $data, $stored) {
+            return DB::transaction(function () use ($company, $stored, $persist) {
                 $this->lockCompany($company);
                 $this->ensureQuota($company, $stored['size']);
 
-                $document = new Document($data);
-                $document->forceFill($stored);
-                $document->save();
-
-                return $document;
+                return $persist($stored);
             });
         } catch (Throwable $e) {
             Storage::disk(self::DISK)->delete($stored['path']);
