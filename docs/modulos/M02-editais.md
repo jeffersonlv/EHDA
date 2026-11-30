@@ -487,3 +487,7 @@ Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
 | Tela de resultado por item, aba Resultado/Pós-venda, bloqueio por empenho. | M5 |
 | Cartão de pendentes no dashboard e e-mail. | M6 |
 | Fluxo ADR-0015: `qa`, `seguranca`, `revisor`. | Próximo passo |
+
+### Decisão do Jef (30/11/2026) — Documentações sem "Ver"
+
+Aceita a versão mais restrita implementada no rebase: sem "Ver" em Documentações, a aba de documentos do edital mostra só a **contagem** de documentos gerais anexados; anexar e desvincular respondem 403. Substitui a resposta P6 do diretor (que mostrava nome e validade).
