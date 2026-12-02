@@ -355,3 +355,21 @@ Jef aprovou M5b → M6 → M7 (sem e-mail, sem CSV novo). Respostas com os padr�
 - **P10 — "1.234" = mil duzentos e trinta e quatro:** sim (convenção brasileira), com a dica e a prévia "Lido como" do plano.
 - **Exigência adicional do diretor (risco R1b):** todo formulário que **reexibe** um valor gravado (edição de item do edital, orçamento, simulação, resultado, empenho, compra) deve mostrá-lo **formatado em pt-BR** ("1,5", "1.234,567", "11,20"), nunca o decimal canônico do banco ("1.500"). Sem isso, salvar sem alterar multiplicaria a quantidade por 1000. Teste obrigatório: abrir cada formulário de edição com quantidade 1,5 e preço 1.234,56, reenviar sem mudar nada e conferir que o banco não mudou.
 - **Fixture:** `tests/Fixtures/br-number-cases.json` (50 casos; `expected: null` = inválido, o parser devolve o texto como veio), gerada pelo diretor.
+
+---
+
+## Implementação do M6a
+
+Entregue: dashboard (6 cartões + lista "Atenção"), "Marcar como recebida", backlog REV2-01, REV3-03/REV4-07, REV4-05, teste de arquitetura da auditoria. Nada de [b].
+
+**Parser (R1).** `App\Support\BrazilianNumber` (`parse`/`tryParse`) e espelho `parseNumber` em `resources/js/pricing.js`; a fixture `br-number-cases.json` roda no Pest (`BrazilianNumberTest`) e no Vitest (`brazilianNumber.fixture.test.js`). Só os Form Requests e controllers o chamam; `Money::parse` foi removido e `Money::scaled/quantityToMilli/percentToBasisPoints` aceitam só decimal canônico. Teste de arquitetura (`tests/Arch`) proíbe `BrazilianNumber` em `App\Services`, `App\Support\{Pricing,PostSale}` e `App\Models`. O teste da fixture do pós-venda converte o texto pt-BR do diretor na "borda" do teste (`br()`).
+
+**R1b.** Descoberta importante: o `old()` guarda o texto digitado (o Form Request normaliza só a própria cópia), então nos formulários o `old()` aparece como foi digitado e o valor vindo do banco passa por `Money::input` (milhar e vírgula) / `Money::inputTrim` (quantidade e percentual, sem zeros finais). Corrigidos: `data-quantity` do formulário de resultado (era decimal canônico lido pelo JS como milhar), link de exportação do comparativo (quantidade canônica reaberta pelo parser), conta da calculadora e totais das telas de resultado e empenho (leem o texto pela borda). `tests/Feature/Review/BrazilianNumberRoundTripTest.php`: edital, orçamento, simulação, resultado, empenho e compra com quantidade 1,5 e preço 1.234,56 reenviados sem mudança (banco igual), mais volta de erro de validação.
+
+**Painel.** `App\Services\Dashboard\DashboardData`: uma consulta por fonte com função de janela (`count/sum over ()`), `limit` nas linhas; 5 consultas no painel e, com o menu reaproveitando as contagens (`NavigationBadges::remember`, descartadas no `terminating`), 9 no teste (+3 em produção com sessão em banco = 12; o teste exige ≤ 12 e idêntico com 1 e 60 registros). Janela de sessões = a do filtro `period=next7` da lista; colunas `date` com limites abertos (iguais em MySQL e SQLite). Cartão de empenhos soma `round(amount*100)` em centavos. Valores de compra, frete, tributo e margem nunca são lidos. Desvio: alertas misturam editais e sessões numa só consulta (pendentes primeiro), limite 5 por fonte e 10 no total.
+
+**Recebimento.** Rotas `PATCH/DELETE /tenders/{tender}/purchases/{commitmentNoteItem}/received`, ability `PurchasePolicy::markReceived` (Editar em pós-venda + Ver em Editais, sem Margens), `saveQuietly` + auditoria `purchases.received/unreceived` sem valores.
+
+**Outros.** REV2-01 (colunas e `withCount` só com Ver em Editais). REV4-05: `store?from=<uuid>` resolvido no escopo da empresa (404 fora dele) e cópia de produto/orçamento/item no serviço. Seeder: empenho de hoje e entrega atrasada no PE 081; compras do PE 112 marcadas como recebidas. Nota do M5b: teste que falha se existir rota `audit*` sem `App\Services\Audit\AuditViewFilter`.
+
+**Verificação.** Suíte Pest, Vitest, Pint, `npm run build`, `migrate:fresh --seed` e rollback + migrate da migration `received_at` (o rollback apaga os valores da coluna; reexecutar o seed). Capturas do painel (Admin e Operador, 390 e 1440 px) sem rolagem horizontal; apagadas.
