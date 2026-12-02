@@ -390,5 +390,620 @@
         "error": "exceeds_awarded"
       }
     }
+  ],
+  "rule_margins": "R4–R8 e R10 (sem NF): S=multiplyMilli(venda,q); P=multiplyMilli(custo unit.,q); C=P+frete total; G=S−C; pct=roundDiv(X×10000,S) em bp; T̂=roundDiv(S×t̂bp,10000); Mc=G−T̂; t̂ nulo ⇒ calculada nula. Consolidado: somas de valores por item já arredondados; A=itens com compra (null = sem compra), B⊆A com t̂; pct sobre ΣS do conjunto; tributo efetivo = roundDiv(ΣT̂×10000,ΣS_B). roundDiv meio-para-cima afastando de zero (como Money::roundDiv). Gerado pelo diretor com Python Decimal.",
+  "item_margin": [
+    {
+      "name": "PE 112 item 1 Luva",
+      "input": {
+        "sale_unit_price": "46,00",
+        "quantity": "600",
+        "unit_cost": "29,50",
+        "freight": "850,00",
+        "estimated_tax_pct": "8,5"
+      },
+      "expected": {
+        "sale_cents": 2760000,
+        "product_cents": 1770000,
+        "cost_cents": 1855000,
+        "gross_margin_cents": 905000,
+        "gross_margin_bp": 3279,
+        "estimated_tax_cents": 234600,
+        "calculated_margin_cents": 670400,
+        "calculated_margin_bp": 2429
+      }
+    },
+    {
+      "name": "PE 112 item 2 Álcool",
+      "input": {
+        "sale_unit_price": "17,50",
+        "quantity": "1200",
+        "unit_cost": "11,25",
+        "freight": "600,00",
+        "estimated_tax_pct": "8,5"
+      },
+      "expected": {
+        "sale_cents": 2100000,
+        "product_cents": 1350000,
+        "cost_cents": 1410000,
+        "gross_margin_cents": 690000,
+        "gross_margin_bp": 3286,
+        "estimated_tax_cents": 178500,
+        "calculated_margin_cents": 511500,
+        "calculated_margin_bp": 2436
+      }
+    },
+    {
+      "name": "sem tributo estimado",
+      "input": {
+        "sale_unit_price": "10,00",
+        "quantity": "10",
+        "unit_cost": "6,00",
+        "freight": "5,00",
+        "estimated_tax_pct": null
+      },
+      "expected": {
+        "sale_cents": 10000,
+        "product_cents": 6000,
+        "cost_cents": 6500,
+        "gross_margin_cents": 3500,
+        "gross_margin_bp": 3500,
+        "estimated_tax_cents": null,
+        "calculated_margin_cents": null,
+        "calculated_margin_bp": null
+      }
+    },
+    {
+      "name": "margem negativa",
+      "input": {
+        "sale_unit_price": "10,00",
+        "quantity": "100",
+        "unit_cost": "9,80",
+        "freight": "50,00",
+        "estimated_tax_pct": "9,25"
+      },
+      "expected": {
+        "sale_cents": 100000,
+        "product_cents": 98000,
+        "cost_cents": 103000,
+        "gross_margin_cents": -3000,
+        "gross_margin_bp": -300,
+        "estimated_tax_cents": 9250,
+        "calculated_margin_cents": -12250,
+        "calculated_margin_bp": -1225
+      }
+    },
+    {
+      "name": "margem zero",
+      "input": {
+        "sale_unit_price": "5,00",
+        "quantity": "2",
+        "unit_cost": "4,00",
+        "freight": "2,00",
+        "estimated_tax_pct": "0"
+      },
+      "expected": {
+        "sale_cents": 1000,
+        "product_cents": 800,
+        "cost_cents": 1000,
+        "gross_margin_cents": 0,
+        "gross_margin_bp": 0,
+        "estimated_tax_cents": 0,
+        "calculated_margin_cents": 0,
+        "calculated_margin_bp": 0
+      }
+    },
+    {
+      "name": "meio centavo na venda e no custo",
+      "input": {
+        "sale_unit_price": "3,33",
+        "quantity": "0,5",
+        "unit_cost": "1,11",
+        "freight": "0,00",
+        "estimated_tax_pct": "17"
+      },
+      "expected": {
+        "sale_cents": 167,
+        "product_cents": 56,
+        "cost_cents": 56,
+        "gross_margin_cents": 111,
+        "gross_margin_bp": 6647,
+        "estimated_tax_cents": 28,
+        "calculated_margin_cents": 83,
+        "calculated_margin_bp": 4970
+      }
+    },
+    {
+      "name": "1 centavo de margem (33 bp)",
+      "input": {
+        "sale_unit_price": "3,00",
+        "quantity": "1",
+        "unit_cost": "2,99",
+        "freight": "0,00",
+        "estimated_tax_pct": null
+      },
+      "expected": {
+        "sale_cents": 300,
+        "product_cents": 299,
+        "cost_cents": 299,
+        "gross_margin_cents": 1,
+        "gross_margin_bp": 33,
+        "estimated_tax_cents": null,
+        "calculated_margin_cents": null,
+        "calculated_margin_bp": null
+      }
+    },
+    {
+      "name": "−1 centavo de margem (−33 bp)",
+      "input": {
+        "sale_unit_price": "3,00",
+        "quantity": "1",
+        "unit_cost": "3,01",
+        "freight": "0,00",
+        "estimated_tax_pct": null
+      },
+      "expected": {
+        "sale_cents": 300,
+        "product_cents": 301,
+        "cost_cents": 301,
+        "gross_margin_cents": -1,
+        "gross_margin_bp": -33,
+        "estimated_tax_cents": null,
+        "calculated_margin_cents": null,
+        "calculated_margin_bp": null
+      }
+    },
+    {
+      "name": "frete incluso (0)",
+      "input": {
+        "sale_unit_price": "100,00",
+        "quantity": "1",
+        "unit_cost": "70,00",
+        "freight": "0",
+        "estimated_tax_pct": "12,00"
+      },
+      "expected": {
+        "sale_cents": 10000,
+        "product_cents": 7000,
+        "cost_cents": 7000,
+        "gross_margin_cents": 3000,
+        "gross_margin_bp": 3000,
+        "estimated_tax_cents": 1200,
+        "calculated_margin_cents": 1800,
+        "calculated_margin_bp": 1800
+      }
+    },
+    {
+      "name": "tributo máximo",
+      "input": {
+        "sale_unit_price": "100,00",
+        "quantity": "1",
+        "unit_cost": "10,00",
+        "freight": "0",
+        "estimated_tax_pct": "99,99"
+      },
+      "expected": {
+        "sale_cents": 10000,
+        "product_cents": 1000,
+        "cost_cents": 1000,
+        "gross_margin_cents": 9000,
+        "gross_margin_bp": 9000,
+        "estimated_tax_cents": 9999,
+        "calculated_margin_cents": -999,
+        "calculated_margin_bp": -999
+      }
+    },
+    {
+      "name": "quantidade fracionada",
+      "input": {
+        "sale_unit_price": "2,37",
+        "quantity": "7,123",
+        "unit_cost": "1,19",
+        "freight": "3,40",
+        "estimated_tax_pct": "8,75"
+      },
+      "expected": {
+        "sale_cents": 1688,
+        "product_cents": 848,
+        "cost_cents": 1188,
+        "gross_margin_cents": 500,
+        "gross_margin_bp": 2962,
+        "estimated_tax_cents": 148,
+        "calculated_margin_cents": 352,
+        "calculated_margin_bp": 2085
+      }
+    },
+    {
+      "name": "aleatório 1",
+      "input": {
+        "sale_unit_price": "119,41",
+        "quantity": "78,629",
+        "unit_cost": "32,65",
+        "freight": "396,73",
+        "estimated_tax_pct": null
+      },
+      "expected": {
+        "sale_cents": 938909,
+        "product_cents": 256724,
+        "cost_cents": 296397,
+        "gross_margin_cents": 642512,
+        "gross_margin_bp": 6843,
+        "estimated_tax_cents": null,
+        "calculated_margin_cents": null,
+        "calculated_margin_bp": null
+      }
+    },
+    {
+      "name": "aleatório 2",
+      "input": {
+        "sale_unit_price": "396,75",
+        "quantity": "184,353",
+        "unit_cost": "58,50",
+        "freight": "868,51",
+        "estimated_tax_pct": "19,33"
+      },
+      "expected": {
+        "sale_cents": 7314205,
+        "product_cents": 1078465,
+        "cost_cents": 1165316,
+        "gross_margin_cents": 6148889,
+        "gross_margin_bp": 8407,
+        "estimated_tax_cents": 1413836,
+        "calculated_margin_cents": 4735053,
+        "calculated_margin_bp": 6474
+      }
+    },
+    {
+      "name": "aleatório 3",
+      "input": {
+        "sale_unit_price": "509,42",
+        "quantity": "212,725",
+        "unit_cost": "330,47",
+        "freight": "417,11",
+        "estimated_tax_pct": "29,45"
+      },
+      "expected": {
+        "sale_cents": 10836637,
+        "product_cents": 7029923,
+        "cost_cents": 7071634,
+        "gross_margin_cents": 3765003,
+        "gross_margin_bp": 3474,
+        "estimated_tax_cents": 3191390,
+        "calculated_margin_cents": 573613,
+        "calculated_margin_bp": 529
+      }
+    },
+    {
+      "name": "aleatório 4",
+      "input": {
+        "sale_unit_price": "701,18",
+        "quantity": "21,269",
+        "unit_cost": "827,49",
+        "freight": "829,05",
+        "estimated_tax_pct": null
+      },
+      "expected": {
+        "sale_cents": 1491340,
+        "product_cents": 1759988,
+        "cost_cents": 1842893,
+        "gross_margin_cents": -351553,
+        "gross_margin_bp": -2357,
+        "estimated_tax_cents": null,
+        "calculated_margin_cents": null,
+        "calculated_margin_bp": null
+      }
+    },
+    {
+      "name": "aleatório 5",
+      "input": {
+        "sale_unit_price": "303,26",
+        "quantity": "370,022",
+        "unit_cost": "336,67",
+        "freight": "19,06",
+        "estimated_tax_pct": "23,36"
+      },
+      "expected": {
+        "sale_cents": 11221287,
+        "product_cents": 12457531,
+        "cost_cents": 12459437,
+        "gross_margin_cents": -1238150,
+        "gross_margin_bp": -1103,
+        "estimated_tax_cents": 2621293,
+        "calculated_margin_cents": -3859443,
+        "calculated_margin_bp": -3439
+      }
+    },
+    {
+      "name": "aleatório 6",
+      "input": {
+        "sale_unit_price": "294,25",
+        "quantity": "198,521",
+        "unit_cost": "34,89",
+        "freight": "303,73",
+        "estimated_tax_pct": "3,62"
+      },
+      "expected": {
+        "sale_cents": 5841480,
+        "product_cents": 692640,
+        "cost_cents": 723013,
+        "gross_margin_cents": 5118467,
+        "gross_margin_bp": 8762,
+        "estimated_tax_cents": 211462,
+        "calculated_margin_cents": 4907005,
+        "calculated_margin_bp": 8400
+      }
+    },
+    {
+      "name": "aleatório 7",
+      "input": {
+        "sale_unit_price": "256,70",
+        "quantity": "400,883",
+        "unit_cost": "74,76",
+        "freight": "269,03",
+        "estimated_tax_pct": null
+      },
+      "expected": {
+        "sale_cents": 10290667,
+        "product_cents": 2997001,
+        "cost_cents": 3023904,
+        "gross_margin_cents": 7266763,
+        "gross_margin_bp": 7062,
+        "estimated_tax_cents": null,
+        "calculated_margin_cents": null,
+        "calculated_margin_bp": null
+      }
+    },
+    {
+      "name": "aleatório 8",
+      "input": {
+        "sale_unit_price": "401,63",
+        "quantity": "434,873",
+        "unit_cost": "216,96",
+        "freight": "10,89",
+        "estimated_tax_pct": "4,38"
+      },
+      "expected": {
+        "sale_cents": 17465804,
+        "product_cents": 9435005,
+        "cost_cents": 9436094,
+        "gross_margin_cents": 8029710,
+        "gross_margin_bp": 4597,
+        "estimated_tax_cents": 765002,
+        "calculated_margin_cents": 7264708,
+        "calculated_margin_bp": 4159
+      }
+    }
+  ],
+  "consolidated_margin": [
+    {
+      "name": "PE 112 consolidado",
+      "items": [
+        {
+          "sale_unit_price": "46,00",
+          "quantity": "600",
+          "unit_cost": "29,50",
+          "freight": "850,00",
+          "estimated_tax_pct": "8,5"
+        },
+        {
+          "sale_unit_price": "17,50",
+          "quantity": "1200",
+          "unit_cost": "11,25",
+          "freight": "600,00",
+          "estimated_tax_pct": "8,5"
+        }
+      ],
+      "expected": {
+        "total_items": 2,
+        "gross_count": 2,
+        "calculated_count": 2,
+        "gross_sale_cents": 4860000,
+        "gross_cost_cents": 3265000,
+        "gross_margin_cents": 1595000,
+        "gross_margin_bp": 3282,
+        "calculated_sale_cents": 4860000,
+        "estimated_tax_cents": 413100,
+        "calculated_margin_cents": 1181900,
+        "calculated_margin_bp": 2432,
+        "effective_estimated_tax_bp": 850
+      }
+    },
+    {
+      "name": "um item sem compra",
+      "items": [
+        {
+          "sale_unit_price": "46,00",
+          "quantity": "600",
+          "unit_cost": "29,50",
+          "freight": "850,00",
+          "estimated_tax_pct": "8,5"
+        },
+        null
+      ],
+      "expected": {
+        "total_items": 2,
+        "gross_count": 1,
+        "calculated_count": 1,
+        "gross_sale_cents": 2760000,
+        "gross_cost_cents": 1855000,
+        "gross_margin_cents": 905000,
+        "gross_margin_bp": 3279,
+        "calculated_sale_cents": 2760000,
+        "estimated_tax_cents": 234600,
+        "calculated_margin_cents": 670400,
+        "calculated_margin_bp": 2429,
+        "effective_estimated_tax_bp": 850
+      }
+    },
+    {
+      "name": "um item sem tributo",
+      "items": [
+        {
+          "sale_unit_price": "46,00",
+          "quantity": "600",
+          "unit_cost": "29,50",
+          "freight": "850,00",
+          "estimated_tax_pct": "8,5"
+        },
+        {
+          "sale_unit_price": "10,00",
+          "quantity": "10",
+          "unit_cost": "6,00",
+          "freight": "5,00",
+          "estimated_tax_pct": null
+        }
+      ],
+      "expected": {
+        "total_items": 2,
+        "gross_count": 2,
+        "calculated_count": 1,
+        "gross_sale_cents": 2770000,
+        "gross_cost_cents": 1861500,
+        "gross_margin_cents": 908500,
+        "gross_margin_bp": 3280,
+        "calculated_sale_cents": 2760000,
+        "estimated_tax_cents": 234600,
+        "calculated_margin_cents": 670400,
+        "calculated_margin_bp": 2429,
+        "effective_estimated_tax_bp": 850
+      }
+    },
+    {
+      "name": "nenhuma compra",
+      "items": [
+        null,
+        null
+      ],
+      "expected": {
+        "total_items": 2,
+        "gross_count": 0,
+        "calculated_count": 0,
+        "gross_sale_cents": null,
+        "gross_cost_cents": null,
+        "gross_margin_cents": null,
+        "gross_margin_bp": null,
+        "calculated_sale_cents": null,
+        "estimated_tax_cents": null,
+        "calculated_margin_cents": null,
+        "calculated_margin_bp": null,
+        "effective_estimated_tax_bp": null
+      }
+    },
+    {
+      "name": "margens mistas",
+      "items": [
+        {
+          "sale_unit_price": "10,00",
+          "quantity": "100",
+          "unit_cost": "9,80",
+          "freight": "50,00",
+          "estimated_tax_pct": "9,25"
+        },
+        {
+          "sale_unit_price": "100,00",
+          "quantity": "1",
+          "unit_cost": "70,00",
+          "freight": "0",
+          "estimated_tax_pct": "12,00"
+        },
+        {
+          "sale_unit_price": "10,00",
+          "quantity": "10",
+          "unit_cost": "6,00",
+          "freight": "5,00",
+          "estimated_tax_pct": null
+        },
+        null
+      ],
+      "expected": {
+        "total_items": 4,
+        "gross_count": 3,
+        "calculated_count": 2,
+        "gross_sale_cents": 120000,
+        "gross_cost_cents": 116500,
+        "gross_margin_cents": 3500,
+        "gross_margin_bp": 292,
+        "calculated_sale_cents": 110000,
+        "estimated_tax_cents": 10450,
+        "calculated_margin_cents": -10450,
+        "calculated_margin_bp": -950,
+        "effective_estimated_tax_bp": 950
+      }
+    },
+    {
+      "name": "todos aleatórios",
+      "items": [
+        {
+          "sale_unit_price": "119,41",
+          "quantity": "78,629",
+          "unit_cost": "32,65",
+          "freight": "396,73",
+          "estimated_tax_pct": null
+        },
+        {
+          "sale_unit_price": "396,75",
+          "quantity": "184,353",
+          "unit_cost": "58,50",
+          "freight": "868,51",
+          "estimated_tax_pct": "19,33"
+        },
+        {
+          "sale_unit_price": "509,42",
+          "quantity": "212,725",
+          "unit_cost": "330,47",
+          "freight": "417,11",
+          "estimated_tax_pct": "29,45"
+        },
+        {
+          "sale_unit_price": "701,18",
+          "quantity": "21,269",
+          "unit_cost": "827,49",
+          "freight": "829,05",
+          "estimated_tax_pct": null
+        },
+        {
+          "sale_unit_price": "303,26",
+          "quantity": "370,022",
+          "unit_cost": "336,67",
+          "freight": "19,06",
+          "estimated_tax_pct": "23,36"
+        },
+        {
+          "sale_unit_price": "294,25",
+          "quantity": "198,521",
+          "unit_cost": "34,89",
+          "freight": "303,73",
+          "estimated_tax_pct": "3,62"
+        },
+        {
+          "sale_unit_price": "256,70",
+          "quantity": "400,883",
+          "unit_cost": "74,76",
+          "freight": "269,03",
+          "estimated_tax_pct": null
+        },
+        {
+          "sale_unit_price": "401,63",
+          "quantity": "434,873",
+          "unit_cost": "216,96",
+          "freight": "10,89",
+          "estimated_tax_pct": "4,38"
+        }
+      ],
+      "expected": {
+        "total_items": 8,
+        "gross_count": 8,
+        "calculated_count": 5,
+        "gross_sale_cents": 65400329,
+        "gross_cost_cents": 36018688,
+        "gross_margin_cents": 29381641,
+        "gross_margin_bp": 4493,
+        "calculated_sale_cents": 52679413,
+        "estimated_tax_cents": 8202983,
+        "calculated_margin_cents": 13620936,
+        "calculated_margin_bp": 2586,
+        "effective_estimated_tax_bp": 1557
+      }
+    }
   ]
 }

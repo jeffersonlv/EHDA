@@ -556,3 +556,15 @@ Escopo: só os itens [a]. Compra, NF, margem, `PostSaleProgress`, `PostSaleVisib
 ## Escopo do M5b ajustado por Jef (02/12/2026)
 
 Pausados (backlog, retomáveis sem retrabalho): **nota fiscal** (`invoices`/`invoice_items`) e, com ela, a **margem tributada** e o Δ estimado × real (R9, R11 real, R12); **exportação CSV** do pós-venda (3.7, P14). Também pausados no M6: alertas por **e-mail** (os alertas dentro do sistema continuam). O M5b fica: compra por item, margem bruta e calculada (R4–R8), consolidado do edital (R10 para A e B), visibilidade financeira e estado dos passos sem a NF. CSVs já existentes (M1–M4) não mudam.
+
+## Respostas do diretor de TI para o M5b (02/12/2026)
+
+Escopo reduzido por Jef (seção anterior): **sem NF, sem margem tributada, sem CSV**. Jef aprovou M5b → M6 → M7.
+
+- **P6 — Compra:** sim. 1:1 com item de empenho, quantidade = empenhada, valor unitário, prazo em dias. Compra parcial ou várias remessas: backlog.
+- **P7 — Visibilidade (Jef):** sim, **compra só com "Ver" em Margens** (Gestor/Admin). **Acréscimo de Jef:** quem não tem esse acesso vê, no lugar da ação de registrar compra, um **aviso explicando que a atividade exige acesso a "Margens e valores financeiros"** (pedir ao Admin da empresa), em vez de o passo sumir sem explicação. Valores de venda (adjudicado, empenho) continuam com Resultado e pós-venda.
+- **P8 — Tributo estimado:** sim (simulação mais recente do item, se vê Calculadora; editável; gravado na compra).
+- **P9 — Margens:** sim, 2 casas. Só bruta e calculada (a tributada volta com a NF).
+- **P10, P14:** pausados com a NF e o CSV.
+- **Passos da aba Pós-venda (stepper):** Empenho → Compra → Margem; o passo da NF aparece como **"Nota fiscal — em breve"** desabilitado, para o cliente saber que vem depois.
+- **Fixture:** grupos `item_margin` (19 casos) e `consolidated_margin` (6 casos) em `tests/Fixtures/post-sale-cases.json`, gerados pelo diretor (PE 112: bruta 32,82%, calculada 24,32%, tributo efetivo 8,50%).
