@@ -28,3 +28,4 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | [0013](0013-suposicoes-de-ux-para-o-mvp.md) | Suposições de UX para o MVP | Aceita |
 | [0014](0014-hospedagem-hostinger-sem-servicos-externos.md) | Hospedagem no Hostinger, sem serviços externos | Aceita |
 | [0015](0015-processo-de-desenvolvimento-com-agentes-especializados.md) | Processo de desenvolvimento com agentes especializados | Aceita |
+| [0016](0016-acesso-de-suporte-da-plataforma.md) | Manutenção e acesso de suporte pelo admin da plataforma | Aceita | 2026-12-02 |
