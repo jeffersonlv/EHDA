@@ -34,7 +34,7 @@ class ProductController extends Controller
         $canSeeSuppliers = $this->canSeeSuppliers();
 
         return view('products.index', [
-            'products' => $this->query($filters, $canSeeSuppliers)->withCount('suppliers')->paginate(20)->withQueryString(),
+            'products' => $this->query($filters, $canSeeSuppliers)->when($canSeeSuppliers, fn ($q) => $q->withCount('suppliers'))->paginate(20)->withQueryString(),
             'canSeeSuppliers' => $canSeeSuppliers,
             'segments' => $segments,
             'currentSegment' => isset($filters['segment']) ? $segments->firstWhere('uuid', $filters['segment']) : null,

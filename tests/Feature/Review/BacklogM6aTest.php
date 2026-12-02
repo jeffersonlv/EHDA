@@ -3,8 +3,11 @@
 use App\Models\Company;
 use App\Models\Document;
 use App\Models\PriceSimulation;
+use App\Models\Product;
 use App\Models\PublicBody;
+use App\Models\Supplier;
 use App\Models\Tender;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -96,4 +99,18 @@ it('answers 404 when the source simulation of "Save as new" is of another compan
     $this->actingAs($admin)->post(route('price-simulations.store', ['from' => $foreign->uuid]), simulationPayload())->assertNotFound();
     $this->actingAs($admin)->post(route('price-simulations.store', ['from' => '00000000-0000-4000-8000-000000000000']), simulationPayload())->assertNotFound();
     expect(PriceSimulation::withoutGlobalScopes()->count())->toBe(1);
+});
+
+it('hides the suppliers count of products without View in Suppliers (REV7-06)', function () {
+    $company = Company::factory()->create();
+    $product = Model::unguarded(fn () => Product::factory()->create(['company_id' => $company->id, 'name' => 'Produto Contado']));
+    foreach (range(1, 7) as $i) {
+        $product->suppliers()->attach(Supplier::factory()->create(['company_id' => $company->id])->id);
+    }
+    $blind = userWithPermissions($company, ['products' => ['view']]);
+    $sighted = userWithPermissions($company, ['products' => ['view'], 'suppliers' => ['view']]);
+
+    $html = $this->actingAs($blind)->get(route('products.index'))->assertOk()->getContent();
+    expect($html)->toContain('Produto Contado')->not->toContain('>7</td>')->not->toContain('Fornecedores</th>');
+    expect($this->actingAs($sighted)->get(route('products.index'))->getContent())->toContain('>7</td>');
 });

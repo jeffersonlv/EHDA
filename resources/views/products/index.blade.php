@@ -107,8 +107,8 @@
                             <th scope="col">{{ __('products.fields.name') }}</th>
                             <th scope="col">{{ __('products.fields.type') }}</th>
                             <th scope="col">{{ __('products.fields.unit') }}</th>
-                            <th scope="col">{{ __('products.fields.suppliers_count') }}</th>
                             @if ($canSeeSuppliers)
+                                <th scope="col">{{ __('products.fields.suppliers_count') }}</th>
                                 <th scope="col">{{ __('products.fields.suppliers') }}</th>
                             @endif
                             <th scope="col" class="cell-actions"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
@@ -127,8 +127,8 @@
                                     <span @class(['badge justify-self-start', 'badge-neutral' => $product->type === \App\Enums\ProductType::Product, 'badge-brand' => $product->type === \App\Enums\ProductType::Service])>{{ $product->type->label() }}</span>
                                 </td>
                                 <td data-label="{{ __('products.fields.unit') }}">{{ $product->unit ?? __('app.common.none') }}</td>
-                                <td data-label="{{ __('products.fields.suppliers_count') }}" class="tabular-nums">{{ $product->suppliers_count }}</td>
                                 @if ($canSeeSuppliers)
+                                    <td data-label="{{ __('products.fields.suppliers_count') }}" class="tabular-nums">{{ $product->suppliers_count }}</td>
                                     @php $names = $product->suppliers->pluck('name'); @endphp
                                     <td data-label="{{ __('products.fields.suppliers') }}" class="cell-wide text-ink-soft">
                                         @if ($names->isEmpty())
