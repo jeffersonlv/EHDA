@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { confirmSubmit, contactList, documentPicker, linkPicker, navDrawer, passwordToggle, sessionWarning, tenderItems, userMenu } from '../../resources/js/components.js';
+import { confirmSubmit, contactList, credentialCopy, documentPicker, linkPicker, navDrawer, overrideSelect, passwordToggle, permissionMatrix, sessionWarning, tenderItems, userMenu } from '../../resources/js/components.js';
 
 const root = resolve(import.meta.dirname, '../..');
 const read = (p) => readFileSync(resolve(root, p), 'utf8');
@@ -291,5 +291,74 @@ describe('documentPicker', () => {
 
         picker.close();
         expect(dialog.close).toHaveBeenCalled();
+    });
+});
+
+describe('M6b settings components', () => {
+    const box = (action, checked) => ({ type: 'checkbox', checked, dataset: { action } });
+    const row = (boxes) => ({
+        querySelector: (selector) => boxes.find((b) => selector.includes(`"${b.dataset.action}"`)) ?? null,
+        querySelectorAll: () => boxes,
+    });
+
+    it('permissionMatrix turns Ver on with any other action and keeps it on while another is checked', () => {
+        const view = box('view', false);
+        const create = box('create', true);
+        const tr = row([view, create]);
+        create.closest = () => tr;
+        view.closest = () => tr;
+        const matrix = mount(permissionMatrix);
+
+        matrix.changed({ target: create });
+        expect(view.checked).toBe(true);
+
+        view.checked = false;
+        matrix.changed({ target: view });
+        expect(view.checked).toBe(true);
+
+        create.checked = false;
+        view.checked = false;
+        matrix.changed({ target: view });
+        expect(view.checked).toBe(false);
+    });
+
+    it('permissionMatrix checks and clears every enabled box', () => {
+        const boxes = [box('view', false), box('create', true)];
+        const matrix = mount(permissionMatrix);
+        matrix.$root = { querySelectorAll: () => boxes, dataset: {} };
+
+        matrix.checkAll();
+        expect(boxes.every((b) => b.checked)).toBe(true);
+        matrix.clearAll();
+        expect(boxes.some((b) => b.checked)).toBe(false);
+    });
+
+    it('overrideSelect paints the select by its value', () => {
+        const select = mount(overrideSelect);
+        select.$root = { value: 'deny', dataset: { effect: 'inherit' } };
+        select.paint();
+        expect(select.$root.dataset.effect).toBe('deny');
+    });
+
+    it('credentialCopy copies the secret once and exposes the label', async () => {
+        const writeText = vi.fn().mockResolvedValue();
+        vi.stubGlobal('navigator', { clipboard: { writeText } });
+        const copy = mount(credentialCopy, { dataset: { copy: 'Copiar', copied: 'Copiado' }, refs: { secret: { textContent: ' Abc123xyz ' } } });
+
+        expect(copy.label).toBe('Copiar');
+        await copy.copy();
+        expect(writeText).toHaveBeenCalledWith('Abc123xyz');
+        expect(copy.label).toBe('Copiado');
+        expect(copy.status).toBe('Copiado');
+    });
+
+    it('registers every settings component in app.js and uses them in the views', () => {
+        const app = read('resources/js/app.js');
+        for (const name of ['permissionMatrix', 'overrideSelect', 'credentialCopy']) {
+            expect(app).toContain(`Alpine.data('${name}'`);
+        }
+        expect(read('resources/views/components/settings/permission-matrix.blade.php')).toContain('x-data="permissionMatrix"');
+        expect(read('resources/views/components/settings/credential-box.blade.php')).toContain('x-data="credentialCopy"');
+        expect(read('resources/views/components/settings/override-matrix.blade.php')).toContain('x-data="overrideSelect"');
     });
 });

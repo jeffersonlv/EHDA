@@ -1,0 +1,31 @@
+<x-layouts.app :title="__('settings.company.title')">
+    <x-page-header :title="__('settings.title')" :subtitle="__('settings.subtitle')" />
+
+    <x-settings.tabs active="company" />
+
+    <form method="POST" action="{{ route('settings.company.update') }}" class="flex flex-col gap-5" novalidate>
+        @csrf
+        @method('PUT')
+
+        <section class="card">
+            <div class="card-body form-grid">
+                <div class="min-w-0">
+                    <p class="field-label">{{ __('settings.company.legal_name') }}</p>
+                    <p class="mt-1.5 text-sm">{{ $company->legal_name }}</p>
+                </div>
+                <div class="min-w-0">
+                    <p class="field-label">{{ __('settings.company.cnpj') }}</p>
+                    <p class="mt-1.5 text-sm tabular-nums">{{ $company->formattedCnpj() }}</p>
+                </div>
+                <p class="span-full text-xs text-ink-muted">{{ __('settings.company.identity_hint') }}</p>
+
+                <x-form.input name="document_alert_days" type="number" inputmode="numeric" min="1" max="365" :label="__('settings.company.document_alert_days')" :value="old('document_alert_days', $company->documentAlertDays())" required :hint="__('settings.company.document_alert_days_hint')" />
+                <x-form.select name="timezone" :label="__('settings.company.timezone')" required :options="collect($zones)->mapWithKeys(fn ($zone) => [$zone => $zone])->all()" :value="old('timezone', $company->timezone())" />
+            </div>
+        </section>
+
+        <x-form-actions>
+            <button type="submit" class="btn btn-primary">{{ __('settings.company.save') }}</button>
+        </x-form-actions>
+    </form>
+</x-layouts.app>

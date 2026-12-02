@@ -1,0 +1,49 @@
+<x-layouts.app :title="__('settings.roles.title')">
+    <x-page-header :title="__('settings.title')" :subtitle="__('settings.subtitle')">
+        <x-slot:actions>
+            <a href="{{ route('settings.roles.create') }}" class="btn btn-primary">{{ __('settings.roles.new') }}</a>
+        </x-slot:actions>
+    </x-page-header>
+
+    <x-settings.tabs active="roles" />
+
+    <section class="card">
+        <div class="card-header">
+            <h2 class="section-title">{{ trans_choice('settings.roles.count', $roles->count(), ['count' => $roles->count()]) }}</h2>
+        </div>
+
+        <table class="rtable rtable-wide">
+            <thead>
+                <tr>
+                    <th scope="col">{{ __('settings.roles.columns.name') }}</th>
+                    <th scope="col">{{ __('settings.roles.columns.description') }}</th>
+                    <th scope="col">{{ __('settings.roles.columns.users') }}</th>
+                    <th scope="col" class="cell-actions"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($roles as $role)
+                    <tr>
+                        <td data-label="{{ __('settings.roles.columns.name') }}" class="cell-main">
+                            <span class="flex flex-wrap items-center gap-2">
+                                <a href="{{ route('settings.roles.edit', $role) }}" class="link link-touch">{{ $role->name }}</a>
+                                @if ($role->isSystemAdmin())
+                                    <span class="badge badge-brand">{{ __('settings.roles.system') }}</span>
+                                @endif
+                            </span>
+                        </td>
+                        <td data-label="{{ __('settings.roles.columns.description') }}">{{ $role->description ?: __('app.common.none') }}</td>
+                        <td data-label="{{ __('settings.roles.columns.users') }}" class="tabular-nums">{{ $role->users_count }}</td>
+                        <td class="cell-actions">
+                            @if ($role->isSystemAdmin())
+                                <x-row-actions :edit-url="route('settings.roles.edit', $role)" :edit-label="__('app.actions.view')" :name="$role->name" />
+                            @else
+                                <x-row-actions :edit-url="route('settings.roles.edit', $role)" :delete-url="route('settings.roles.destroy', $role)" :confirm="__('settings.roles.confirm_delete', ['name' => $role->name])" :name="$role->name" />
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </section>
+</x-layouts.app>

@@ -682,3 +682,67 @@ export const commitmentItems = () => ({
         return this.count > 0;
     },
 });
+
+// Matriz de permissões do perfil (M6b): marcar uma ação liga o "Ver" da linha; desmarcar o "Ver"
+// com outra ação marcada o religa (o servidor aplica a mesma regra em PermissionManager::normalize).
+export const permissionMatrix = () => ({
+    changed(event) {
+        const box = event.target;
+        const row = box?.closest?.('tr');
+        if (!row || box.type !== 'checkbox') {
+            return;
+        }
+        const view = row.querySelector('input[data-action="view"]');
+        if (!view) {
+            return;
+        }
+        const others = [...row.querySelectorAll('input[type="checkbox"]')].filter((el) => el !== view);
+        if (box !== view && box.checked) {
+            view.checked = true;
+        } else if (box === view && !view.checked && others.some((el) => el.checked)) {
+            view.checked = true;
+        }
+    },
+    checkAll() {
+        this.$root.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((el) => {
+            el.checked = true;
+        });
+    },
+    clearAll() {
+        this.$root.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((el) => {
+            el.checked = false;
+        });
+    },
+});
+
+// Ajuste individual (Herdar/Permitir/Negar): só colore o select; o efeito final vem do servidor.
+export const overrideSelect = () => ({
+    paint() {
+        this.$root.dataset.effect = this.$root.value;
+    },
+});
+
+// Copiar a senha provisória (navigator.clipboard, sem biblioteca).
+export const credentialCopy = () => ({
+    done: false,
+    status: '',
+    async copy() {
+        const text = this.$refs.secret?.textContent?.trim() ?? '';
+        try {
+            await navigator.clipboard.writeText(text);
+            this.done = true;
+            this.status = this.$root.dataset.copied;
+        } catch {
+            this.done = false;
+            this.status = '';
+            const range = document.createRange();
+            range.selectNodeContents(this.$refs.secret);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+    },
+    get label() {
+        return this.done ? this.$root.dataset.copied : this.$root.dataset.copy;
+    },
+});

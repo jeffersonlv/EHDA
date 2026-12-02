@@ -1,0 +1,47 @@
+@php
+    $editing = $target->exists;
+    $title = $editing ? __('settings.users.edit_title') : __('settings.users.new_title');
+    $currentRole = old('role', $target->role?->uuid);
+@endphp
+<x-layouts.app :title="$title">
+    <x-page-header :title="$title" :subtitle="$editing ? $target->name : __('app.common.required_hint')" />
+
+    <x-settings.tabs active="users" />
+
+    <form method="POST" action="{{ $editing ? route('settings.users.update', $target) : route('settings.users.store') }}" class="flex flex-col gap-5" novalidate>
+        @csrf
+        @if ($editing)
+            @method('PUT')
+        @endif
+
+        <section class="card">
+            <div class="card-body form-grid">
+                <x-form.input name="name" :label="__('settings.users.fields.name')" :value="old('name', $target->name)" required maxlength="120" autocomplete="off" />
+                @if ($editing)
+                    <div class="min-w-0">
+                        <p class="field-label">{{ __('settings.users.fields.email') }}</p>
+                        <p class="mt-1.5 break-all text-sm">{{ $target->email }}</p>
+                        <p class="field-hint">{{ __('settings.users.email_locked') }}</p>
+                    </div>
+                @else
+                    <x-form.input name="email" type="email" :label="__('settings.users.fields.email')" :value="old('email')" required maxlength="190" autocomplete="off" :hint="__('settings.users.email_hint')" />
+                @endif
+
+                @if ($onlyAdmin)
+                    <div class="span-full min-w-0">
+                        <input type="hidden" name="role" value="{{ $currentRole }}">
+                        <x-form.select name="role" :label="__('settings.users.fields.role')" disabled :options="$roles->pluck('name', 'uuid')->all()" :value="$currentRole"
+                            :hint="__('settings.users.last_admin', ['name' => $target->name])" />
+                    </div>
+                @else
+                    <x-form.select name="role" class="span-full" :label="__('settings.users.fields.role')" required :options="$roles->pluck('name', 'uuid')->all()" :value="$currentRole" :placeholder="__('settings.users.fields.role')" />
+                @endif
+            </div>
+        </section>
+
+        <x-form-actions>
+            <a href="{{ route('settings.users.index') }}" class="btn btn-secondary">{{ __('app.actions.cancel') }}</a>
+            <button type="submit" class="btn btn-primary">{{ $editing ? __('settings.users.save') : __('settings.users.create_save') }}</button>
+        </x-form-actions>
+    </form>
+</x-layouts.app>

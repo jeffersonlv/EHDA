@@ -1,0 +1,44 @@
+<?php
+
+use App\Http\Controllers\Settings\CompanySettingsController;
+use App\Http\Controllers\Settings\RoleController;
+use App\Http\Controllers\Settings\UserController;
+use App\Http\Controllers\Settings\UserPermissionController;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Configurações da empresa (M6b): perfis, usuários, ajustes individuais e dados da empresa
+|--------------------------------------------------------------------------
+|
+| Só o perfil Admin do sistema (ADR-0012: policies + Gate "manage-company"). {role} e {user}
+| por UUID, resolvidos na empresa de quem age (outra empresa => 404). /create e /credentials
+| antes dos parâmetros. Admin da plataforma => 404 (middleware "company").
+*/
+
+Route::middleware(['auth', 'company'])->prefix('settings')->name('settings.')->scopeBindings()->group(function () {
+    Route::redirect('/', '/settings/users')->middleware('can:manage-company')->name('index');
+
+    Route::get('/roles', [RoleController::class, 'index'])->can('viewAny', Role::class)->name('roles.index');
+    Route::get('/roles/create', [RoleController::class, 'create'])->can('create', Role::class)->name('roles.create');
+    Route::post('/roles', [RoleController::class, 'store'])->can('create', Role::class)->name('roles.store');
+    Route::get('/roles/{role}', [RoleController::class, 'edit'])->can('view', 'role')->name('roles.edit');
+    Route::put('/roles/{role}', [RoleController::class, 'update'])->can('update', 'role')->name('roles.update');
+    Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->can('delete', 'role')->name('roles.destroy');
+
+    Route::get('/users', [UserController::class, 'index'])->can('viewAny', User::class)->name('users.index');
+    Route::get('/users/create', [UserController::class, 'create'])->can('create', User::class)->name('users.create');
+    Route::post('/users', [UserController::class, 'store'])->can('create', User::class)->name('users.store');
+    Route::get('/users/credentials', [UserController::class, 'credentials'])->can('viewAny', User::class)->name('users.credentials');
+    Route::get('/users/{user}', [UserController::class, 'edit'])->can('view', 'user')->name('users.edit');
+    Route::put('/users/{user}', [UserController::class, 'update'])->can('update', 'user')->name('users.update');
+    Route::patch('/users/{user}/active', [UserController::class, 'active'])->can('update', 'user')->name('users.active');
+    Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->can('update', 'user')->middleware('throttle:password-reset-admin')->name('users.reset-password');
+    Route::get('/users/{user}/permissions', [UserPermissionController::class, 'edit'])->can('view', 'user')->name('users.permissions.edit');
+    Route::put('/users/{user}/permissions', [UserPermissionController::class, 'update'])->can('update', 'user')->name('users.permissions.update');
+
+    Route::get('/company', [CompanySettingsController::class, 'edit'])->middleware('can:manage-company')->name('company.edit');
+    Route::put('/company', [CompanySettingsController::class, 'update'])->middleware('can:manage-company')->name('company.update');
+});

@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Services\Settings;
+
+use App\Models\Role;
+use App\Models\User;
+use App\Services\AuditLogger;
+use App\Services\Auth\PasswordManager;
+use App\Services\Permissions\PermissionManager;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Criar e editar usuários da empresa (M6b, 5.2/5.3). company_id vem do Admin que age, nunca do request.
+ */
+class UserService
+{
+    public function __construct(
+        private readonly PasswordManager $passwords,
+        private readonly PermissionManager $permissions,
+        private readonly AuditLogger $audit,
+    ) {}
+
+    /**
+     * @return array{0: User, 1: string} o usuário e a senha provisória (única vez em claro)
+     */
+    public function create(User $actor, string $name, string $email, Role $role): array
+    {
+        return DB::transaction(function () use ($actor, $name, $email, $role) {
+            $user = new User(['name' => $name, 'email' => $email]);
+            $user->company_id = $actor->company_id;
+            $user->role_id = $role->getKey();
+            $user->active = true;
+            $user->password = PasswordManager::generateTemporary(); // substituída logo abaixo
+            $user->save();
+
+            $password = $this->passwords->issueTemporary($user);
+            $this->audit->log('users.created', $user, ['role' => $role->name]);
+
+            return [$user, $password];
+        });
+    }
+
+    public function update(User $user, string $name, Role $role): void
+    {
+        DB::transaction(function () use ($user, $name, $role) {
+            $before = $user->name;
+
+            if ($before !== $name) {
+                $user->update(['name' => $name]);
+                $this->audit->log('users.updated', $user, ['before' => ['name' => $before], 'after' => ['name' => $name]]);
+            }
+
+            if ((int) $user->role_id !== (int) $role->getKey()) {
+                $this->permissions->assignRole($user, $role);
+            }
+        });
+    }
+}

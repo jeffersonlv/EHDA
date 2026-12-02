@@ -89,6 +89,10 @@
     }
     .tab[aria-current='page'] { @apply border-brand-200 bg-brand-50 font-semibold text-brand-700 lg:border-brand-600 lg:bg-transparent; }
 
+    /* Ajuste individual (M6b): cor do select pelo valor (o texto do efeito final vem do servidor). */
+    .override-select[data-effect='allow'] { @apply border-success-border bg-success-bg text-success-fg; }
+    .override-select[data-effect='deny'] { @apply border-danger-border bg-danger-bg text-danger-fg; }
+
     /* Linha da fila com sessão encerrada aguardando resultado (Editais). */
     .row-pending td { @apply bg-warning-bg/40; }
     @media (min-width: 1024px) { .rtable.rtable-tight th, .rtable.rtable-tight td { @apply px-3; } }

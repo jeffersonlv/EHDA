@@ -1,0 +1,9 @@
+<x-layouts.app :title="__('settings.credentials.created_title')">
+    <x-page-header :title="__('settings.credentials.created_title')" :subtitle="__('settings.credentials.subtitle')" />
+
+    <x-settings.credential-box :credential="$credential" />
+
+    <div class="flex justify-end">
+        <a href="{{ $credential['back'] }}" class="btn btn-primary max-sm:w-full">{{ __('settings.credentials.back') }}</a>
+    </div>
+</x-layouts.app>

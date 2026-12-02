@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Controllers\Settings;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Settings\CompanySettingsRequest;
+use App\Services\AuditLogger;
+use DateTimeZone;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * Ajustes da PRÓPRIA empresa (M6b, item 6): a rota não aceita empresa, então o Admin da A nunca altera a B.
+ */
+class CompanySettingsController extends Controller
+{
+    public function edit(Request $request): View
+    {
+        $this->authorize('manage-company');
+
+        $company = $request->user()->company;
+
+        return view('settings.company', [
+            'company' => $company,
+            'zones' => array_values(array_unique([...DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, 'BR'), $company->timezone()])),
+        ]);
+    }
+
+    public function update(CompanySettingsRequest $request, AuditLogger $audit): RedirectResponse
+    {
+        $this->authorize('manage-company');
+
+        $company = $request->user()->company;
+        $before = ['document_alert_days' => $company->documentAlertDays(), 'timezone' => $company->timezone()];
+        $after = ['document_alert_days' => (int) $request->validated('document_alert_days'), 'timezone' => $request->validated('timezone')];
+
+        $company->updateSettings($after);
+        $audit->log('company.settings_updated', $company, ['before' => $before, 'after' => $after]);
+
+        return back()->with('status', __('settings.company.flash.saved'));
+    }
+}

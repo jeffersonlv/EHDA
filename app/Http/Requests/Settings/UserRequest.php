@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Http\Requests\Settings;
+
+use App\Models\User;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * Criar/editar usuário. company_id, is_platform_admin, active, senha e flags nunca vêm do corpo
+ * (o controller só lê os campos validados). O perfil é um UUID resolvido na empresa de quem age.
+ */
+class UserRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('email')) {
+            $this->merge(['email' => mb_strtolower(trim((string) $this->input('email')))]);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        $rules = [
+            'name' => ['required', 'string', 'max:120'],
+            'role' => ['required', 'uuid', Rule::exists('roles', 'uuid')->where('company_id', $this->user()->company_id)],
+        ];
+
+        // O e-mail é o login: definido na criação e não editável depois.
+        if (! $this->route('user') instanceof User) {
+            $rules['email'] = ['required', 'email', 'max:190', 'unique:users,email'];
+        }
+
+        return $rules;
+    }
+}
