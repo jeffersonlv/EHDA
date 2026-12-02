@@ -49,6 +49,21 @@ it('reads the theme color from the design tokens', function () {
 
     $this->get('/login')->assertSee('<meta name="theme-color" content="'.$tokens['colors']['ink']['DEFAULT'].'">', false);
 
-    expect($tokens['colors']['brand']['600'])->toBe('#1F4FD1')
+    expect($tokens['colors']['brand']['600'])->toBe('#006437') // M7: verde do tom Palmeiras (ADR-0011)
+        ->and($tokens['colors']['brand']['DEFAULT'])->toBe($tokens['colors']['brand']['600'])
         ->and($tokens['colors']['success'])->not->toBe($tokens['colors']['brand']);
+});
+
+it('keeps WCAG AA contrast for white text on the brand shades used as backgrounds (M7)', function () {
+    $brand = json_decode(file_get_contents(resource_path('design/tokens.json')), true)['colors']['brand'];
+    $luminance = function (string $hex): float {
+        $channel = fn (int $v) => ($c = $v / 255) <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        [$r, $g, $b] = array_map(fn ($i) => $channel(hexdec(substr($hex, $i, 2))), [1, 3, 5]);
+
+        return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+    };
+
+    foreach (['500', '600', '700', '800', '900', '950'] as $shade) {
+        expect((1.05) / ($luminance($brand[$shade]) + 0.05))->toBeGreaterThanOrEqual(4.5, "brand-{$shade}");
+    }
 });

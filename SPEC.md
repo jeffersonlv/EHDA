@@ -82,5 +82,5 @@ Um módulo por vez, pelo fluxo do ADR-0015. Plano detalhado de cada módulo em `
 | M4 Calculadora | Simulação com a fórmula visível, salvar, partir de orçamento | ADR-0007 | Após M3 |
 | M5 Resultado e pós-venda | **M5a (aceito):** resultado por item, empenho com itens. **M5b (aceito):** compra por item, margens bruta e calculada, consolidado. **Pausado:** NF, margem tributada, CSV | ADR-0010 | M5a e M5b aceitos em 02/12/2026 |
 | M6 Dashboard e configurações | **M6a (aceito):** painel com 6 cartões e alertas no sistema, entrada numérica brasileira, recebimento da compra. **M6b (aceito):** perfis, usuários com senha provisória, ajustes individuais, empresas da plataforma. **Pausado:** alertas por e-mail | ADR-0012 | Aceito em 02/12/2026 |
-| M7 Identidade visual | Verde no tom do Palmeiras | ADR-0011 | Agendado para depois |
+| M7 Identidade visual | Verde no tom do Palmeiras (`#006437`), só a cor, sem escudo nem marca | ADR-0011 | **Aceito em 02/12/2026** |
 | M8 Lançamento | Revisão OWASP completa, ZAP baseline, deploy no Hostinger | Todos | — |
