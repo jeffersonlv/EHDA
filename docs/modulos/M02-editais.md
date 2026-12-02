@@ -491,3 +491,11 @@ Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
 ### Decisão do Jef (30/11/2026) — Documentações sem "Ver"
 
 Aceita a versão mais restrita implementada no rebase: sem "Ver" em Documentações, a aba de documentos do edital mostra só a **contagem** de documentos gerais anexados; anexar e desvincular respondem 403. Substitui a resposta P6 do diretor (que mostrava nome e validade).
+
+## Aceite do diretor de TI (02/12/2026)
+
+**Status: Aceito.** Primeiro módulo no processo enxuto (ADR-0015 revisado em 02/12): implementação → revisão única com Sonnet (`M02-revisao.md`, aprovado sem achados alto/médio) → aceite, sem rodada de correção.
+
+- Verificado: 903 testes verdes, Pint limpo, job idempotente, rollback das migrations do M2.
+- Backlog: REV2-01 (contagem de editais visível sem "Ver" em Editais, coerente com o padrão de contagens do M1 — reavaliar no M6), REV2-02 (job com uma consulta por empresa — otimizar se o número de empresas crescer), REV2-03 (teste de arredondamento de quantidade em item travado — incluir no M5, que mexe nos itens).
+- Pendências no ambiente do Jef: FKs novas e rollback em MySQL no `hostinger-dev`; cron do `schedule:run` no Hostinger.
