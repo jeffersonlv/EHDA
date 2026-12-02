@@ -117,6 +117,9 @@ return [
         'create_save' => 'Criar usuário',
         'empty_title' => 'Nenhum usuário encontrado',
         'cannot_deactivate_self' => 'Você não pode desativar a própria conta.',
+        'cannot_change_own_role' => 'Você não pode trocar o seu próprio perfil. Peça a outro Admin.',
+        'email_unavailable' => 'Este e-mail não pode ser usado.',
+        'role_change_warning' => '{1} Se você trocar o perfil, o 1 ajuste individual deste usuário será removido.|[2,*] Se você trocar o perfil, os :count ajustes individuais deste usuário serão removidos.',
         'cannot_reset_self' => 'Para trocar a sua senha use “Minha senha”.',
         'flash' => [
             'updated' => 'Usuário salvo.',

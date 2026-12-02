@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use LogicException;
 
 /**
@@ -198,6 +199,16 @@ class PermissionManager
             $user->setRelation('role', $role);
 
             $this->audit->log('permissions.user_role_changed', $user, ['before' => $before, 'after' => $role->name]);
+
+            // REV8-03: ajustes individuais não sobrevivem à troca de perfil (privilégio residual invisível).
+            $cleared = $user->permissionOverrides()->get(['module', 'action', 'effect']);
+
+            if ($cleared->isNotEmpty()) {
+                $user->permissionOverrides()->delete();
+                $this->audit->log('permissions.overrides_cleared', $user, [
+                    'before' => $cleared->map(fn ($o) => "{$o->module}.{$o->action}:{$o->effect->value}")->all(),
+                ]);
+            }
         });
 
         $this->resolver->forget($user);
@@ -212,12 +223,27 @@ class PermissionManager
             $before = (bool) $user->active;
 
             $user->active = $active;
+
+            if (! $active) {
+                // REV8-04: reativar não ressuscita o cookie "Manter conectado" dos aparelhos antigos.
+                $user->remember_token = Str::random(60);
+                $user->remember_issued_at = null;
+            }
+
             $user->save();
 
             $this->audit->log($active ? 'users.activated' : 'users.deactivated', $user, ['before' => $before, 'after' => $active]);
         });
 
         $this->resolver->forget($user);
+    }
+
+    /**
+     * Travar a linha da empresa deve ser a PRIMEIRA leitura da transação (MySQL/InnoDB): ver UserService::update.
+     */
+    public function lockCompanyFor(User $user): void
+    {
+        $this->lockCompany($user);
     }
 
     public function deleteUser(User $user): void

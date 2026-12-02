@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Company;
 use App\Services\SessionTerminator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Edição e suspensão de empresas pela plataforma (M6b, 5.4). O CNPJ nunca muda e a empresa nunca é excluída (D8, D9).
@@ -37,6 +38,13 @@ class CompanyManager
 
         DB::transaction(function () use ($company, $status) {
             $company->forceFill(['status' => $status])->save();
+
+            if ($status === CompanyStatus::Suspended) {
+                // REV8-04: reativar a empresa não ressuscita cookies "Manter conectado".
+                foreach (DB::table('users')->where('company_id', $company->getKey())->pluck('id') as $id) {
+                    DB::table('users')->where('id', $id)->update(['remember_token' => Str::random(60), 'remember_issued_at' => null]);
+                }
+            }
 
             AuditLog::record($status === CompanyStatus::Suspended ? 'platform.company_suspended' : 'platform.company_reactivated', $company);
         });

@@ -43,6 +43,11 @@ class UserService
     public function update(User $user, string $name, Role $role): void
     {
         DB::transaction(function () use ($user, $name, $role) {
+            // REV8-07: o lock da empresa é a primeira instrução da transação; só depois relemos o alvo.
+            // O snapshot do InnoDB precisa ser posterior ao lock para a guarda do último Admin enxergar o banco atual.
+            // Repetir o teste de duas requisições simultâneas no MySQL da homologação (SQLite ignora FOR UPDATE).
+            $this->permissions->lockCompanyFor($user);
+            $user->refresh();
             $before = $user->name;
 
             if ($before !== $name) {

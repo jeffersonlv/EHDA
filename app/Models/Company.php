@@ -43,6 +43,16 @@ class Company extends Model
         'status' => 'active',
     ];
 
+    protected static function booted(): void
+    {
+        // D9/REV8-08: o CNPJ identifica o tenant e não muda depois de criado, por nenhum caminho.
+        static::updating(function (Company $company) {
+            if ($company->isDirty('cnpj')) {
+                throw new InvalidArgumentException('O CNPJ da empresa não pode ser alterado.');
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

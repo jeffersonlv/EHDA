@@ -34,4 +34,25 @@
             <button type="submit" class="btn btn-primary">{{ $editing ? __('admin.companies.save') : __('admin.companies.create_save') }}</button>
         </x-form-actions>
     </form>
+
+    @if ($editing)
+        <section class="card">
+            <div class="card-header">
+                <h2 class="section-title">{{ __('admin.companies.admins_title') }}</h2>
+            </div>
+            <ul class="divide-y divide-line-soft">
+                @foreach ($admins as $adminUser)
+                    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                        <span class="flex min-w-0 flex-col">
+                            <strong class="font-semibold">{{ $adminUser->name }}</strong>
+                            <span class="break-all text-xs text-ink-muted">{{ $adminUser->email }}</span>
+                        </span>
+                        <x-confirm-form :action="route('admin.companies.admin-password', [$company, $adminUser->uuid])" :confirm="__('admin.companies.confirm_reissue', ['name' => $adminUser->name])">
+                            <button type="submit" class="btn btn-secondary">{{ __('admin.companies.reissue') }}<span class="sr-only"> {{ $adminUser->name }}</span></button>
+                        </x-confirm-form>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </x-layouts.admin>

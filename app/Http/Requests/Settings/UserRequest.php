@@ -24,6 +24,12 @@ class UserRequest extends FormRequest
         }
     }
 
+    public function messages(): array
+    {
+        // Não revela se o e-mail existe em outra empresa (REV8-05).
+        return ['email.unique' => __('settings.users.email_unavailable')];
+    }
+
     /**
      * @return array<string, mixed>
      */

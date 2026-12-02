@@ -403,3 +403,15 @@ Entregue: senha provisória e troca obrigatória, "Minha senha", perfis com matr
 **Desvios do plano.** (1) A lista de empresas continua em `admin.dashboard` (não `admin.companies.index`). (2) `settings.index` redireciona para Usuários (primeira aba). (3) Tela Empresa entregue (não foi preciso cortar). (4) Select de ajuste usa o rótulo curto "Herdar". (5) A varredura de isolamento do M1 passou a incluir `{role}`; `{user}` não usa `BelongsToCompany` e é coberto por `tests/Feature/Tenancy/SettingsIsolationTest.php`.
 
 **Verificação.** Pest (1503), Vitest, Pint, `npm run build`, `migrate:fresh --seed` e rollback + migrate da migration `add_password_flags_to_users_table`. Capturas da matriz de perfil e dos ajustes (390 e 1440 px) sem rolagem horizontal; apagadas.
+
+### Correções da revisão (M06b-revisao.md, rodada única)
+
+- **REV8-01:** em `/admin/companies/{company}` a plataforma lista os Admins da empresa e reemite a senha provisória de qualquer um (`POST …/admins/{admin}/password`, `throttle:password-reset-admin`): mesmo fluxo de exibição única (`no-store`), encerra as sessões do usuário, gira o `remember_token`, auditoria `platform.admin_password_reissued` sem a senha. Usuário que não é Admin da empresa ou é de outra empresa ⇒ 404.
+- **REV8-02:** `User::loginCapableAdmins` (ativo, empresa ativa e sem provisória vencida) alimenta a guarda do último Admin e o aviso da lista. Ninguém troca o próprio perfil (servidor e tela, como a desativação).
+- **REV8-03:** `PermissionManager::assignRole` apaga os ajustes individuais ao trocar o perfil (auditoria `permissions.overrides_cleared`, com o antes); o formulário avisa antes de salvar.
+- **REV8-04:** desativar usuário e suspender empresa giram o `remember_token` (e zeram `remember_issued_at`); troca e redefinição de senha já giravam.
+- **REV8-05:** e-mail duplicado (usuário e primeiro Admin) responde sempre "Este e-mail não pode ser usado.".
+- **REV8-06:** senha atual errada em "Minha senha" gera `auth.password_change_failed` (usuário e IP, nunca o valor).
+- **REV8-07:** `UserService::update` trava a empresa na primeira instrução da transação e relê o alvo; a consulta da guarda usa `lockForUpdate`. **Repetir o teste de duas requisições simultâneas no MySQL da homologação** (SQLite ignora `FOR UPDATE`; o teste local só fixa a ordem).
+- **REV8-08:** `Company::updating` lança se o CNPJ ficou sujo (imutável por qualquer caminho).
+- **REV8-09 (decisão do diretor):** aceito como está: credencial em flash criptografado; recuperação por "Redefinir senha". Sem código.

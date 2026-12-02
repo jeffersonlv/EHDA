@@ -68,11 +68,11 @@ class PasswordManager
     /**
      * Redefinição pelo Admin da empresa: nova provisória, sessões do usuário encerradas.
      */
-    public function resetByAdmin(User $target): string
+    public function resetByAdmin(User $target, string $auditAction = 'users.password_reset_by_admin'): string
     {
         $password = $this->issueTemporary($target);
         $this->sessions->terminateAll($target);
-        $this->audit->log('users.password_reset_by_admin', $target);
+        $this->audit->log($auditAction, $target);
 
         return $password;
     }

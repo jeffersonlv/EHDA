@@ -98,7 +98,7 @@ it('protects the last active Admin: deactivate, demote and move all fail with a 
 
     // Desativar o último Admin (feito por outro Admin precisaria existir; aqui um Operador forçando o serviço via Admin único = ele mesmo é bloqueado antes).
     $this->actingAs($admin)->put(route('settings.users.update', $admin), ['name' => $admin->name, 'role' => $operatorRole->uuid])
-        ->assertSessionHas('error', 'A empresa precisa de ao menos um usuário Admin ativo.')->assertStatus(302);
+        ->assertSessionHas('error', 'Você não pode trocar o seu próprio perfil. Peça a outro Admin.')->assertStatus(302);
     expect($admin->fresh()->role->isSystemAdmin())->toBeTrue();
 
     // Pelo serviço (como o Admin de outro caminho): desativar e rebaixar o único Admin.

@@ -27,17 +27,21 @@
                     <x-form.input name="email" type="email" :label="__('settings.users.fields.email')" :value="old('email')" required maxlength="190" autocomplete="off" :hint="__('settings.users.email_hint')" />
                 @endif
 
-                @if ($onlyAdmin)
+                @if ($onlyAdmin || $isSelf)
                     <div class="span-full min-w-0">
                         <input type="hidden" name="role" value="{{ $currentRole }}">
                         <x-form.select name="role" :label="__('settings.users.fields.role')" disabled :options="$roles->pluck('name', 'uuid')->all()" :value="$currentRole"
-                            :hint="__('settings.users.last_admin', ['name' => $target->name])" />
+                                                        :hint="$onlyAdmin ? __('settings.users.last_admin', ['name' => $target->name]) : __('settings.users.cannot_change_own_role')" />
                     </div>
                 @else
                     <x-form.select name="role" class="span-full" :label="__('settings.users.fields.role')" required :options="$roles->pluck('name', 'uuid')->all()" :value="$currentRole" :placeholder="__('settings.users.fields.role')" />
                 @endif
             </div>
         </section>
+
+        @if ($editing && $overridesCount > 0 && ! $isSelf)
+            <p class="alert alert-warn" role="note">{{ trans_choice('settings.users.role_change_warning', $overridesCount, ['count' => $overridesCount]) }}</p>
+        @endif
 
         <x-form-actions>
             <a href="{{ route('settings.users.index') }}" class="btn btn-secondary">{{ __('app.actions.cancel') }}</a>

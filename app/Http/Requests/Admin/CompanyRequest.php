@@ -29,6 +29,11 @@ class CompanyRequest extends FormRequest
         }
     }
 
+    public function messages(): array
+    {
+        return ['admin_email.unique' => __('settings.users.email_unavailable')];
+    }
+
     /**
      * @return array<string, mixed>
      */

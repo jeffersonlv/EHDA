@@ -23,5 +23,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'platform-admin'])->
     Route::get('/companies/credentials', [CompanyController::class, 'credentials'])->can('viewAny', Company::class)->name('companies.credentials');
     Route::get('/companies/{company}', [CompanyController::class, 'edit'])->can('update', 'company')->name('companies.edit');
     Route::put('/companies/{company}', [CompanyController::class, 'update'])->can('update', 'company')->name('companies.update');
+    Route::post('/companies/{company}/admins/{admin}/password', [CompanyController::class, 'reissueAdminPassword'])->can('update', 'company')->middleware('throttle:password-reset-admin')->name('companies.admin-password');
     Route::patch('/companies/{company}/status', [CompanyController::class, 'status'])->can('suspend', 'company')->name('companies.status');
 });

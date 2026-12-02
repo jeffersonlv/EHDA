@@ -6,6 +6,8 @@ use App\Enums\CompanyStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CompanyRequest;
 use App\Models\Company;
+use App\Models\User;
+use App\Services\Auth\PasswordManager;
 use App\Services\Platform\CompanyManager;
 use App\Services\Platform\CompanyProvisioner;
 use App\Support\OneTimeCredential;
@@ -58,7 +60,32 @@ class CompanyController extends Controller
     {
         $this->authorize('update', $company);
 
-        return view('admin.companies.form', ['company' => $company]);
+        return view('admin.companies.form', [
+            'company' => $company,
+            'admins' => User::query()->where('company_id', $company->getKey())
+                ->whereHas('role', fn ($query) => $query->where('is_system_admin', true))
+                ->orderBy('name')->get(),
+        ]);
+    }
+
+    /**
+     * REV8-01: a plataforma reemite a senha provisória de um Admin da empresa (mesmo fluxo de exibição única).
+     */
+    public function reissueAdminPassword(Request $request, Company $company, string $admin, PasswordManager $passwords): RedirectResponse
+    {
+        $this->authorize('update', $company);
+
+        $user = User::query()
+            ->where('company_id', $company->getKey())
+            ->where('uuid', $admin)
+            ->whereHas('role', fn ($query) => $query->where('is_system_admin', true))
+            ->firstOrFail();
+
+        $password = $passwords->resetByAdmin($user, 'platform.admin_password_reissued');
+
+        OneTimeCredential::flash($request, $user->email, $password, $user->temporary_password_expires_at, route('admin.companies.edit', $company));
+
+        return redirect()->route('admin.companies.credentials');
     }
 
     public function update(CompanyRequest $request, Company $company, CompanyManager $manager): RedirectResponse

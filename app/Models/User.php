@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\CompanyStatus;
 use App\Exceptions\LastAdminException;
 use App\Models\Concerns\HasPublicUuid;
 use App\Notifications\QueuedResetPassword;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -285,11 +287,27 @@ class User extends Authenticatable
 
     private function companyHasAnotherActiveAdmin(): bool
     {
-        return static::query()
-            ->where('company_id', $this->getOriginal('company_id'))
+        return static::loginCapableAdmins((int) $this->getOriginal('company_id'))
             ->whereKeyNot($this->getKey())
-            ->where('active', true)
-            ->whereHas('role', fn ($query) => $query->where('is_system_admin', true))
+            ->lockForUpdate() // MySQL: serializa dois Admins saindo ao mesmo tempo (repetir o teste de concorrência na homologação)
             ->exists();
+    }
+
+    /**
+     * Admins da empresa que de fato conseguem entrar: ativos, empresa ativa e sem provisória vencida (REV8-02).
+     *
+     * @return Builder<static>
+     */
+    public static function loginCapableAdmins(int $companyId): Builder
+    {
+        return static::query()
+            ->where('company_id', $companyId)
+            ->where('active', true)
+            ->whereHas('company', fn ($query) => $query->where('status', CompanyStatus::Active->value))
+            ->whereHas('role', fn ($query) => $query->where('is_system_admin', true))
+            ->where(fn ($query) => $query
+                ->where('must_change_password', false)
+                ->orWhereNull('temporary_password_expires_at')
+                ->orWhere('temporary_password_expires_at', '>=', now()));
     }
 }

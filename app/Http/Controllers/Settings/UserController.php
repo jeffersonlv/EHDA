@@ -54,7 +54,7 @@ class UserController extends Controller
     {
         $this->authorize('create', User::class);
 
-        return view('settings.users.form', ['target' => new User, 'roles' => $this->roles(), 'onlyAdmin' => false]);
+        return view('settings.users.form', ['target' => new User, 'roles' => $this->roles(), 'onlyAdmin' => false, 'isSelf' => false, 'overridesCount' => 0]);
     }
 
     public function store(UserRequest $request, UserService $users): RedirectResponse
@@ -96,6 +96,8 @@ class UserController extends Controller
             'target' => $user->load('role'),
             'roles' => $this->roles(),
             'onlyAdmin' => $this->onlyActiveAdminId($user->company_id) === $user->getKey(),
+            'isSelf' => $user->is($request->user()),
+            'overridesCount' => $user->permissionOverrides()->count(),
         ]);
     }
 
@@ -104,6 +106,11 @@ class UserController extends Controller
         $this->authorize('update', $user);
 
         $role = Role::query()->where('uuid', $request->validated('role'))->firstOrFail();
+
+        // REV8-02: ninguém troca o próprio perfil (como a desativação da própria conta).
+        if ($user->is($request->user()) && (int) $user->role_id !== (int) $role->getKey()) {
+            return back()->withInput()->with('error', __('settings.users.cannot_change_own_role'));
+        }
 
         $users->update($user, $request->validated('name'), $role);
 
@@ -157,12 +164,7 @@ class UserController extends Controller
      */
     private function onlyActiveAdminId(int $companyId): ?int
     {
-        $admins = User::query()
-            ->where('company_id', $companyId)
-            ->where('active', true)
-            ->whereHas('role', fn ($query) => $query->where('is_system_admin', true))
-            ->limit(2)
-            ->pluck('id');
+        $admins = User::loginCapableAdmins($companyId)->limit(2)->pluck('id');
 
         return $admins->count() === 1 ? $admins->first() : null;
     }
