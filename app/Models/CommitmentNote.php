@@ -50,10 +50,12 @@ class CommitmentNote extends Model implements GuardsDeletion
     }
 
     /**
-     * M5a: sem bloqueios (compra e nota fiscal entram no M5b).
+     * M5b (2.9): item do empenho com compra bloqueia a exclusão (a nota fiscal voltará com o seu bloqueio).
      */
     public function deletionBlockers(): array
     {
-        return [];
+        $withPurchase = $this->items()->whereHas('purchase')->count();
+
+        return $withPurchase > 0 ? [trans_choice('post_sale.blockers.note', $withPurchase, ['count' => $withPurchase])] : [];
     }
 }

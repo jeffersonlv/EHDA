@@ -1,0 +1,79 @@
+{{-- Passo 2: compra por item de empenho. Sem "Margens" os valores de compra nem são lidos; no lugar da ação, um aviso. --}}
+@php
+    use App\Support\Money;
+    $itemOf = fn ($line) => $tender->items->firstWhere('id', $line->tender_item_id);
+    $productName = fn ($item) => $canSeeProducts ? $item->product->name : __('tenders.hidden.product');
+    $canAct = $canPurchase && $see->financials;
+@endphp
+<section class="card" id="purchases">
+    <div class="card-header">
+        <div>
+            <h2 class="section-title">{{ __('post_sale.purchase.step_title') }}</h2>
+            <p class="text-sm text-ink-muted">{{ __('post_sale.purchase.step_hint') }}</p>
+        </div>
+    </div>
+    @if (! $see->financials)
+        <div class="card-body">
+            <div class="alert alert-warn flex-col gap-1" role="status">
+                <p class="font-semibold">{{ __('post_sale.purchase.needs_financials_title') }}</p>
+                <p>{{ __('post_sale.purchase.needs_financials') }}</p>
+            </div>
+        </div>
+    @elseif (! $see->suppliers)
+        <div class="card-body">
+            <div class="alert alert-warn" role="status"><p>{{ __('post_sale.purchase.needs_suppliers') }}</p></div>
+        </div>
+    @endif
+    <table class="rtable">
+        <thead>
+            <tr>
+                <th scope="col">{{ __('post_sale.purchase.item') }}</th>
+                <th scope="col">{{ __('post_sale.purchase.supplier') }}</th>
+                <th scope="col">{{ __('post_sale.purchase.date') }}</th>
+                @if ($see->financials)
+                    <th scope="col">{{ __('post_sale.purchase.cost') }}</th>
+                    <th scope="col">{{ __('post_sale.purchase.product_value') }}</th>
+                    <th scope="col">{{ __('post_sale.purchase.freight') }}</th>
+                @endif
+                <th scope="col">{{ __('post_sale.purchase.delivery') }}</th>
+                @if ($see->financials)
+                    <th scope="col">{{ __('post_sale.purchase.gross_margin') }}</th>
+                @endif
+                <th scope="col"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($lines as [$note, $line])
+                @php $item = $itemOf($line); $purchase = $line->purchase; $margin = $margins[$line->getKey()] ?? null; @endphp
+                <tr>
+                    <td data-label="{{ __('post_sale.purchase.item') }}" class="font-medium">{{ $item->number }}. {{ $productName($item) }}<span class="block text-xs font-normal text-ink-muted">{{ $note->number }}</span></td>
+                    <td data-label="{{ __('post_sale.purchase.supplier') }}">{{ $purchase === null ? __('post_sale.purchase.none') : ($see->suppliers ? $purchase->supplier?->name : __('post_sale.purchase.supplier_hidden')) }}</td>
+                    <td data-label="{{ __('post_sale.purchase.date') }}" class="tabular-nums">{{ $purchase?->purchased_at->format(__('app.formats.date')) ?? '—' }}</td>
+                    @if ($see->financials)
+                        <td data-label="{{ __('post_sale.purchase.cost') }}" class="tabular-nums">{{ $purchase === null ? '—' : \App\Models\TenderItem::formatQuantity((string) $line->quantity).' × '.Money::format(Money::toCents((string) $purchase->unit_cost)) }}</td>
+                        <td data-label="{{ __('post_sale.purchase.product_value') }}" class="tabular-nums">{{ $margin === null ? '—' : Money::format($margin->productCents) }}</td>
+                        <td data-label="{{ __('post_sale.purchase.freight') }}" class="tabular-nums">{{ $purchase === null ? '—' : Money::format(Money::toCents((string) $purchase->freight)) }}</td>
+                    @endif
+                    <td data-label="{{ __('post_sale.purchase.delivery') }}" class="tabular-nums">{{ $purchase?->delivery_days === null ? '—' : __('post_sale.purchase.delivery_value', ['days' => $purchase->delivery_days, 'date' => $purchase->delivery_due_at->format('d/m')]) }}</td>
+                    @if ($see->financials)
+                        <td data-label="{{ __('post_sale.purchase.gross_margin') }}" class="tabular-nums">{{ $margin === null ? '—' : Money::format($margin->grossMarginCents).' · '.Money::formatPercent($margin->grossMarginBp) }}</td>
+                    @endif
+                    <td data-label="{{ __('app.actions.row_actions') }}">
+                        @if ($canAct)
+                            <div class="flex flex-wrap gap-2">
+                                @if ($purchase === null)
+                                    <a href="{{ route('tenders.purchases.create', [$tender, $line]) }}" class="btn btn-secondary">{{ __('post_sale.purchase.register') }}<span class="sr-only"> {{ $item->number }}</span></a>
+                                @else
+                                    <a href="{{ route('tenders.purchases.edit', [$tender, $line]) }}" class="btn btn-secondary">{{ __('post_sale.purchase.edit') }}<span class="sr-only"> {{ $item->number }}</span></a>
+                                    <x-confirm-form :action="route('tenders.purchases.destroy', [$tender, $line])" method="DELETE" :confirm="__('post_sale.purchase.confirm_delete', ['number' => $item->number])">
+                                        <button type="submit" class="btn btn-secondary text-danger-fg">{{ __('post_sale.purchase.delete') }}<span class="sr-only"> {{ $item->number }}</span></button>
+                                    </x-confirm-form>
+                                @endif
+                            </div>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</section>

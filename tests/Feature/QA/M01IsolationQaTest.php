@@ -4,6 +4,7 @@ use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionEffect;
 use App\Models\CommitmentNote;
+use App\Models\CommitmentNoteItem;
 use App\Models\Company;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Document;
@@ -89,6 +90,9 @@ beforeEach(function () {
     // M5a: notas de empenho entram na varredura (rotas com {commitmentNote}).
     $this->a['commitmentNote'] = CommitmentNote::factory()->forTender($this->a['tender'])->create();
     $this->b['commitmentNote'] = CommitmentNote::factory()->forTender($this->b['tender'])->create();
+    // M5b: itens de empenho entram na varredura (rotas de compra com {commitmentNoteItem}).
+    $this->a['commitmentNoteItem'] = CommitmentNoteItem::factory()->forNote($this->a['commitmentNote'])->create();
+    $this->b['commitmentNoteItem'] = CommitmentNoteItem::factory()->forNote($this->b['commitmentNote'])->create();
     // A varredura toca todas as rotas de exportação (mais que 10 por minuto, o limite de produção).
     config(['ehda.rate_limits.exports_per_minute' => 1000]);
 
@@ -147,7 +151,7 @@ it('answers 404 (never 403/200) for a record of company B on every scanned route
 
     foreach ($this->b as $record) {
         $fresh = $record::withoutGlobalScopes()->find($record->id);
-        $label = $record instanceof Tender || $record instanceof Quote || $record instanceof CommitmentNote ? 'number' : 'name';
+        $label = $record instanceof CommitmentNoteItem ? 'unit_price' : ($record instanceof Tender || $record instanceof Quote || $record instanceof CommitmentNote ? 'number' : 'name');
         expect($fresh)->not->toBeNull()->and($fresh->{$label})->toBe($record->{$label});
     }
     Storage::disk('local')->assertExists($this->b['document']->path);

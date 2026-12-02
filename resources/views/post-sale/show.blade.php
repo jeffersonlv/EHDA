@@ -47,6 +47,8 @@
             </table>
         </section>
     @else
+        <x-post-sale.stepper :steps="$steps" :show-margin="$see->financials" />
+
         <section class="card">
             <div class="card-header">
                 <div>
@@ -155,6 +157,14 @@
 
         @if (! $hasRemaining && $tender->commitmentNotes->isNotEmpty())
             <p class="text-sm text-ink-muted">{{ __('post_sale.flow.all_committed') }}</p>
+        @endif
+
+        @if ($tender->commitmentNotes->isNotEmpty())
+            @php $lines = $tender->commitmentNotes->flatMap(fn ($n) => $n->items->map(fn ($l) => [$n, $l])); @endphp
+            @include('post-sale._purchases')
+            @if ($see->financials)
+                @include('post-sale._margins')
+            @endif
         @endif
     @endif
 </x-layouts.app>

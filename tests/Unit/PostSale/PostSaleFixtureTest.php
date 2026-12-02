@@ -2,6 +2,7 @@
 
 use App\Support\PostSale\AwardedTotal;
 use App\Support\PostSale\CommitmentArithmetic;
+use App\Support\PostSale\ItemMargin;
 use App\Support\PostSale\ItemMarginInput;
 use App\Support\PostSale\MarginCalculator;
 use App\Support\PostSale\PostSaleException;
@@ -31,7 +32,7 @@ dataset('consolidated margin cases', function () {
     return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
 });
 
-function marginFromFixture(array $i): \App\Support\PostSale\ItemMargin
+function marginFromFixture(array $i): ItemMargin
 {
     return MarginCalculator::item(ItemMarginInput::fromStrings($i['sale_unit_price'], $i['quantity'], $i['unit_cost'], $i['freight'], $i['estimated_tax_pct']));
 }

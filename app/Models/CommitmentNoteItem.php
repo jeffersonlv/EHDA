@@ -11,6 +11,7 @@ use Database\Factories\CommitmentNoteItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Linha da nota de empenho (M5a): item VENCIDO do mesmo edital. Sem auditoria própria: o serviço audita
@@ -51,6 +52,11 @@ class CommitmentNoteItem extends Model
     public function tenderItem(): BelongsTo
     {
         return $this->belongsTo(TenderItem::class);
+    }
+
+    public function purchase(): HasOne
+    {
+        return $this->hasOne(Purchase::class);
     }
 
     /**

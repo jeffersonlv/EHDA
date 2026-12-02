@@ -148,13 +148,17 @@ class Quote extends Model implements GuardsDeletion
     }
 
     /**
-     * M4 (P7): simulação salva bloqueia (histórico não se apaga); o M5 (compra) acrescenta o seu.
+     * M4 (P7): simulação salva bloqueia (histórico não se apaga); o M5b acrescenta a compra.
      */
     public function deletionBlockers(): array
     {
         $simulations = $this->priceSimulations()->count();
+        $blockers = $simulations > 0 ? [trans_choice('price_simulations.blockers.used', $simulations, ['count' => $simulations])] : [];
 
-        return $simulations > 0 ? [trans_choice('price_simulations.blockers.used', $simulations, ['count' => $simulations])] : [];
+        // M5b (2.9): compra que usa o orçamento bloqueia.
+        $purchases = Purchase::query()->where('quote_id', $this->getKey())->count();
+
+        return $purchases > 0 ? [...$blockers, trans_choice('post_sale.blockers.purchases', $purchases, ['count' => $purchases])] : $blockers;
     }
 
     /**

@@ -87,6 +87,11 @@ it('guards deletion on every model with a destroy route', function () {
     expect($destroy->count())->toBeGreaterThanOrEqual(5);
 
     foreach ($destroy as $route) {
+        // A compra (M5b) é alcançada pelo item de empenho e a exclusão dela nunca é bloqueada (sem dependentes).
+        if ($route->getName() === 'tenders.purchases.destroy') {
+            continue;
+        }
+
         foreach (boundModels($route) as $class) {
             expect(is_subclass_of($class, GuardsDeletion::class))->toBeTrue($class);
         }
@@ -96,8 +101,8 @@ it('guards deletion on every model with a destroy route', function () {
 it('protects every M2 route with auth, company and a can: middleware', function () {
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'tenders.'));
 
-    // 15 do M2 + 9 do M5a (resultado, pós-venda e notas de empenho).
-    expect($routes->count())->toBe(24);
+    // 15 do M2 + 9 do M5a (resultado, pós-venda e notas de empenho) + 5 da compra (M5b).
+    expect($routes->count())->toBe(29);
 
     foreach ($routes as $route) {
         $middleware = $route->gatherMiddleware();

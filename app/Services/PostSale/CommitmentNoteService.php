@@ -195,6 +195,15 @@ class CommitmentNoteService
             $keep[] = $row->getKey();
         }
 
+        // M5b (2.9): linha com compra não sai do empenho (a FK restrict é a rede de segurança).
+        $removed = $note->items()->whereNotIn('id', $keep)->with('tenderItem:id,number')->get();
+
+        foreach ($removed as $row) {
+            if ($row->purchase()->exists()) {
+                throw ValidationException::withMessages(['items' => __('post_sale.validation.item_has_purchase_removed', ['number' => $row->tenderItem->number])]);
+            }
+        }
+
         $note->items()->whereNotIn('id', $keep)->delete();
     }
 

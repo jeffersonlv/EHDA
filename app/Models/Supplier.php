@@ -88,8 +88,12 @@ class Supplier extends Model implements GuardsDeletion
     public function deletionBlockers(): array
     {
         $quotes = $this->quotes()->count();
+        $blockers = $quotes > 0 ? [trans_choice('quotes.blockers.supplier', $quotes, ['count' => $quotes])] : [];
 
-        return $quotes > 0 ? [trans_choice('quotes.blockers.supplier', $quotes, ['count' => $quotes])] : [];
+        // M5b (2.9): compra que usa o fornecedor bloqueia.
+        $purchases = Purchase::query()->where('supplier_id', $this->getKey())->count();
+
+        return $purchases > 0 ? [...$blockers, trans_choice('post_sale.blockers.purchases', $purchases, ['count' => $purchases])] : $blockers;
     }
 
     public function quotes(): HasMany
