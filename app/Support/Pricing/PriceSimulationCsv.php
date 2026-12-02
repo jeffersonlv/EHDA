@@ -4,6 +4,7 @@ namespace App\Support\Pricing;
 
 use App\Models\Company;
 use App\Models\PriceSimulation;
+use App\Support\CsvNumber;
 use App\Support\Money;
 
 /**
@@ -63,9 +64,9 @@ final class PriceSimulationCsv
             'final_price' => $money($result->finalCents),
             'final_total' => $money($result->finalTotalCents),
             'reference' => $s->reference_price === null ? null : Money::input((string) $s->reference_price),
-            'net_margin' => $money($result->netMarginCents),
-            'net_margin_pct' => $result->netMarginBp === null ? null : rtrim(Money::formatPercent($result->netMarginBp), '%'),
-            'net_margin_total' => $money($result->netMarginTotalCents),
+            'net_margin' => CsvNumber::of($money($result->netMarginCents)),
+            'net_margin_pct' => $result->netMarginBp === null ? null : CsvNumber::of(rtrim(Money::formatPercent($result->netMarginBp), '%')),
+            'net_margin_total' => CsvNumber::of($money($result->netMarginTotalCents)),
             'verdict' => $s->verdict()?->label() ?? __('price_simulations.no_verdict'),
             'saved_at' => $s->created_at->setTimezone($company->timezone())->format(__('app.formats.date').' H:i'),
             'saved_by' => $s->relationLoaded('creator') ? $s->creator?->name : null,

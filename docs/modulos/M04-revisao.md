@@ -46,3 +46,14 @@ Sem vírgula, o ponto é decimal: "1.000" em Quantidade vale 1 unidade, não mil
 - **CSV, throttle, auditoria, exclusão:** neutralização de `= + - @ TAB CR` mantida para textos (exceto REV4-01), `throttle:exports`, auditoria de criar/corrigir/excluir (`Auditable`) e de `price_simulations.exported` (com `with_margins`), bloqueios P7 em orçamento, produto, item (remoção e troca de produto) e edital com FK `restrict` de rede; `$fillable` só com entradas (teste de arquitetura), `forceFill` no serviço; `safe()->only` nas entradas.
 - **Mudanças em testes M1-M3:** `NavigationTest` (Calculadora passou a aparecer), `QuotesPermissionTest` (rota falsa removida, a real existe), `QuoteAnswerTest` e `QuoteComparisonPageTest` (`assertDontSee('Simular')` virou `assertSee`, para quem vê a Calculadora) e `M01IsolationQaTest` (simulação entra na varredura) refletem o comportamento pretendido; nenhuma asserção foi enfraquecida. `PriceCalculatorFixtureTest` (teste do diretor): só `base_path()` → `dirname(__DIR__, 2)` no dataset, mesmo arquivo de vetores; benigno, mas é arquivo de aceite do diretor e convém ele ratificar.
 - **Lacunas de teste (cobrem REV4-01/02):** nenhum teste de CSV com valor negativo nem de campo-array no formulário.
+
+## Correções aplicadas pelo diretor (02/12/2026)
+
+- **REV4-01:** novo `App\Support\CsvNumber`; números formatados pelo sistema (margem líquida unitária, % e total) passam sem apóstrofo. Texto do usuário continua neutralizado (inclusive `-2`, regra do M0). Testes: unitário em `CsvExporterTest` e exportação com margem negativa em `PriceSimulationFlowTest`.
+- **REV4-02:** `old()` só com valores texto, no controller e no Blade. Teste: POST com `cost[]` seguido de GET dá 200.
+- **REV4-03:** `Money::parse` remove qualquer espaço Unicode (`/\s+/u`), igual ao `normalize()` do JS. Teste com NBSP e tab.
+- **REV4-04:** `SimulationVisibility::$products` removido.
+- **Ratificado:** a troca `base_path()` → `dirname(__DIR__, 2)` no `PriceCalculatorFixtureTest`.
+- **Backlog:** REV4-05 ("Salvar como nova" sem Ver perde origem/produto) → M6, junto das telas de permissão; REV4-06 (controller menos fino) → refatoração oportuna; REV4-07 = REV3-03 (entrada numérica brasileira) → M6/M8.
+
+Suíte: 1139 Pest, 46 Vitest, Pint OK.

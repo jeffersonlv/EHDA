@@ -56,3 +56,8 @@ it('keeps float and rounding helpers out of the calculator classes (integers onl
         expect($code)->not->toMatch('/\((float|double)\)|floatval\(|\bround\(|\bfloor\(|\bceil\(|bcdiv|bcmul|gmp_/');
     }
 });
+
+it('parses values pasted with a non-breaking space or tab, like the JS mirror (REV4-03)', function () {
+    expect(Money::parse("1\u{00A0}234,56"))->toBe('1234.56')
+        ->and(Money::parse("\t11,80 "))->toBe('11.80');
+});

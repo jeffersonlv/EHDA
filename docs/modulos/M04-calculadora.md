@@ -419,3 +419,7 @@ Mais: `roundDiv` com `d = 0` ⇒ erro; nenhum `float` em `PriceCalculator`/`Mone
 - O seletor "Partir de um orçamento", "Salvar como nova" e o resumo no EditalDetalhe entraram (nada foi cortado). O resumo do edital mostra só contagens, nunca margem.
 
 **Verificação:** `php artisan test`, `npx vitest run`, `vendor/bin/pint --test`, `npm run build`, `migrate:fresh --seed` e rollback de `--step=2` seguido de `migrate` (SQLite). Conferido em Chrome headless a 390 e 1440 px (sem rolagem horizontal, sem erro de CSP no console, cálculo ao vivo e bloqueio de "Salvar" com 50% + 50%). Prints apagados. MySQL (`hostinger-dev`) e 768 px não foram exercitados nesta sessão.
+
+## Aceite (02/12/2026)
+
+**Aceito pelo diretor de TI.** Revisão única: aprovado com correções (0 alta, 1 média, 6 baixas); REV4-01 a 04 corrigidas pelo diretor, REV4-05 a 07 no backlog (ver `M04-revisao.md`). 1139 testes Pest e 46 Vitest passando. Pendente fora do ambiente: migrations no MySQL e conferência em 768 px.

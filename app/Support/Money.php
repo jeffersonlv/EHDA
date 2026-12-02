@@ -68,7 +68,7 @@ final class Money
      */
     public static function parse(string $value): string
     {
-        $value = str_replace(' ', '', trim($value));
+        $value = (string) preg_replace('/\s+/u', '', $value); // igual ao normalize() do pricing.js (REV4-03)
 
         if (str_contains($value, ',')) {
             $value = str_replace(['.', ','], ['', '.'], $value);

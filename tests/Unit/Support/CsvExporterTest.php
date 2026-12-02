@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\CsvExporter;
+use App\Support\CsvNumber;
 use App\Support\Search;
 
 it('prefixes formula-looking cells with an apostrophe', function (string $value, string $expected) {
@@ -25,4 +26,9 @@ it('writes ; separated lines with quoting', function () {
 it('escapes LIKE wildcards with !', function () {
     expect(Search::like('50%_off!'))->toBe('%50!%!_off!!%')
         ->and(Search::like('papel'))->toBe('%papel%');
+});
+
+it('passes system-formatted numbers through and still neutralizes user text (REV4-01)', function () {
+    expect(CsvExporter::cell(new CsvNumber('-5,50')))->toBe('-5,50')
+        ->and(CsvExporter::cell('-5,50'))->toBe("'-5,50");
 });

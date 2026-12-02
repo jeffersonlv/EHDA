@@ -272,3 +272,21 @@ it('edits the reference price in the tender item form and keeps it when the fiel
     $this->get(route('tenders.edit', $this->world['tender']))->assertSee('value="17,90"', false);
     $this->get(route('tenders.show', $this->world['tender']))->assertSee('Ref. R$ 17,90')->assertSee('Simular');
 });
+
+it('exports a negative net margin as a plain number, without the formula apostrophe (REV4-01)', function () {
+    PriceSimulation::factory()->standalone()->create(['company_id' => $this->company->id, 'title' => '-titulo', 'cost' => '10.00', 'freight' => '0.00', 'reference_price' => '5.00']);
+
+    $csv = $this->actingAs($this->admin)->get(route('price-simulations.export'))->assertOk()->streamedContent();
+
+    expect($csv)->toMatch('/;-\d+,\d{2};/')
+        ->and($csv)->not->toMatch("/'-\d+,\d{2}/")
+        ->and($csv)->toContain("'-titulo");
+});
+
+it('ignores a field forged as an array when the form comes back after validation (REV4-02)', function () {
+    $this->actingAs($this->admin)->from(route('price-simulations.index'))
+        ->post(route('price-simulations.store'), simulationPayload(['cost' => ['x']]))
+        ->assertSessionHasErrors('cost');
+
+    $this->actingAs($this->admin)->get(route('price-simulations.index'))->assertOk();
+});

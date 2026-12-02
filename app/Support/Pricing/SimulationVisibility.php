@@ -19,7 +19,6 @@ final class SimulationVisibility
         public readonly bool $marginsExport,
         public readonly bool $quotes,
         public readonly bool $tenders,
-        public readonly bool $products,
     ) {}
 
     public static function for(User $user): self
@@ -31,7 +30,6 @@ final class SimulationVisibility
             $resolver->allows($user, Module::Financials, PermissionAction::Export),
             $resolver->allows($user, Module::Quotes),
             $resolver->allows($user, Module::Tenders),
-            $resolver->allows($user, Module::Products),
         );
     }
 }

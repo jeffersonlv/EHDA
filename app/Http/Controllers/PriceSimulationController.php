@@ -158,7 +158,8 @@ class PriceSimulationController extends Controller
         $company = $request->user()->company;
         $values = array_merge(['title' => ''], $values);
         // Depois de um erro de validação o formulário volta com o old(): o resultado acompanha o que está na tela.
-        $effective = array_merge($values, array_map('strval', array_intersect_key($request->old() ?? [], $values)));
+        // Só valores texto: um campo forjado como array não pode derrubar a tela (REV4-02).
+        $effective = array_merge($values, array_filter(array_intersect_key($request->old() ?? [], $values), 'is_string'));
         $result ??= $this->tryResult($effective);
 
         return view('calculator.index', [

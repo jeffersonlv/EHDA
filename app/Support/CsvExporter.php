@@ -70,6 +70,10 @@ final class CsvExporter
             return '';
         }
 
+        if ($value instanceof CsvNumber) {
+            return $value->text;
+        }
+
         $text = is_bool($value) ? ($value ? '1' : '0') : (string) $value;
         $start = ltrim($text, ' ');
 

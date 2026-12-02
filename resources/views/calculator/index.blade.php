@@ -20,7 +20,7 @@
     $texts = collect(['worth_it', 'not_worth_it', 'no_verdict', 'verdict_worth_text', 'verdict_not_worth_text', 'verdict_none_text', 'total_for', 'out_of_range', 'js_invalid', 'js_too_many', 'how_reference_needed'])
         ->mapWithKeys(fn ($key) => [$key => __('price_simulations.'.$key)])->put('sum', __('price_simulations.validation.sum'))->all();
     $totalLabel = __('price_simulations.total_for', ['quantity' => $r ? Money::formatMilli($i->quantityMilli) : '', 'unit' => $unit]);
-    $field = fn (string $name) => old($name, $values[$name] ?? '');
+    $field = fn (string $name) => is_string($old = old($name, $values[$name] ?? '')) ? $old : ($values[$name] ?? '');
     $originLine = null;
     if ($item && $see->tenders) {
         $originLine = collect([$item->tender->number, __('price_simulations.item_n', ['number' => $item->number]), $item->relationLoaded('product') ? $item->product?->name : null])->filter()->implode(' · ');
