@@ -33,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Produção: URLs sempre de APP_URL (sem Host do request), cookie secure, debug desligado.
-        ProductionHardening::apply($this->app->isProduction());
+        ProductionHardening::apply($this->app->environment(['production', 'staging'])); // homologação pública = mesmas proteções
 
         // Fora de produção, erros de modelagem aparecem cedo (lazy loading, atributo inexistente,
         // atributo descartado na atribuição em massa).
