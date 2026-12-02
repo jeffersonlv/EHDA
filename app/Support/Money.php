@@ -84,4 +84,107 @@ final class Money
     {
         return $decimal === null ? '' : str_replace('.', ',', $decimal);
     }
+
+    /**
+     * Divisão inteira com meio-para-cima simétrico (meio centavo se afasta do zero): 2,5 → 3; −312,5 → −313 (M4, 2.1).
+     * Sem float: 2·|n| + |d| nunca passa de PHP_INT_MAX nos limites da calculadora; se passar, OverflowException.
+     */
+    public static function roundDiv(int $n, int $d): int
+    {
+        if ($d === 0) {
+            throw new \DivisionByZeroError('Division by zero');
+        }
+
+        $numerator = abs($n);
+        $denominator = abs($d);
+
+        if ($numerator > intdiv(PHP_INT_MAX - $denominator, 2)) {
+            throw new \OverflowException('Integer overflow in roundDiv.');
+        }
+
+        $quotient = intdiv(2 * $numerator + $denominator, 2 * $denominator);
+
+        return ($n < 0) === ($d < 0) ? $quotient : -$quotient;
+    }
+
+    /**
+     * Teto da divisão (n ≥ 0, d > 0): usado só no valor final da calculadora (decisão P3).
+     */
+    public static function ceilDiv(int $n, int $d): int
+    {
+        if ($d <= 0 || $n < 0) {
+            throw new \InvalidArgumentException('ceilDiv expects n >= 0 and d > 0.');
+        }
+
+        if ($n > PHP_INT_MAX - $d) {
+            throw new \OverflowException('Integer overflow in ceilDiv.');
+        }
+
+        return intdiv($n + $d - 1, $d);
+    }
+
+    /**
+     * Valor unitário (centavos) × quantidade (milésimos), meio-para-cima; null em estouro (a tela mostra "—").
+     */
+    public static function multiplyMilli(int $cents, int $milli): ?int
+    {
+        if ($cents === 0 || $milli === 0) {
+            return 0;
+        }
+
+        if (abs($cents) > intdiv(PHP_INT_MAX - 1000, 2 * $milli)) {
+            return null;
+        }
+
+        return self::roundDiv($cents * $milli, 1000);
+    }
+
+    /**
+     * Decimal com ponto e até $decimals casas ("8.5", "11", "0.001") → inteiro escalado (850 com 2 casas).
+     * Mais casas do que o permitido, sinal ou lixo → null (a entrada nunca é arredondada).
+     */
+    public static function scaled(string $decimal, int $decimals): ?int
+    {
+        if (preg_match('/^(\d{1,12})(?:\.(\d{1,'.$decimals.'}))?$/', $decimal, $m) !== 1) {
+            return null;
+        }
+
+        return ((int) $m[1]) * (10 ** $decimals) + (int) str_pad($m[2] ?? '', $decimals, '0');
+    }
+
+    /**
+     * "8.5" → 850 (centésimos de ponto percentual); null se inválido.
+     */
+    public static function percentToBasisPoints(string $percent): ?int
+    {
+        return self::scaled(self::parse($percent), 2);
+    }
+
+    /**
+     * "400" → 400000, "12.5" → 12500 (milésimos); null se inválido.
+     */
+    public static function quantityToMilli(string $quantity): ?int
+    {
+        return self::scaled(self::parse($quantity), 3);
+    }
+
+    /**
+     * 2447 → "24,47%" (sempre 2 casas).
+     */
+    public static function formatPercent(int $bp): string
+    {
+        $abs = abs($bp);
+
+        return ($bp < 0 ? '-' : '').number_format(intdiv($abs, 100), 0, ',', '.').','.str_pad((string) ($abs % 100), 2, '0', STR_PAD_LEFT).'%';
+    }
+
+    /**
+     * 12500 → "12,5" (milésimos sem zeros à direita), para exibir a quantidade.
+     */
+    public static function formatMilli(int $milli): string
+    {
+        $frac = rtrim(str_pad((string) ($milli % 1000), 3, '0', STR_PAD_LEFT), '0');
+
+        return number_format(intdiv($milli, 1000), 0, ',', '.').($frac === '' ? '' : ','.$frac);
+    }
 }

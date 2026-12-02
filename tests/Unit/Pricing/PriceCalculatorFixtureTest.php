@@ -6,7 +6,7 @@ use App\Support\Pricing\PriceInput;
 use App\Support\Pricing\PriceOutOfRange;
 
 dataset('price cases', function () {
-    $cases = json_decode(file_get_contents(base_path('tests/Fixtures/price-calculator-cases.json')), true)['cases'];
+    $cases = json_decode(file_get_contents(dirname(__DIR__, 2).'/Fixtures/price-calculator-cases.json'), true)['cases'];
 
     return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
 });
