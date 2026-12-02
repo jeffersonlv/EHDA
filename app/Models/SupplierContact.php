@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Contato do fornecedor (ADR-0005). Escrito só pelo SupplierService (sem rota própria, D1).
@@ -47,6 +48,11 @@ class SupplierContact extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class, 'contact_id');
     }
 
     /**

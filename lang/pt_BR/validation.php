@@ -94,5 +94,7 @@ return [
         'to' => 'data final',
         'session_date' => 'data da sessão',
         'session_time' => 'horário da sessão',
+        'suppliers' => 'fornecedores',
+        'tender_item' => 'item do edital',
     ],
 ];

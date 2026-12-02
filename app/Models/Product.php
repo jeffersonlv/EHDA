@@ -57,15 +57,32 @@ class Product extends Model implements GuardsDeletion
         return $this->hasMany(TenderItem::class);
     }
 
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class);
+    }
+
     /**
-     * Plano 2.9: item de edital bloqueia (M2, + FK restrictOnDelete em tender_items.product_id);
-     * orçamento e simulação entram no M3/M4. Permitido: os vínculos com fornecedores somem pela FK.
+     * Plano 2.9: item de edital bloqueia (M2, + FK restrictOnDelete em tender_items.product_id) e
+     * orçamento também (M3, tabela 2.7, + FK em quotes.product_id); a simulação entra no M4.
+     * Permitido: os vínculos com fornecedores somem pela FK.
      */
     public function deletionBlockers(): array
     {
+        $blockers = [];
         $count = $this->tenderItems()->distinct()->count('tender_id');
 
-        return $count > 0 ? [trans_choice('tenders.blockers.product', $count, ['count' => $count])] : [];
+        if ($count > 0) {
+            $blockers[] = trans_choice('tenders.blockers.product', $count, ['count' => $count]);
+        }
+
+        $quotes = $this->quotes()->count();
+
+        if ($quotes > 0) {
+            $blockers[] = trans_choice('quotes.blockers.product', $quotes, ['count' => $quotes]);
+        }
+
+        return $blockers;
     }
 
     /**

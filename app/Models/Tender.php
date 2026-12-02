@@ -148,6 +148,13 @@ class Tender extends Model implements GuardsDeletion
             $blockers[] = __('tenders.blockers.results');
         }
 
+        // M3 (P4): item com orçamento vinculado bloqueia (histórico não se apaga).
+        $withQuotes = $this->items()->whereHas('quotes')->count();
+
+        if ($withQuotes > 0) {
+            $blockers[] = trans_choice('quotes.blockers.tender', $withQuotes, ['count' => $withQuotes]);
+        }
+
         return $blockers;
     }
 

@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Models\Company;
 use App\Models\Document;
+use App\Models\Quote;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
 use Illuminate\Http\UploadedFile;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -26,6 +28,10 @@ class DocumentStorage
 {
     private const DISK = 'local';
 
+    public const DOCUMENTS = 'documents';
+
+    public const QUOTES = 'quotes';
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly DeletionGuard $guard,
@@ -36,7 +42,7 @@ class DocumentStorage
      */
     public function create(Company $company, array $data, UploadedFile $file): Document
     {
-        return $this->createWithQuota($company, $file, function (array $stored) use ($data) {
+        return $this->createWithQuota($company, $file, function (?array $stored) use ($data) {
             $document = new Document($data);
             $document->forceFill($stored);
             $document->save();
@@ -46,28 +52,42 @@ class DocumentStorage
     }
 
     /**
-     * Grava o PDF e cria a linha com a cota conferida dentro da transação, com a empresa
-     * travada (SEC1-02, S-01). Vale para documentos gerais (M1) e específicos de edital (M2).
-     * $persist recebe o que store() devolveu, cria e salva o Document; se a transação falhar,
-     * o arquivo novo é apagado.
+     * Grava o PDF e cria/atualiza a linha com a cota conferida dentro da transação, com a empresa
+     * travada (SEC1-02, S-01). Vale para documentos gerais (M1), específicos de edital (M2) e PDFs
+     * de orçamento (M3, $folder = 'quotes'; a cota é uma só por empresa). $persist recebe o que
+     * store() devolveu (null se não veio arquivo), roda dentro da transação e devolve o resultado;
+     * se a transação falhar, o arquivo novo é apagado. Quem troca um arquivo chama ensureQuota()
+     * dentro do $persist com o tamanho liberado, já com a linha travada.
      *
-     * @param  callable(array{path: string, original_name: string, size: int}): Document  $persist
+     * @template T
+     *
+     * @param  callable(?array{path: string, original_name: string, size: int}): T  $persist
+     * @return T
      */
-    public function createWithQuota(Company $company, UploadedFile $file, callable $persist): Document
+    public function createWithQuota(Company $company, ?UploadedFile $file, callable $persist, string $folder = self::DOCUMENTS)
     {
-        // Conferência rápida antes de gravar o arquivo; a que vale é a de dentro da transação (S-01).
-        $this->ensureQuota($company, (int) $file->getSize());
-        $stored = $this->store($file, $company);
+        $stored = null;
+
+        if ($file !== null) {
+            // Conferência rápida antes de gravar o arquivo; a que vale é a de dentro da transação (S-01).
+            $this->ensureQuota($company, (int) $file->getSize());
+            $stored = $this->store($file, $company, $folder);
+        }
 
         try {
             return DB::transaction(function () use ($company, $stored, $persist) {
                 $this->lockCompany($company);
-                $this->ensureQuota($company, $stored['size']);
+
+                if ($stored !== null) {
+                    $this->ensureQuota($company, $stored['size']);
+                }
 
                 return $persist($stored);
             });
         } catch (Throwable $e) {
-            Storage::disk(self::DISK)->delete($stored['path']);
+            if ($stored !== null) {
+                Storage::disk(self::DISK)->delete($stored['path']);
+            }
 
             throw $e;
         }
@@ -78,9 +98,9 @@ class DocumentStorage
      *
      * @return array{path: string, original_name: string, size: int}
      */
-    public function store(UploadedFile $file, Company $company): array
+    public function store(UploadedFile $file, Company $company, string $folder = self::DOCUMENTS): array
     {
-        $directory = $this->directory($company);
+        $directory = $this->directory($company, $folder);
         $name = Str::uuid().'.pdf';
 
         Storage::disk(self::DISK)->putFileAs($directory, $file, $name);
@@ -162,11 +182,12 @@ class DocumentStorage
     }
 
     /**
-     * Espaço usado pelos documentos da empresa (gerais e de editais), em bytes.
+     * Espaço usado pela empresa (documentos gerais, de editais e PDFs de orçamento), em bytes: cota única.
      */
     public function usedBytes(Company $company): int
     {
-        return (int) Document::query()->forCompany($company)->sum('size');
+        return (int) Document::query()->forCompany($company)->sum('size')
+            + (int) Quote::query()->forCompany($company)->sum('datasheet_size');
     }
 
     public function quotaBytes(): int
@@ -216,16 +237,26 @@ class DocumentStorage
     public function download(Document $document): StreamedResponse
     {
         $company = $document->company()->firstOrFail();
-        $path = (string) $document->path;
-        $disk = Storage::disk(self::DISK);
-
-        if (! $this->insideCompanyFolder($path, $company) || ! $disk->exists($path)) {
-            throw new NotFoundHttpException;
-        }
+        $response = $this->downloadPdf((string) $document->path, $document->original_name, $company);
 
         $this->audit->log('documents.downloaded', $document);
 
-        $response = $disk->download($path, $document->original_name, [
+        return $response;
+    }
+
+    /**
+     * Download do PDF de uma pasta da empresa: sempre "attachment" (SEC1-05), application/pdf,
+     * private, no-store. Caminho fora da pasta da empresa ou arquivo ausente → 404.
+     */
+    public function downloadPdf(string $path, string $name, Company $company, string $folder = self::DOCUMENTS): StreamedResponse
+    {
+        $disk = Storage::disk(self::DISK);
+
+        if (! $this->insideCompanyFolder($path, $company, $folder) || ! $disk->exists($path)) {
+            throw new NotFoundHttpException;
+        }
+
+        $response = $disk->download($path, $name, [
             'Content-Type' => 'application/pdf',
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
@@ -234,12 +265,22 @@ class DocumentStorage
     }
 
     /**
+     * Apaga um arquivo (sempre depois do commit).
+     */
+    public function discard(?string $path): void
+    {
+        if ($path !== null && $path !== '') {
+            Storage::disk(self::DISK)->delete($path);
+        }
+    }
+
+    /**
      * Confere que o caminho gravado é um PDF direto na pasta da empresa do documento
      * (defesa contra linha adulterada: outra empresa, "..", subpastas).
      */
-    public function insideCompanyFolder(string $path, Company $company): bool
+    public function insideCompanyFolder(string $path, Company $company, string $folder = self::DOCUMENTS): bool
     {
-        $prefix = $this->directory($company);
+        $prefix = $this->directory($company, $folder);
 
         return str_starts_with($path, $prefix)
             && preg_match('/^[0-9a-f-]{36}\.pdf$/', substr($path, strlen($prefix))) === 1;
@@ -279,8 +320,12 @@ class DocumentStorage
         Company::query()->whereKey($company->getKey())->lockForUpdate()->first();
     }
 
-    private function directory(Company $company): string
+    private function directory(Company $company, string $folder = self::DOCUMENTS): string
     {
-        return $company->storagePath().'/documents/';
+        if (! in_array($folder, [self::DOCUMENTS, self::QUOTES], true)) {
+            throw new InvalidArgumentException("Pasta de arquivos desconhecida: {$folder}.");
+        }
+
+        return $company->storagePath().'/'.$folder.'/';
     }
 }

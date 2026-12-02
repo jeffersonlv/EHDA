@@ -82,12 +82,19 @@ class Supplier extends Model implements GuardsDeletion
     }
 
     /**
-     * Plano 2.9 / P5: qualquer orçamento (M3) ou compra (M5) bloqueia; o fornecedor pode ser desativado.
+     * Plano 2.9 / P5: qualquer orçamento (M3, aguardando ou respondido) ou compra (M5) bloqueia; o fornecedor pode ser desativado.
      * Permitido: contatos saem pelo SupplierService (auditados, S-04); vínculos somem pela FK.
      */
     public function deletionBlockers(): array
     {
-        return [];
+        $quotes = $this->quotes()->count();
+
+        return $quotes > 0 ? [trans_choice('quotes.blockers.supplier', $quotes, ['count' => $quotes])] : [];
+    }
+
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class);
     }
 
     /**

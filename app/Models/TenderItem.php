@@ -10,6 +10,7 @@ use Database\Factories\TenderItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Item do edital (ADR-0010). Sem rota nem policy própria: editado no formulário do edital.
@@ -46,6 +47,11 @@ class TenderItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class);
     }
 
     public function informedBy(): BelongsTo

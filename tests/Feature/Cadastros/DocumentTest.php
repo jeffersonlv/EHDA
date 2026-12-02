@@ -201,9 +201,9 @@ it('rechecks the quota inside the locked transaction, so a concurrent upload can
             parent::__construct($audit, $guard);
         }
 
-        public function store(UploadedFile $file, Company $company): array
+        public function store(UploadedFile $file, Company $company, string $folder = 'documents'): array
         {
-            $stored = parent::store($file, $company);
+            $stored = parent::store($file, $company, $folder);
             Document::factory()->create(['company_id' => $this->company->id, 'name' => 'Concorrente', 'size' => 1024 * 1024 - 100]);
 
             return $stored;

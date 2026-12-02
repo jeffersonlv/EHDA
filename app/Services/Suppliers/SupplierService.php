@@ -29,6 +29,10 @@ class SupplierService
      */
     public function save(Supplier $supplier, array $data): Supplier
     {
+        if ($supplier->exists && array_key_exists('contacts', $data)) {
+            $this->assertContactsRemovable($supplier, $data['contacts'] ?? []);
+        }
+
         return DB::transaction(function () use ($supplier, $data) {
             if ($supplier->exists) {
                 $supplier->newQuery()->whereKey($supplier->getKey())->lockForUpdate()->first();
@@ -47,6 +51,31 @@ class SupplierService
 
             return $supplier;
         });
+    }
+
+    /**
+     * M3 (tabela 2.7): contato usado em orçamento não sai. Conferido antes de qualquer gravação;
+     * a tentativa é auditada (só o UUID do contato, sem nome — SEC1-06) e nada muda.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function assertContactsRemovable(Supplier $supplier, array $rows): void
+    {
+        $kept = array_values(array_filter(array_map(fn ($row) => $row['uuid'] ?? null, $rows)));
+        $removed = SupplierContact::query()->where('supplier_id', $supplier->getKey())->whereNotIn('uuid', $kept)
+            ->withCount('quotes')->get()->filter(fn (SupplierContact $c) => $c->quotes_count > 0);
+
+        if ($removed->isEmpty()) {
+            return;
+        }
+
+        foreach ($removed as $contact) {
+            $this->audit->log('supplier_contacts.delete_blocked', $contact, ['reasons' => ['quotes' => $contact->quotes_count]]);
+        }
+
+        $contact = $removed->first();
+
+        throw ValidationException::withMessages(['contacts' => trans_choice('quotes.blockers.contact', $contact->quotes_count, ['name' => $contact->name, 'count' => $contact->quotes_count])]);
     }
 
     /**
