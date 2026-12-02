@@ -548,3 +548,7 @@ Escopo: só os itens [a]. Compra, NF, margem, `PostSaleProgress`, `PostSaleVisib
 - REV5-03: consultas agrupadas (`CommitmentNoteItem::quantitiesByItem`) eliminam o N+1 no formulário e na validação de quantidade.
 - REV5-04: `result_informed_at/by` só mudam quando o resultado muda; alterar o preço adjudicado de item ganho com empenho é permitido, com aviso não bloqueante na tela de resultados.
 - REV5-05: `lockForUpdate` nos itens ao sincronizar a licitação e na nota recarregada ao salvar (nota removida em paralelo gera erro de validação). REV5-06 segue no backlog.
+
+## Aceite do M5a (02/12/2026)
+
+**M5a aceito pelo diretor de TI.** Revisão: aprovado com correções (0 alta, 1 média, 5 baixas), REV5-01..05 corrigidas (ver `M05a-revisao.md`). SPEC 4 atualizada para `commitment_notes`/`commitment_note_items`. Pendentes fora do ambiente: migrations e concorrência no MySQL. O M5b (compra, NF, margens) aguarda estimativa e aprovação de Jef.

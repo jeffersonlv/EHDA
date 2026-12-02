@@ -43,8 +43,8 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `tender_items` | id, uuid, company_id, tender_id, number, product_id, unit, quantity (decimal 14,3), result (`pending`, `won`, `lost`, `disqualified`, `ineligible`, `challenged`), position, awarded_unit_price, awarded_total, result_informed_at, result_informed_by, reference_price (nulo) | Resultado por item (ADR-0010) |
 | `documents` | id, uuid, company_id, tender_id (nulo = geral), type, name, original_name, path, size, valid_until | ADR-0006; só PDF até 10 MB; tipos em `DocumentType` |
 | `document_tender` | document_id, tender_id, company_id | Documentos gerais anexados a editais (ADR-0006) |
-| `commitment_notes` | id, uuid, company_id, tender_id, number, issued_at, amount | Nota de empenho (edital com ao menos um item vencido) |
-| `commitment_note_items` | id, uuid, company_id, commitment_note_id, tender_item_id, quantity, unit_price | Só itens `won` do mesmo edital (ADR-0010) |
+| `commitment_notes` | id, uuid, company_id, tender_id, number (único por edital), issued_at, amount (soma dos itens, gravada pelo servidor), created_by, updated_by | Nota de empenho (edital com ao menos um item vencido); vários por edital (M5 P5) |
+| `commitment_note_items` | id, uuid, company_id, commitment_note_id, tender_item_id, quantity, unit_price | Só itens `won` do mesmo edital (ADR-0010); soma das quantidades de todos os empenhos ≤ vencida; total do item calculado, não gravado |
 | `purchases` | id, uuid, company_id, commitment_note_item_id, supplier_id, quote_id, purchased_at, product_amount, freight, delivery_due_at, margin | Compra por item de empenho |
 | `invoices` | id, uuid, company_id, commitment_note_id, number, issued_at, tax_estimated, tax_actual, taxed_margin | |
 | `audit_logs` | id, user_id, company_id, action, subject_type, subject_id, meta (JSON), ip, created_at | OWASP A09 |
@@ -80,7 +80,7 @@ Um módulo por vez, pelo fluxo do ADR-0015. Plano detalhado de cada módulo em `
 | M2 Editais | Cadastro, itens, documentos do edital, esclarecimentos, job de status automático, fila de pendentes | ADR-0004, 0013 | Após M1 |
 | M3 Orçamentos | Solicitar, devolutiva com PDF, comparativo por produto | ADR-0008 | Após M2 |
 | M4 Calculadora | Simulação com a fórmula visível, salvar, partir de orçamento | ADR-0007 | Após M3 |
-| M5 Resultado e pós-venda | Resultado por item, empenho com itens, compra por item, NF, margem tributada | ADR-0010 | Após M4 |
+| M5 Resultado e pós-venda | **M5a (aceito):** resultado por item, empenho com itens. **M5b:** compra por item, NF, margem tributada | ADR-0010 | M5a aceito em 02/12/2026; M5b aguarda aprovação |
 | M6 Dashboard e configurações | Indicadores, alertas, telas de perfis, usuários e permissões individuais, CRUD de empresas (admin da plataforma) | ADR-0012 | Após M5 |
 | M7 Identidade visual | Verde no tom do Palmeiras | ADR-0011 | Agendado para depois |
 | M8 Lançamento | Revisão OWASP completa, ZAP baseline, deploy no Hostinger | Todos | — |
