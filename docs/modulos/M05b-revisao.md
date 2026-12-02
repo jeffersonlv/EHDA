@@ -47,3 +47,7 @@ O serviço valida que o orçamento é da empresa, está respondido e é do mesmo
 ## Correções e aceite
 
 Pendente: correções de REV6-01 e REV6-02 (médias) e, de preferência na mesma rodada, REV6-03 a REV6-06. REV6-05 depende de decisão do diretor.
+
+## Correções e aceite (02/12/2026)
+
+REV6-01 a REV6-06 corrigidas pelo dev numa rodada única (commit 4c950e8, 6 testes de regressão em `PurchaseTest`). Decisão do diretor em REV6-05: com orçamento escolhido, o fornecedor da compra é obrigatoriamente o do orçamento. Mudança extra aceita: Editar e Excluir compra seguem as próprias ações (ADR-0012), não "Criar". Suíte: 1285 Pest, 75 Vitest. **M5b aceito.**

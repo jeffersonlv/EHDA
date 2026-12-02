@@ -597,3 +597,7 @@ Escopo: o reduzido por Jef (compra, margem bruta e calculada, consolidado, visib
 - REV6-04: "Registrar compra" só com Fornecedores; sem ele aparece "Requer acesso a Fornecedores". Editar e excluir passaram a seguir a ação própria (Editar/Excluir) em vez de Criar.
 - REV6-05 (decisão do diretor): com orçamento escolhido, o fornecedor da compra deve ser o do orçamento ("O fornecedor da compra deve ser o do orçamento escolhido.").
 - REV6-06: testes acrescentados (estouro, fornecedor oculto, PUT sem permissão, fornecedor × orçamento, arrays forjados). Backlog: `purchases.*` em `audit_logs` grava custo, frete e tributo; a futura tela de auditoria/histórico deve filtrá-los por "Margens" (anotar no M6). Rever a exceção de `purchases.destroy` no `RouteArchitectureTest` quando a NF chegar.
+
+## Aceite do M5b (02/12/2026)
+
+**M5b aceito pelo diretor de TI** no escopo reduzido (sem NF, margem tributada e CSV). Revisão: aprovado com correções (0 alta, 2 médias, 4 baixas), todas corrigidas (ver `M05b-revisao.md`). SPEC 4 atualizada (`purchases`; `invoices` marcada como pausada).

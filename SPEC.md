@@ -45,8 +45,8 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `document_tender` | document_id, tender_id, company_id | Documentos gerais anexados a editais (ADR-0006) |
 | `commitment_notes` | id, uuid, company_id, tender_id, number (único por edital), issued_at, amount (soma dos itens, gravada pelo servidor), created_by, updated_by | Nota de empenho (edital com ao menos um item vencido); vários por edital (M5 P5) |
 | `commitment_note_items` | id, uuid, company_id, commitment_note_id, tender_item_id, quantity, unit_price | Só itens `won` do mesmo edital (ADR-0010); soma das quantidades de todos os empenhos ≤ vencida; total do item calculado, não gravado |
-| `purchases` | id, uuid, company_id, commitment_note_item_id, supplier_id, quote_id, purchased_at, product_amount, freight, delivery_due_at, margin | Compra por item de empenho |
-| `invoices` | id, uuid, company_id, commitment_note_id, number, issued_at, tax_estimated, tax_actual, taxed_margin | |
+| `purchases` | id, uuid, company_id, commitment_note_item_id (único), supplier_id, quote_id, purchased_at, unit_cost, freight (total), delivery_days, delivery_due_at, estimated_tax_pct, created_by, updated_by | Compra por item de empenho (M5b); produto comprado e margens calculados na leitura, não gravados; só com Margens |
+| `invoices` | id, uuid, company_id, commitment_note_id, number, issued_at, tax_estimated, tax_actual, taxed_margin | **Pausado (02/12/2026):** NF e margem tributada no backlog; o desenho final está em `docs/modulos/M05-pos-venda.md` (2.4) |
 | `audit_logs` | id, user_id, company_id, action, subject_type, subject_id, meta (JSON), ip, created_at | OWASP A09 |
 
 ## 5. Regras de negócio no servidor
@@ -80,7 +80,7 @@ Um módulo por vez, pelo fluxo do ADR-0015. Plano detalhado de cada módulo em `
 | M2 Editais | Cadastro, itens, documentos do edital, esclarecimentos, job de status automático, fila de pendentes | ADR-0004, 0013 | Após M1 |
 | M3 Orçamentos | Solicitar, devolutiva com PDF, comparativo por produto | ADR-0008 | Após M2 |
 | M4 Calculadora | Simulação com a fórmula visível, salvar, partir de orçamento | ADR-0007 | Após M3 |
-| M5 Resultado e pós-venda | **M5a (aceito):** resultado por item, empenho com itens. **M5b:** compra por item, NF, margem tributada | ADR-0010 | M5a aceito em 02/12/2026; M5b aguarda aprovação |
+| M5 Resultado e pós-venda | **M5a (aceito):** resultado por item, empenho com itens. **M5b (aceito):** compra por item, margens bruta e calculada, consolidado. **Pausado:** NF, margem tributada, CSV | ADR-0010 | M5a e M5b aceitos em 02/12/2026 |
 | M6 Dashboard e configurações | Indicadores, alertas, telas de perfis, usuários e permissões individuais, CRUD de empresas (admin da plataforma) | ADR-0012 | Após M5 |
 | M7 Identidade visual | Verde no tom do Palmeiras | ADR-0011 | Agendado para depois |
 | M8 Lançamento | Revisão OWASP completa, ZAP baseline, deploy no Hostinger | Todos | — |
