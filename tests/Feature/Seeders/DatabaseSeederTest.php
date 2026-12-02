@@ -85,6 +85,19 @@ it('refuses to run outside local and testing', function () {
         ->toThrow(RuntimeException::class, 'local/testing');
 });
 
+it('runs in staging only with DEMO_SEED and a strong SEED_PASSWORD, never in production', function () {
+    app()->detectEnvironment(fn () => 'staging');
+    config(['ehda.demo_seed' => true, 'ehda.seed_password' => 'short']);
+    expect(fn () => app(DatabaseSeeder::class)->setContainer(app())->__invoke())->toThrow(RuntimeException::class, 'local/testing');
+
+    config(['ehda.seed_password' => 'Homolog-Demo-2026-Strong!']);
+    app(DatabaseSeeder::class)->setContainer(app())->__invoke();
+    expect(Company::count())->toBe(2);
+
+    app()->detectEnvironment(fn () => 'production');
+    expect(fn () => app(DatabaseSeeder::class)->setContainer(app())->__invoke())->toThrow(RuntimeException::class, 'não roda em produção');
+});
+
 it('seeds M1 registrations for both companies, with distinct names and PDFs in each company folder', function () {
     $this->seed(DatabaseSeeder::class);
 

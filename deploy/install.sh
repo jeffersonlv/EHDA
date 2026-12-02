@@ -76,6 +76,14 @@ fi
 echo "==> Banco de dados"
 "$PHP" artisan migrate --force
 
+# Homologação de demonstração (APP_ENV=staging + DEMO_SEED=true): carrega os dados fictícios uma vez.
+if grep -q '^APP_ENV=staging' .env && grep -q '^DEMO_SEED=true' .env; then
+  if ! "$PHP" artisan tinker --execute='exit(App\Models\Company::query()->exists() ? 0 : 1);' >/dev/null 2>&1; then
+    echo "==> Dados de demonstração (homologação)"
+    "$PHP" artisan db:seed --force
+  fi
+fi
+
 echo "==> Caches de produção"
 "$PHP" artisan optimize:clear
 "$PHP" artisan config:cache
@@ -84,6 +92,7 @@ echo "==> Caches de produção"
 
 if ! "$PHP" artisan tinker --execute='exit(App\Models\User::where("is_platform_admin", true)->exists() ? 0 : 1);' >/dev/null 2>&1; then
   echo "==> Criando administrador da plataforma"
+  [ -t 0 ] || { echo "Sem terminal: rode depois '$PHP artisan ehda:create-admin <email>'."; exit 0; }
   read -r -p "E-mail do administrador: " ADMIN_EMAIL
   "$PHP" artisan ehda:create-admin "$ADMIN_EMAIL"
 fi

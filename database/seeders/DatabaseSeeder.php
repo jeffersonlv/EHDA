@@ -26,12 +26,15 @@ class DatabaseSeeder extends Seeder
 
     public function run(DefaultRoles $defaultRoles): void
     {
-        // SEC-12: só local e testes (homologação pública não recebe usuários com senha conhecida).
-        if (! app()->environment(['local', 'testing'])) {
-            throw new RuntimeException('O seeder de demonstração não roda em produção nem fora de local/testing. Use ehda:create-admin e ehda:create-company.');
-        }
-
         $password = (string) config('ehda.seed_password');
+
+        // SEC-12: só local e testes. Exceção: homologação de demonstração (APP_ENV=staging + DEMO_SEED=true)
+        // com SEED_PASSWORD forte (>= 16), para nunca haver usuário com senha conhecida num endereço público.
+        $demoStaging = app()->environment('staging') && config('ehda.demo_seed') === true && strlen($password) >= 16;
+
+        if (! app()->environment(['local', 'testing']) && ! $demoStaging) {
+            throw new RuntimeException('O seeder de demonstração não roda em produção nem fora de local/testing (homologação exige DEMO_SEED=true e SEED_PASSWORD com 16+ caracteres). Use ehda:create-admin e ehda:create-company.');
+        }
 
         if ($password === '') {
             // Sem SEED_PASSWORD: senha aleatória, mostrada uma vez no console.

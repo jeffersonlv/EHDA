@@ -47,6 +47,9 @@ return [
 
     'seed_password' => env('SEED_PASSWORD'),
 
+    // Homologação de demonstração (APP_ENV=staging): libera o DatabaseSeeder com SEED_PASSWORD forte.
+    'demo_seed' => (bool) env('DEMO_SEED', false),
+
     /*
     |--------------------------------------------------------------------------
     | Fuso padrão das empresas
