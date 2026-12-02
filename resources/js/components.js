@@ -456,6 +456,7 @@ export const priceCalculator = () => ({
         this.step2Text = this.showMargins ? this.texts.how_reference_needed : '';
         this.bars = [0, 0, 0, 0];
         this.paint();
+        this.paintBadge();
     },
     show(r) {
         const texts = this.texts;
@@ -495,6 +496,13 @@ export const priceCalculator = () => ({
         const total = Number(r.finalCents);
         this.bars = [r.costCents, r.freightCents, r.taxAtFinalCents, r.marginAtFinalCents].map((part) => Math.max(0, Math.min(100, (Number(part) / total) * 100)));
         this.paint();
+        this.paintBadge();
+    },
+    // Selo do veredito: className direto (o x-bind:class somaria à classe de tom renderizada pelo servidor).
+    paintBadge() {
+        if (this.$refs.verdictBadge) {
+            this.$refs.verdictBadge.className = this.verdictClass;
+        }
     },
     // Larguras da barra de composição por CSSOM (compatível com style-src 'self').
     paint() {

@@ -100,7 +100,7 @@
             <section class="card" aria-labelledby="result-title" aria-live="polite">
                 <div class="card-header">
                     <h2 id="result-title" class="section-title">{{ __('price_simulations.result') }}</h2>
-                    <span x-bind:class="verdictClass" class="badge {{ $verdict?->badgeClass() ?? 'badge-neutral' }}" x-text="verdictLabel">{{ $verdict?->label() ?? __('price_simulations.no_verdict') }}</span>
+                    <span x-ref="verdictBadge" class="badge {{ $verdict?->badgeClass() ?? 'badge-neutral' }}" x-text="verdictLabel">{{ $verdict?->label() ?? __('price_simulations.no_verdict') }}</span>
                 </div>
                 <div class="card-body flex flex-col gap-5">
                     <div>

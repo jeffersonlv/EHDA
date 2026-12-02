@@ -402,3 +402,20 @@ Mais: `roundDiv` com `d = 0` ⇒ erro; nenhum `float` em `PriceCalculator`/`Mone
 | P7 | Aprovado: bloquear. |
 | P8 | Aprovado; SPEC 4 atualizada pelo diretor. |
 | P9 | Aprovado: `price-simulations.index?quote=`; o M3 usa esse nome. |
+
+---
+
+## Implementação (02/12/2026)
+
+**Entregue (plano 1.1, sem cortes):** `PriceCalculator` só com inteiros (valor final por `ceilDiv`, decisão P3; demais saídas `roundDiv` meio-para-cima simétrico), acréscimos em `Money`, espelho `resources/js/pricing.js` (BigInt) e componente Alpine CSP `priceCalculator` com cálculo ao vivo; tela com resultado já renderizado pelo servidor (funciona sem JS; botão "Calcular" em `<noscript>` → `preview`); bloco "Como o cálculo é feito" (3 etapas com os números da tela, textos iguais em PHP `PriceExplanation` e JS `explain`); `PriceSimulation` (model, policy, service que recalcula ao salvar e ignora qualquer resultado do cliente), origens por orçamento respondido (frete total ÷ quantidade, meio-para-cima, dica do rateio) e por item de edital (`tender_items.reference_price`, editável no formulário de itens do M2, não travado pelo resultado); lista de salvas com filtros, CSV, permissões (Calculadora + "Margens e valores financeiros" por `SimulationVisibility`), auditoria, bloqueios de exclusão (P7) em orçamento, produto, item (remoção e troca de produto) e edital, "Simular" no M3 (a rota agora existe) e por item/resumo no EditalDetalhe, `PriceSimulationFactory` e `PriceSimulationsSeeder` (A: 4, B: 1).
+
+**Desvios e decisões:**
+- `tests/Unit/Pricing/PriceCalculatorFixtureTest.php` (diretor): só troquei `base_path()` por `dirname(__DIR__, 2)` no dataset, que roda antes de o app subir. Migrations, fixtures JSON e `lang/pt_BR/price_simulations.php` ficaram como estavam; apenas acrescentei chaves ao lang.
+- `PriceVerdict` tem só `WorthIt`/`NotWorthIt`; "Sem veredito" é `null` (como a coluna `worth_it` e os testes do diretor). `PriceInput::fromStrings` só valida as regras da fórmula; os limites de cadastro (99.999.999,99 etc.) ficam no Form Request e, na prévia, em `overLimit()` do JS.
+- Sem "Ver Margens" o título da etapa 2 e a regra da etapa 3 usam texto sem a expressão "margem líquida" (`how_margin_title_hidden`, `how_step3_rule_hidden`).
+- A barra de composição usa degraus de 5% por classe no HTML e `style.width` via CSSOM no JS (a CSP `style-src 'self'` bloqueia o atributo `style`); o selo do veredito troca `className` direto para não somar ao tom renderizado pelo servidor.
+- Seed: o item "Luva nitrílica" está no PE 088/2026 (o PE 112 não tem esse produto); `reference_price` preenchido nos itens 1 e 2 do PE 045, no PE 088 item 1 e no PE 201 item 1 (B).
+- Testes de M1/M2/M3 ajustados porque a rota `price-simulations.index` passou a existir: `NavigationTest` (Calculadora aparece), `QuotesPermissionTest` (sem rota falsa), `QuoteAnswerTest` e `QuoteComparisonPageTest` ("Simular" visível a quem vê a Calculadora) e `M01IsolationQaTest` (simulação entra na varredura).
+- O seletor "Partir de um orçamento", "Salvar como nova" e o resumo no EditalDetalhe entraram (nada foi cortado). O resumo do edital mostra só contagens, nunca margem.
+
+**Verificação:** `php artisan test`, `npx vitest run`, `vendor/bin/pint --test`, `npm run build`, `migrate:fresh --seed` e rollback de `--step=2` seguido de `migrate` (SQLite). Conferido em Chrome headless a 390 e 1440 px (sem rolagem horizontal, sem erro de CSP no console, cálculo ao vivo e bloqueio de "Salvar" com 50% + 50%). Prints apagados. MySQL (`hostinger-dev`) e 768 px não foram exercitados nesta sessão.
