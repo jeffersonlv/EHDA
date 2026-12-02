@@ -58,6 +58,7 @@ chmod -R u+rwX "$NEW/storage" "$NEW/bootstrap/cache"
 [ -d "$APP" ] && mv "$APP" "$SITE/ehda-old-$STAMP"
 mv "$NEW" "$APP"
 rm -f "$RELEASE"
+ls -1dt "$SITE"/ehda-old-* 2>/dev/null | tail -n +3 | xargs -r rm -rf
 
 # public_html -> ehda/public (o resto do código fica fora da web).
 if [ ! -L "$WEB" ]; then
@@ -74,6 +75,22 @@ if ! grep -q '^APP_KEY=base64:' .env; then
 fi
 
 echo "==> Banco de dados"
+# O painel (M6a) usa funções de janela: exige MySQL 8.0+ ou MariaDB 10.2+.
+DBVER=$("$PHP" artisan tinker --execute='echo DB::selectOne("select version() as v")->v;' 2>/dev/null | tail -1)
+echo "    Versão do banco: ${DBVER:-desconhecida}"
+case "$DBVER" in
+  5.*) echo "MySQL $DBVER não suporta funções de janela (precisa 8.0+ ou MariaDB 10.2+)."; exit 1 ;;
+esac
+
+# RESEED=1 (só homologação de demonstração): apaga TUDO e recarrega os dados fictícios.
+if [ "${RESEED:-0}" = "1" ]; then
+  if grep -q '^APP_ENV=staging' .env && grep -q '^DEMO_SEED=true' .env; then
+    echo "==> RESEED=1: recriando o banco de demonstração (dados atuais serão apagados)"
+    "$PHP" artisan migrate:fresh --force
+  else
+    echo "RESEED=1 só é permitido em homologação de demonstração (APP_ENV=staging, DEMO_SEED=true)."; exit 1
+  fi
+fi
 "$PHP" artisan migrate --force
 
 # Homologação de demonstração (APP_ENV=staging + DEMO_SEED=true): carrega os dados fictícios uma vez.
