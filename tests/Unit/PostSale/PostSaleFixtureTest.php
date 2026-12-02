@@ -2,6 +2,8 @@
 
 use App\Support\PostSale\AwardedTotal;
 use App\Support\PostSale\CommitmentArithmetic;
+use App\Support\PostSale\ItemMarginInput;
+use App\Support\PostSale\MarginCalculator;
 use App\Support\PostSale\PostSaleException;
 
 // Fixture do diretor de TI (tests/Fixtures/post-sale-cases.json): fonte da verdade, calculada de forma independente.
@@ -15,6 +17,54 @@ dataset('commitment quantity cases', function () {
     $cases = json_decode(file_get_contents(dirname(__DIR__, 2).'/Fixtures/post-sale-cases.json'), true)['commitment_quantity'];
 
     return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
+});
+
+dataset('item margin cases', function () {
+    $cases = json_decode(file_get_contents(dirname(__DIR__, 2).'/Fixtures/post-sale-cases.json'), true)['item_margin'];
+
+    return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
+});
+
+dataset('consolidated margin cases', function () {
+    $cases = json_decode(file_get_contents(dirname(__DIR__, 2).'/Fixtures/post-sale-cases.json'), true)['consolidated_margin'];
+
+    return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
+});
+
+function marginFromFixture(array $i): \App\Support\PostSale\ItemMargin
+{
+    return MarginCalculator::item(ItemMarginInput::fromStrings($i['sale_unit_price'], $i['quantity'], $i['unit_cost'], $i['freight'], $i['estimated_tax_pct']));
+}
+
+it('calcula a margem do item conforme o caso (R4–R8)', function (array $case) {
+    $m = marginFromFixture($case['input']);
+    $e = $case['expected'];
+
+    expect([
+        'sale_cents' => $m->saleCents, 'product_cents' => $m->productCents, 'cost_cents' => $m->costCents,
+        'gross_margin_cents' => $m->grossMarginCents, 'gross_margin_bp' => $m->grossMarginBp,
+        'estimated_tax_cents' => $m->estimatedTaxCents, 'calculated_margin_cents' => $m->calculatedMarginCents,
+        'calculated_margin_bp' => $m->calculatedMarginBp,
+    ])->toBe($e);
+})->with('item margin cases');
+
+it('consolida a margem do edital conforme o caso (R10)', function (array $case) {
+    $c = MarginCalculator::consolidate(array_map(fn ($i) => $i === null ? null : marginFromFixture($i), $case['items']));
+
+    expect([
+        'total_items' => $c->totalItems, 'gross_count' => $c->grossCount, 'calculated_count' => $c->calculatedCount,
+        'gross_sale_cents' => $c->grossSaleCents, 'gross_cost_cents' => $c->grossCostCents,
+        'gross_margin_cents' => $c->grossMarginCents, 'gross_margin_bp' => $c->grossMarginBp,
+        'calculated_sale_cents' => $c->calculatedSaleCents, 'estimated_tax_cents' => $c->estimatedTaxCents,
+        'calculated_margin_cents' => $c->calculatedMarginCents, 'calculated_margin_bp' => $c->calculatedMarginBp,
+        'effective_estimated_tax_bp' => $c->effectiveEstimatedTaxBp,
+    ])->toBe($case['expected']);
+})->with('consolidated margin cases');
+
+it('recusa entrada inválida, estouro e venda zero na margem', function () {
+    expect(fn () => ItemMarginInput::fromStrings('1,005', '1', '1', '0', null))->toThrow(PostSaleException::class)
+        ->and(fn () => marginFromFixture(['sale_unit_price' => '0,00', 'quantity' => '1', 'unit_cost' => '1', 'freight' => '0', 'estimated_tax_pct' => null]))->toThrow(PostSaleException::class)
+        ->and(fn () => marginFromFixture(['sale_unit_price' => '99999999,99', 'quantity' => '9999999999,999', 'unit_cost' => '1', 'freight' => '0', 'estimated_tax_pct' => null]))->toThrow(PostSaleException::class);
 });
 
 it('calcula o total adjudicado conforme o caso', function (array $case) {
@@ -59,7 +109,7 @@ it('soma o valor do empenho com os itens já arredondados e respeita o limite', 
 });
 
 it('keeps the pure classes free of database, auth and facades', function () {
-    foreach ([AwardedTotal::class, CommitmentArithmetic::class] as $class) {
+    foreach ([AwardedTotal::class, CommitmentArithmetic::class, MarginCalculator::class, ItemMarginInput::class] as $class) {
         $source = file_get_contents((new ReflectionClass($class))->getFileName());
 
         expect($source)->not->toContain('Illuminate\\')->and($source)->not->toContain('auth(');
