@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\AuditLog;
-use App\Models\Company;
 use App\Models\User;
 use App\Services\Auth\PasswordManager;
 use Illuminate\Log\Events\MessageLogged;
@@ -218,4 +217,3 @@ it('throttles password change and admin reset per user', function () {
     }
     $this->actingAs($admin)->post(route('settings.users.reset-password', $target))->assertTooManyRequests();
 });
-

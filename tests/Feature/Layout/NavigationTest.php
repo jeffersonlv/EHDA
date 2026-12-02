@@ -25,11 +25,13 @@ it('marks the current page with aria-current', function () {
 });
 
 it('hides navigation items whose routes do not exist yet', function () {
-    $html = $this->actingAs(companyAdminFor())->get('/dashboard')->getContent();
+    $manager = memberFor(role: 'manager');
+    $admin = companyAdminFor();
 
-    foreach (['Configurações'] as $label) {
-        expect($html)->not->toContain('>'.$label.'<');
-    }
+    // M6b acendeu Configurações (só Admin).
+    expect($this->actingAs($manager)->get('/dashboard')->getContent())->not->toContain('>Configurações<');
+    $html = $this->actingAs($admin)->get('/dashboard')->getContent();
+    expect($html)->toContain('>Configurações<');
 
     // M1 acendeu os cadastros, o M2 Editais, o M3 Orçamentos e o M4 Calculadora (D9 do M0).
     foreach (['Calculadora', 'Orçamentos', 'Editais', 'Órgãos públicos', 'Fornecedores', 'Produtos e segmentos', 'Documentações'] as $label) {

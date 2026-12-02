@@ -88,7 +88,8 @@ it('guards deletion on every model with a destroy route', function () {
 
     foreach ($destroy as $route) {
         // A compra (M5b) é alcançada pelo item de empenho e a exclusão dela nunca é bloqueada (sem dependentes).
-        if ($route->getName() === 'tenders.purchases.destroy') {
+        // O perfil (M6b) é protegido no próprio model (Role::deleting: Admin do sistema e perfil com usuários).
+        if (in_array($route->getName(), ['tenders.purchases.destroy', 'settings.roles.destroy'], true)) {
             continue;
         }
 
@@ -190,4 +191,29 @@ it('matches unnamed audit-like routes by URI (REV7-02)', function () {
         expect(preg_match($pattern, $uri))->toBe(1, $uri);
     }
     expect(preg_match($pattern, 'tenders/{tender}/results'))->toBe(0);
+});
+
+// M6b: toda rota de Configurações e da plataforma tem auth, escopo (company ou platform-admin) e autorização no servidor.
+it('protects every M6b route with auth, scope and an authorization middleware', function () {
+    $settings = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'settings.'));
+    $admin = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'admin.'));
+
+    // 19 de Configurações (perfis 6, usuários 10, empresa 2, índice 1) e 7 da plataforma (lista + 6 novas).
+    expect($settings->count())->toBe(19)->and($admin->count())->toBe(7);
+
+    foreach ($settings as $route) {
+        expect($route->gatherMiddleware())->toContain('auth', 'company')
+            ->and(collect($route->gatherMiddleware())->contains(fn ($m) => is_string($m) && str_starts_with($m, 'can:')))->toBeTrue($route->getName());
+    }
+
+    foreach ($admin as $route) {
+        expect($route->gatherMiddleware())->toContain('auth', 'platform-admin')
+            ->and(collect($route->gatherMiddleware())->contains(fn ($m) => is_string($m) && str_starts_with($m, 'can:')))->toBeTrue($route->getName());
+    }
+
+    foreach (['password.change', 'password.change.update'] as $name) {
+        expect(Route::getRoutes()->getByName($name)->gatherMiddleware())->toContain('auth');
+    }
+    expect(Route::getRoutes()->getByName('password.change.update')->gatherMiddleware())->toContain('throttle:password-change')
+        ->and(Route::getRoutes()->getByName('settings.users.reset-password')->gatherMiddleware())->toContain('throttle:password-reset-admin');
 });

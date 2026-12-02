@@ -11,6 +11,7 @@ use App\Models\Document;
 use App\Models\PriceSimulation;
 use App\Models\Product;
 use App\Models\Quote;
+use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
 use App\Models\Tender;
@@ -93,6 +94,9 @@ beforeEach(function () {
     // M5b: itens de empenho entram na varredura (rotas de compra com {commitmentNoteItem}).
     $this->a['commitmentNoteItem'] = CommitmentNoteItem::factory()->forNote($this->a['commitmentNote'])->create();
     $this->b['commitmentNoteItem'] = CommitmentNoteItem::factory()->forNote($this->b['commitmentNote'])->create();
+    // M6b: perfis entram na varredura (rotas de Configurações com {role}).
+    $this->a['role'] = Role::factory()->create(['company_id' => $this->companyA->id, 'name' => 'Perfil Alfa']);
+    $this->b['role'] = Role::factory()->create(['company_id' => $this->companyB->id, 'name' => 'Perfil Bravo']);
     // A varredura toca todas as rotas de exportação (mais que 10 por minuto, o limite de produção).
     config(['ehda.rate_limits.exports_per_minute' => 1000]);
 
@@ -163,7 +167,7 @@ it('never shows company B data on any GET route, including the parameterized one
         'Órgão Bravo', 'Segmento Bravo', 'Produto Bravo', 'Fornecedor Bravo', 'Razão Bravo', 'Contato Bravo', 'Documento Bravo', 'Boa Vista', $this->companyB->uuid,
         $this->b['supplier']->cnpj, $this->b['supplier']->formattedCnpj(), $this->b['publicBody']->uasg,
         $this->b['product']->uuid, $this->b['supplier']->uuid, $this->b['segment']->uuid, $this->b['contact']->uuid, $this->b['document']->uuid,
-        'PE Bravo', $this->b['tender']->uuid,
+        'PE Bravo', $this->b['tender']->uuid, 'Perfil Bravo', $this->b['role']->uuid,
     ];
 
     $uris = [];
