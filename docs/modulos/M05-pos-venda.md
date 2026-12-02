@@ -518,3 +518,25 @@ Decisões de negócio confirmadas por Jef (P1, P2, P5, P13); as demais, pelo dir
 - **P17 — Ver de Fornecedores/Orçamentos dentro do pós-venda:** sim (o que se aplicar no M5a).
 - **Fixture do M5a:** grupos `awarded_total` e `commitment_quantity` gerados pelo diretor em `tests/Fixtures/post-sale-cases.json`; os grupos de margem e `progress` entram no M5b.
 
+
+---
+
+## Implementação do M5a (02/12/2026)
+
+Escopo: só os itens [a]. Compra, NF, margem, `PostSaleProgress`, `PostSaleVisibility`, CSV do pós-venda e anexos (P13) **não** foram feitos.
+
+**Entregue**
+- Cálculo puro: `App\Support\PostSale\AwardedTotal` (R1/R2) e `CommitmentArithmetic` (R3/R13), com `PostSaleException` (`invalid_input`, `out_of_range`, `zero_value`, `exceeds_awarded`; uma classe só em vez de `PostSaleOutOfRange`). Fixture do diretor consumida em Pest (`PostSaleFixtureTest`, grupos `awarded_total` e `commitment_quantity`) e em Vitest (`tests/js/postSale.test.js`, `awardedTotal` em `pricing.js`).
+- Models `CommitmentNote` (auditado, `GuardsDeletion`) e `CommitmentNoteItem`; `Tender::commitmentNotes/commitmentNoteItems/hasWonItems`, `deletionBlockers()` com a nota de empenho; `TenderItem::isWon/wonQuantityMilli/empenhadoMilli`; remoção de item com empenho recusada com mensagem própria. Migrations e factories do diretor reaproveitadas sem alteração.
+- Serviços `TenderResultService` (sessão passada, `lockForUpdate`, campos não aplicáveis zerados, trava de sair de `won` com empenho, um `tenders.results_informed` por salvamento, `TenderStatusUpdater`) e `CommitmentNoteService` (R2/R3/R13 sob trava, aviso de preço diferente, número único por edital, `commitment_notes.items_synced`).
+- Rotas `routes/post-sale.php` (9, `scopeBindings`), controllers finos, Form Requests, `TenderPolicy` (`viewResult`, `viewPostSale`, `updateResult`; auxiliar `permissionIn`) e `CommitmentNotePolicy`. Abas Resultado e Pós-venda e botão "Informar resultado" só com rota e permissão.
+- Telas: resultado (página, não modal), aba Resultado com histórico (de `audit_logs`, P15, mantido), pós-venda bloqueado e passo "Nota de empenho", formulário de empenho. Alpine CSP: `resultForm` e `commitmentItems`. "Aplicar a todos" funciona sem JS (reexibe sem gravar).
+- Textos em `lang/pt_BR/post_sale.php` e `tenders.php` (abas); aviso `warning` no componente `flash`.
+
+**Decisões**
+- Passos 2–4 do pós-venda (compra, NF, margem) e o stepper foram **omitidos** (opção mais simples); entram no M5b.
+- Seed: `PostSaleSeeder`. O PE 112 do `TendersSeeder` foi **alterado** para o do protótipo (Luva 600, Álcool 1.200 vencidos; 3º perdeu); empenho 2026NE000873 = R$ 48.600,00; preços adjudicados em todos os itens vencidos; empresa B ganhou o PE 188/2026 (1 item vencido e 1 empenho). `DatabaseSeederTest` ajustado (B passa a ter 1 edital `won`).
+- Inventários antigos ajustados porque as rotas `tenders.*` cresceram: `RouteArchitectureTest` (15 → 24), `TendersIsolationTest` (exclui as rotas do M5a, que têm inventário próprio) e a varredura `M01IsolationQaTest` (inclui `commitmentNote`).
+- Sem coluna nem tabela novas além das duas migrations do diretor.
+
+**Verificação:** `php artisan test` (1224 verdes), `npx vitest run`, `pint --test`, `npm run build`, `migrate:fresh --seed`, rollback `--step=2` + `migrate` OK. QA visual em 390 e 1440 px (resultado e pós-venda) sem rolagem horizontal nem erro de console; pendente: MySQL no `hostinger-dev` (como no M4).
