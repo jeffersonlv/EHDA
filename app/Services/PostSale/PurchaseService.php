@@ -198,6 +198,11 @@ class PurchaseService
      */
     public function markReceived(Purchase $purchase, User $user): Purchase
     {
+        // REV7-05: idempotente (tela velha, duplo envio): mantém a data real e não repete a auditoria.
+        if ($purchase->received_at !== null) {
+            return $purchase;
+        }
+
         $purchase->received_at = $user->company->today()->toDateString();
         $purchase->received_by = $user->getKey();
         $purchase->saveQuietly();
@@ -208,6 +213,10 @@ class PurchaseService
 
     public function unmarkReceived(Purchase $purchase): Purchase
     {
+        if ($purchase->received_at === null) {
+            return $purchase;
+        }
+
         $purchase->received_at = null;
         $purchase->received_by = null;
         $purchase->saveQuietly();
