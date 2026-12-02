@@ -9,6 +9,7 @@ use App\Models\Document;
 use App\Models\PriceSimulation;
 use App\Models\Product;
 use App\Models\PublicBody;
+use App\Models\Purchase;
 use App\Models\Quote;
 use App\Models\Role;
 use App\Models\Segment;
@@ -243,4 +244,12 @@ it('seeds M5a post-sale for A (PE 112 prototype note) and B, idempotently and co
 
     $this->actingAs($admin)->get(route('tenders.post-sale.show', $pe103))->assertOk()->assertSee(__('post_sale.blocked.title'));
     $this->actingAs($admin)->get(route('tenders.post-sale.show', $pe112))->assertOk()->assertSee('2026NE000873')->assertSee('R$ 48.600,00');
+
+    // M5b: compras do PE 112 e o consolidado do protótipo (R$ 15.950,00 · 32,82% bruta; R$ 11.819,00 · 24,32% calculada).
+    $purchases = Purchase::withoutGlobalScopes()->where('company_id', $a->id)->orderBy('id')->get();
+    expect($purchases->map(fn ($p) => [(string) $p->unit_cost, (string) $p->freight, $p->delivery_days, (string) $p->estimated_tax_pct, $p->delivery_due_at->toDateString()])->all())
+        ->toBe([['29.50', '850.00', 10, '8.50', '2026-10-15'], ['11.25', '600.00', 7, '8.50', '2026-10-12']])
+        ->and(Purchase::withoutGlobalScopes()->where('company_id', $b->id)->count())->toBe(0);
+    $this->actingAs($admin)->get(route('tenders.post-sale.show', $pe112))->assertOk()
+        ->assertSee('R$ 15.950,00 · 32,82%', false)->assertSee('R$ 11.819,00 · 24,32%', false)->assertSee('2 de 2 itens');
 });

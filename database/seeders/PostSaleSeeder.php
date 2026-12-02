@@ -9,6 +9,8 @@ use App\Models\CommitmentNoteItem;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\PublicBody;
+use App\Models\Purchase;
+use App\Models\Supplier;
 use App\Models\Tender;
 use App\Models\TenderItem;
 use App\Models\User;
@@ -50,6 +52,10 @@ class PostSaleSeeder
         $this->award($find('PE 081/2026'), 1, '6,80');
 
         $this->note($pe112, '2026NE000873', '2026-10-02', [[1, '600', '46,00'], [2, '1200', '17,50']], $user);
+
+        // M5b: compras do PE 112 (protótipo): Luva na Brilho Sul e Álcool na Limpamais, tributo estimado 8,5%.
+        $this->purchase($pe112, 1, 'Brilho Sul Higiene', '2026-10-05', '29.50', '850.00', 10, $user);
+        $this->purchase($pe112, 2, 'Limpamais Distribuidora', '2026-10-05', '11.25', '600.00', 7, $user);
     }
 
     private function companyB(Company $company, User $user): void
@@ -129,5 +135,26 @@ class PostSaleSeeder
                 'unit_price' => Money::fromCents((int) Money::scaled(Money::parse($price), 2)),
             ])->save();
         }
+    }
+
+    /**
+     * Compra do item de empenho do nº do item (idempotente por item de empenho). Margens nunca são gravadas.
+     */
+    private function purchase(Tender $tender, int $itemNumber, string $supplierName, string $purchasedAt, string $unitCost, string $freight, int $days, User $user): void
+    {
+        $item = TenderItem::query()->forCompany($tender->company_id)->where('tender_id', $tender->getKey())->where('number', $itemNumber)->firstOrFail();
+        $line = CommitmentNoteItem::query()->forCompany($tender->company_id)->where('tender_item_id', $item->getKey())->firstOrFail();
+        $supplier = Supplier::query()->forCompany($tender->company_id)->where('name', $supplierName)->firstOrFail();
+        $purchase = Purchase::query()->forCompany($tender->company_id)->where('commitment_note_item_id', $line->getKey())->first() ?? new Purchase;
+
+        $purchase->fill(['purchased_at' => $purchasedAt, 'unit_cost' => $unitCost, 'freight' => $freight, 'delivery_days' => $days, 'estimated_tax_pct' => '8.50']);
+        $purchase->forceFill([
+            'company_id' => $tender->company_id,
+            'commitment_note_item_id' => $line->getKey(),
+            'supplier_id' => $supplier->getKey(),
+            'delivery_due_at' => CarbonImmutable::parse($purchasedAt)->addDays($days)->toDateString(),
+            'created_by' => $purchase->created_by ?? $user->getKey(),
+            'updated_by' => $user->getKey(),
+        ])->save();
     }
 }
