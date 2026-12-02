@@ -75,8 +75,11 @@ class TenderResultService
                     continue;
                 }
 
-                $item->result_informed_at = $result === TenderItemResult::Pending ? null : $now;
-                $item->result_informed_by = $result === TenderItemResult::Pending ? null : $user->getKey();
+                // REV5-04: quando e por quem informou só mudam se o resultado mudou (não por posição ou preço).
+                if ($before['result'] !== $result->value) {
+                    $item->result_informed_at = $result === TenderItemResult::Pending ? null : $now;
+                    $item->result_informed_by = $result === TenderItemResult::Pending ? null : $user->getKey();
+                }
                 $changes[] = ['item' => $item, 'from' => $before['result'], 'to' => $this->snapshot($item)];
             }
 

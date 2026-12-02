@@ -540,3 +540,11 @@ Escopo: só os itens [a]. Compra, NF, margem, `PostSaleProgress`, `PostSaleVisib
 - Sem coluna nem tabela novas além das duas migrations do diretor.
 
 **Verificação:** `php artisan test` (1224 verdes), `npx vitest run`, `pint --test`, `npm run build`, `migrate:fresh --seed`, rollback `--step=2` + `migrate` OK. QA visual em 390 e 1440 px (resultado e pós-venda) sem rolagem horizontal nem erro de console; pendente: MySQL no `hostinger-dev` (como no M4).
+
+### Correções da revisão (M5a)
+
+- REV5-01: `App\Support\OldInput::scalars` sanitiza valores forjados (arrays) antes de `old()` nos formulários de nota e de resultado e em `applyToAll`; regras `string` nos campos de itens no modo aplicar a todos.
+- REV5-02: as cinco rotas de nota de empenho exigem `viewPostSale` antes do Form Request (403, não 422).
+- REV5-03: consultas agrupadas (`CommitmentNoteItem::quantitiesByItem`) eliminam o N+1 no formulário e na validação de quantidade.
+- REV5-04: `result_informed_at/by` só mudam quando o resultado muda; alterar o preço adjudicado de item ganho com empenho é permitido, com aviso não bloqueante na tela de resultados.
+- REV5-05: `lockForUpdate` nos itens ao sincronizar a licitação e na nota recarregada ao salvar (nota removida em paralelo gera erro de validação). REV5-06 segue no backlog.

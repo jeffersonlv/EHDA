@@ -7,7 +7,7 @@
     // Linhas: do old() (volta de erro), do banco (edição) ou uma por item vencido com saldo (criação).
     $oldLines = old('items');
     if (is_array($oldLines)) {
-        $rows = array_values(array_filter($oldLines, 'is_array'));
+        $rows = array_values(array_map(fn ($r) => \App\Support\OldInput::scalars($r, ['tender_item', 'quantity', 'unit_price']), array_filter($oldLines, 'is_array')));
     } elseif ($editing) {
         $rows = $lines;
     } else {
@@ -72,8 +72,8 @@
         <section class="card">
             <div class="card-header"><h2 class="section-title">{{ __('post_sale.note.section_data') }}</h2></div>
             <div class="card-body form-grid">
-                <x-form.input name="number" :label="__('post_sale.note.number')" :value="old('number', $note->number)" required maxlength="40" autocomplete="off" :placeholder="__('post_sale.note.number_placeholder')" />
-                <x-form.input name="issued_at" type="date" :label="__('post_sale.note.issued_at')" :value="old('issued_at', $note->issued_at?->format('Y-m-d') ?? $company->today()->toDateString())" required min="2000-01-01" max="2099-12-31" />
+                <x-form.input name="number" :label="__('post_sale.note.number')" :value="\App\Support\OldInput::string(old('number'), (string) $note->number)" required maxlength="40" autocomplete="off" :placeholder="__('post_sale.note.number_placeholder')" />
+                <x-form.input name="issued_at" type="date" :label="__('post_sale.note.issued_at')" :value="\App\Support\OldInput::string(old('issued_at'), $note->issued_at?->format('Y-m-d') ?? $company->today()->toDateString())" required min="2000-01-01" max="2099-12-31" />
             </div>
         </section>
 

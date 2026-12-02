@@ -98,7 +98,8 @@ class TenderService
     private function syncItems(Tender $tender, array $rows): void
     {
         $rows = array_values($rows);
-        $existing = TenderItem::query()->where('tender_id', $tender->getKey())->get()->keyBy('uuid');
+        // REV5-05: trava os itens (uma nota gravada em paralelo espera esta transação).
+        $existing = TenderItem::query()->where('tender_id', $tender->getKey())->lockForUpdate()->get()->keyBy('uuid');
         $products = $this->products($rows);
 
         $kept = [];

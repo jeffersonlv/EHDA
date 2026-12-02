@@ -10,6 +10,7 @@ use App\Models\CommitmentNoteItem;
 use App\Models\Tender;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\PostSale\TenderResultService;
+use App\Support\OldInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -74,7 +75,9 @@ class TenderResultController extends Controller
     {
         $tender->load('items');
         $locked = CommitmentNoteItem::query()->whereIn('tender_item_id', $tender->items->modelKeys())->pluck('tender_item_id')->flip();
-        $sent = collect($request->input('items', []))->filter(fn ($row) => is_array($row))->keyBy(fn ($row) => (string) ($row['uuid'] ?? ''));
+        $input = $request->input('items');
+        $sent = collect(is_array($input) ? $input : [])->filter(fn ($row) => is_array($row))
+            ->map(fn ($row) => OldInput::scalars($row, ['uuid', 'result', 'position', 'awarded_unit_price']))->keyBy('uuid');
         $target = TenderItemResult::from((string) $request->input('apply_all'));
 
         $rows = $tender->items->map(function ($item) use ($sent, $locked, $target) {

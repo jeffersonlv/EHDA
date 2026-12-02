@@ -64,7 +64,15 @@ class CommitmentNoteService
             throw ValidationException::withMessages(['items' => __('post_sale.validation.no_won_items')]);
         }
 
+        // REV5-05: a nota é relida sob trava; se foi excluída em paralelo, erro de validação (não 500).
+        if ($note?->exists) {
+            $note = CommitmentNote::query()->where('tender_id', $tender->getKey())->whereKey($note->getKey())->lockForUpdate()->first()
+                ?? throw ValidationException::withMessages(['number' => __('post_sale.validation.note_gone')]);
+        }
+
         $rows = array_values($data['items']);
+        // Uma consulta agrupada para todas as linhas (REV5-03).
+        $committed = CommitmentNoteItem::quantitiesByItem($items->pluck('id')->all(), $note?->exists ? $note->getKey() : null);
         $lines = [];
         $warnings = [];
         $seen = [];
@@ -85,7 +93,7 @@ class CommitmentNoteService
 
             $quantity = (string) $row['quantity'];
             $price = (string) $row['unit_price'];
-            $this->checkQuantity($item, $note, $quantity, $index);
+            $this->checkQuantity($item, $committed[$item->getKey()] ?? [], $quantity, $index);
             $cents = $this->checkValue($price, $quantity, $index);
 
             $lines[] = [
@@ -136,12 +144,11 @@ class CommitmentNoteService
         return [$note, array_values(array_unique($warnings))];
     }
 
-    private function checkQuantity(TenderItem $item, ?CommitmentNote $note, string $quantity, int $index): void
+    /**
+     * @param  list<string>  $others  quantidades de OUTRAS notas para este item
+     */
+    private function checkQuantity(TenderItem $item, array $others, string $quantity, int $index): void
     {
-        $others = CommitmentNoteItem::query()->where('tender_item_id', $item->getKey())
-            ->when($note?->exists, fn ($q) => $q->where('commitment_note_id', '!=', $note->getKey()))
-            ->pluck('quantity')->map(fn ($q) => (string) $q)->all();
-
         try {
             CommitmentArithmetic::remaining((string) $item->quantity, $others, $quantity);
         } catch (PostSaleException $e) {

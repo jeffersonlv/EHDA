@@ -24,6 +24,7 @@ return [
         'price' => 'Valor unit. vencedor',
         'total' => 'Total adjudicado',
         'not_applicable' => 'Não se aplica',
+        'price_notice' => 'Este item já tem empenho; alterar o valor adjudicado não muda o empenho.',
         'locked' => 'Item com nota de empenho: o resultado não pode mudar. O valor e a posição podem ser corrigidos.',
         'summary_won' => 'Venceu :won de :total itens',
         'summary_total' => 'Total adjudicado: :value',
@@ -135,6 +136,7 @@ return [
         'no_won_items' => 'O pós-venda está bloqueado: nenhum item deste edital foi vencido.',
         'number_taken' => 'Já existe um empenho com este número neste edital.',
         'item_has_commitment_removed' => 'O item :number tem nota de empenho e não pode ser removido.',
+        'note_gone' => 'Esta nota de empenho não existe mais. Volte ao pós-venda e confira.',
         'amount_out_of_range' => 'O valor do empenho passa do limite.',
     ],
 

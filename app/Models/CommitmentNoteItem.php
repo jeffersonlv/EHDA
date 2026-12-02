@@ -26,6 +26,23 @@ class CommitmentNoteItem extends Model
         return ['quantity' => 'decimal:3', 'unit_price' => 'decimal:2'];
     }
 
+    /**
+     * Quantidades já empenhadas por item (uma consulta): tender_item_id => lista de quantidades (texto do banco).
+     * $exceptNoteId tira a nota em edição da soma (R13).
+     *
+     * @param  list<int>  $itemIds
+     * @return array<int, list<string>>
+     */
+    public static function quantitiesByItem(array $itemIds, ?int $exceptNoteId = null): array
+    {
+        return static::query()->whereIn('tender_item_id', $itemIds)
+            ->when($exceptNoteId !== null, fn ($q) => $q->where('commitment_note_id', '!=', $exceptNoteId))
+            ->get(['tender_item_id', 'quantity'])
+            ->groupBy('tender_item_id')
+            ->map(fn ($rows) => $rows->map(fn ($r) => (string) $r->quantity)->all())
+            ->all();
+    }
+
     public function note(): BelongsTo
     {
         return $this->belongsTo(CommitmentNote::class, 'commitment_note_id');

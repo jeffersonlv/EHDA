@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\Module;
 use App\Http\Requests\PostSale\CommitmentNoteRequest;
 use App\Models\CommitmentNote;
+use App\Models\CommitmentNoteItem;
 use App\Models\Tender;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\PostSale\CommitmentNoteService;
+use App\Support\DecimalQuantity;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,9 +83,10 @@ class CommitmentNoteController extends Controller
         $won = $tender->items->filter->isWon()->values();
 
         // Quanto já está empenhado em OUTRAS notas (na edição, a própria nota sai da soma, R13).
+        $byItem = CommitmentNoteItem::quantitiesByItem($won->modelKeys(), $note->exists ? $note->getKey() : null);
         $others = [];
         foreach ($won as $item) {
-            $others[$item->uuid] = $item->empenhadoMilli($note->exists ? $note->getKey() : null);
+            $others[$item->uuid] = array_sum(array_map(fn (string $q) => DecimalQuantity::toThousandths($q), $byItem[$item->getKey()] ?? []));
         }
 
         $lines = $note->exists

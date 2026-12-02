@@ -3,7 +3,7 @@
     use App\Support\Money;
     $local = $tender->localSessionAt($company);
     $items = $tender->items;
-    $old = collect(old('items', []))->filter(fn ($row) => is_array($row))->keyBy(fn ($row) => (string) ($row['uuid'] ?? ''));
+    $old = collect(is_array(old('items')) ? old('items') : [])->filter(fn ($row) => is_array($row))->map(fn ($row) => \App\Support\OldInput::scalars($row, ['uuid', 'result', 'position', 'awarded_unit_price']))->keyBy('uuid');
     $options = collect(TenderItemResult::cases())->mapWithKeys(fn ($r) => [$r->value => $r->label()])->all();
     $applyOptions = collect(TenderItemResult::informed())->mapWithKeys(fn ($r) => [$r->value => $r->label()])->all();
 
@@ -88,7 +88,7 @@
                 <div class="card-header"><h2 class="section-title">{{ __('post_sale.result.apply_title') }}</h2></div>
                 <div class="card-body flex flex-col gap-3">
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-                        <x-form.select name="apply_all" :label="__('post_sale.result.apply_label')" :options="$applyOptions" :value="old('apply_all')" :placeholder="__('post_sale.result.apply_placeholder')" class="sm:w-64" x-ref="applyAll" />
+                        <x-form.select name="apply_all" :label="__('post_sale.result.apply_label')" :options="$applyOptions" :value="\App\Support\OldInput::string(old('apply_all'))" :placeholder="__('post_sale.result.apply_placeholder')" class="sm:w-64" x-ref="applyAll" />
                         <button type="submit" name="apply_all_submit" value="1" class="btn btn-secondary max-sm:w-full" x-on:click.prevent="applyAll">{{ __('post_sale.result.apply_button', ['count' => $items->count()]) }}</button>
                     </div>
                     <p class="field-hint">{{ __('post_sale.result.apply_hint') }}</p>
@@ -126,6 +126,7 @@
                                         <span class="text-xs text-ink-muted tabular-nums">{{ $item->formattedQuantity() }} {{ $item->unit }}</span>
                                         @if ($r['locked'])
                                             <span class="mt-1 text-xs text-warning-fg">{{ __('post_sale.result.locked') }}</span>
+                                            <span class="text-xs text-ink-muted">{{ __('post_sale.result.price_notice') }}</span>
                                         @endif
                                     </span>
                                 </td>

@@ -63,6 +63,11 @@ class InformResultRequest extends FormRequest
             return [
                 'apply_all' => ['required', Rule::enum(TenderItemResult::class)->except([TenderItemResult::Pending])],
                 'items' => ['nullable', 'array', 'max:300'],
+                'items.*' => ['array'],
+                'items.*.uuid' => ['nullable', 'string'],
+                'items.*.result' => ['nullable', 'string'],
+                'items.*.position' => ['nullable', 'string'],
+                'items.*.awarded_unit_price' => ['nullable', 'string'],
             ];
         }
 
