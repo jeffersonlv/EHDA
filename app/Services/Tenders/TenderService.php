@@ -11,6 +11,7 @@ use App\Models\TenderItem;
 use App\Models\User;
 use App\Services\DeletionGuard;
 use App\Services\Documents\DocumentStorage;
+use App\Support\DecimalQuantity;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -117,6 +118,11 @@ class TenderService
                     throw ValidationException::withMessages(['items' => __('tenders.validation.locked_item_removed', ['number' => $item->number])]);
                 }
 
+                // M3 (P4): item com orçamento vinculado não sai.
+                if ($item->quotes()->exists()) {
+                    throw ValidationException::withMessages(['items' => __('quotes.validation.item_has_quotes_removed', ['number' => $item->number])]);
+                }
+
                 $item->delete();
             }
         }
@@ -139,6 +145,11 @@ class TenderService
 
             if ($item !== null && $item->isLocked() && $this->lockedFieldsChanged($item, $product, $unit, (string) $row['quantity'])) {
                 throw ValidationException::withMessages(["items.{$index}.product" => __('tenders.validation.locked_item_changed', ['number' => $item->number])]);
+            }
+
+            // M3 (P4): com orçamento vinculado o produto não muda (quantidade e unidade podem).
+            if ($item !== null && $item->product_id !== $product->getKey() && $item->quotes()->exists()) {
+                throw ValidationException::withMessages(["items.{$index}.product" => __('quotes.validation.item_has_quotes_changed', ['number' => $item->number])]);
             }
 
             if ($item === null) {
@@ -172,6 +183,6 @@ class TenderService
     {
         return $item->product_id !== $product->getKey()
             || $item->unit !== $unit
-            || abs((float) $item->quantity - (float) $quantity) > 0.0005;
+            || ! DecimalQuantity::equals((string) $item->quantity, $quantity);
     }
 }
