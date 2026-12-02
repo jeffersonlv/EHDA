@@ -18,7 +18,7 @@ final class BrazilianNumber
      */
     public static function parse(string $value): string
     {
-        $text = (string) preg_replace('/\s+/u', '', $value);
+        $text = preg_replace('/\s+/u', '', $value) ?? preg_replace('/\s+/', '', $value) ?? $value; // UTF-8 inválido: devolve como veio (REV7-03)
 
         return self::tryParse($text) ?? $text;
     }
@@ -28,7 +28,7 @@ final class BrazilianNumber
      */
     public static function tryParse(string $text): ?string
     {
-        $text = (string) preg_replace('/\s+/u', '', $text);
+        $text = preg_replace('/\s+/u', '', $text) ?? $text;
 
         if (preg_match('/^(-?)(\d+|[1-9]\d{0,2}(?:\.\d{3})+),(\d+)$/', $text, $m) === 1) {
             return $m[1].str_replace('.', '', $m[2]).'.'.$m[3];

@@ -21,3 +21,7 @@ it('reads a thousands dot without a comma as thousands, and keeps canonical deci
     expect(BrazilianNumber::parse('1.234'))->toBe('1234')->and(BrazilianNumber::parse('1,5'))->toBe('1.5')
         ->and(BrazilianNumber::parse('0.5'))->toBe('0.5')->and(BrazilianNumber::parse('1.234,567'))->toBe('1234.567');
 });
+
+it('returns invalid UTF-8 input unchanged instead of an empty string (REV7-03)', function () {
+    expect(BrazilianNumber::parse("\xFF1"))->toBe("\xFF1")->and(BrazilianNumber::tryParse("\xFF1"))->toBeNull();
+});
