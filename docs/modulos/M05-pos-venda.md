@@ -552,3 +552,7 @@ Escopo: só os itens [a]. Compra, NF, margem, `PostSaleProgress`, `PostSaleVisib
 ## Aceite do M5a (02/12/2026)
 
 **M5a aceito pelo diretor de TI.** Revisão: aprovado com correções (0 alta, 1 média, 5 baixas), REV5-01..05 corrigidas (ver `M05a-revisao.md`). SPEC 4 atualizada para `commitment_notes`/`commitment_note_items`. Pendentes fora do ambiente: migrations e concorrência no MySQL. O M5b (compra, NF, margens) aguarda estimativa e aprovação de Jef.
+
+## Escopo do M5b ajustado por Jef (02/12/2026)
+
+Pausados (backlog, retomáveis sem retrabalho): **nota fiscal** (`invoices`/`invoice_items`) e, com ela, a **margem tributada** e o Δ estimado × real (R9, R11 real, R12); **exportação CSV** do pós-venda (3.7, P14). Também pausados no M6: alertas por **e-mail** (os alertas dentro do sistema continuam). O M5b fica: compra por item, margem bruta e calculada (R4–R8), consolidado do edital (R10 para A e B), visibilidade financeira e estado dos passos sem a NF. CSVs já existentes (M1–M4) não mudam.
