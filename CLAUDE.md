@@ -26,3 +26,32 @@ PHP 8.3 + Laravel 13, MySQL, Blade + Alpine.js (`@alpinejs/csp`) + Tailwind 3, V
 - Migrations reversíveis. Seeds de demonstração com duas empresas (A e B).
 - Não commitar `.env`, `storage/`, `vendor/`, `node_modules/`.
 - Commits pequenos, mensagem em inglês no imperativo.
+
+## Agente local (Ollama) — delegação de subtarefas
+
+Existe um sub-agente local rodando `qwen2.5-coder:7b` via uma ponte de arquivos em
+`C:\Users\jeffe\IA\ollama-agent\` (no Git Bash: `/c/Users/jeffe/IA/ollama-agent/`).
+Use-o para economizar tokens em tarefas mecânicas e bem delimitadas. Só funciona quando o
+Claude roda no computador do Jef (Claude Code local) ou tem a pasta conectada; agentes na nuvem não o alcançam.
+
+**Quando delegar:** boilerplate (CRUD, DTOs, migrations, factories, seeders, tipos TS a partir de JSON);
+testes unitários simples de funções puras; PHPDoc/JSDoc e comentários; regex, conversões de formato e
+mapeamentos repetitivos; refactors mecânicos em UM arquivo pequeno.
+
+**Quando NÃO delegar:** arquitetura, design, segurança, auth, multi-tenancy (`BelongsToCompany`, policies,
+permissões), billing; debug que exige vários arquivos; qualquer coisa com segredos (.env, tokens, chaves,
+dados de clientes) — nunca envie isso no pedido.
+
+**Como usar:**
+1. Verifique `status.json`: `state` = `idle` ou `working` e `updated` com menos de 1 min. Senão, avise
+   ("rode Agente Ollama.bat") e faça você mesmo.
+2. Pedido autocontido: contexto mínimo (cole o trecho relevante), linguagem/framework e versão
+   (PHP 8.3, Laravel 13, Pest 4), formato exato da saída.
+3. Grave atômico: `inbox/<id>.tmp` e depois renomeie para `inbox/<id>.txt` (ids únicos, ex. `ehda-m3-quote-factory-01`).
+4. Polling de `outbox/<id>.md` a cada ~3 s, até 3 min.
+5. Se começar com `<!-- ERROR -->` ou estourar o tempo, faça você mesmo.
+
+**Revisão obrigatória:** a saída é rascunho de júnior — revise, corrija, adapte ao estilo do projeto, rode
+Pint e testes. Qualidade ruim: descarte e faça você mesmo (no máximo uma nova tentativa). Ao delegar,
+informe "→ delegado ao Ollama: <tarefa>" e, ao aplicar, se a saída foi usada como veio, ajustada ou
+descartada. Registre cada uso em `docs/ollama-uso.md`.
