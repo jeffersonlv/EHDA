@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\QuoteStatus;
 use App\Enums\TenderStatus;
 use App\Models\Document;
+use App\Models\Quote;
 use App\Models\Tender;
 use App\Models\User;
 
@@ -20,6 +22,8 @@ class NavigationBadges
             'documents.alerts' => $user->company === null ? 0 : Document::query()->general()->needsAttention($user->company)->count(),
             // Editais com sessão encerrada aguardando resultado (fila de pendentes, ADR-0004).
             'tenders.pending' => Tender::query()->where('status', TenderStatus::Pending->value)->count(),
+            // Orçamentos aguardando feedback do fornecedor (M3).
+            'quotes.awaiting' => Quote::query()->where('status', QuoteStatus::Awaiting->value)->count(),
             default => 0,
         };
 

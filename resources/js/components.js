@@ -326,3 +326,30 @@ export const documentPicker = () => ({
         return this.selected === 0;
     },
 });
+
+// Envia o formulário GET ao mudar o campo (ex.: "Carregar fornecedores" ao trocar o produto).
+// Sem JS o botão do formulário faz o mesmo.
+export const autoSubmit = () => ({
+    submit() {
+        this.$root.requestSubmit?.();
+    },
+});
+
+// Solicitar orçamento: conta os fornecedores marcados para o botão "Criar N solicitações"
+// (rótulos em data-label-none / data-label-one / data-label-count com ":count"). O servidor decide.
+export const quoteSuppliers = () => ({
+    selected: 0,
+    init() {
+        this.count();
+    },
+    count() {
+        this.selected = Array.from(this.$root.querySelectorAll('input[data-supplier]')).filter((input) => input.checked).length;
+    },
+    get submitLabel() {
+        const dataset = this.$root.dataset;
+        if (this.selected === 0) {
+            return dataset.labelNone;
+        }
+        return this.selected === 1 ? (dataset.labelOne ?? dataset.labelNone) : (dataset.labelCount ?? '').replace(':count', String(this.selected));
+    },
+});

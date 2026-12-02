@@ -37,6 +37,30 @@ final class CsvExporter
     }
 
     /**
+     * Mesmo formato, a partir de linhas já calculadas (ex.: comparativo).
+     *
+     * @param  list<string>  $header
+     * @param  iterable<list<mixed>>  $rows
+     */
+    public static function fromIterable(string $filename, array $header, iterable $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($header, $rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            self::write($out, $header);
+
+            foreach ($rows as $row) {
+                self::write($out, $row);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
      * Célula segura: texto que começa (mesmo depois de espaços) com =, +, -, @, tab ou CR
      * ganha um apóstrofo na frente, e o Excel/LibreOffice o tratam como texto.
      */

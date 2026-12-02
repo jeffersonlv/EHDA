@@ -107,7 +107,7 @@ return [
         ['route' => 'public-bodies.index', 'label' => 'app.nav.public_bodies', 'icon' => 'public_bodies', 'bottom' => false, 'module' => Module::PublicBodies],
         ['route' => 'suppliers.index', 'label' => 'app.nav.suppliers', 'icon' => 'suppliers', 'bottom' => false, 'module' => Module::Suppliers],
         ['route' => 'products.index', 'label' => 'app.nav.products', 'icon' => 'products', 'bottom' => false, 'module' => Module::Products],
-        ['route' => 'quotes.index', 'label' => 'app.nav.quotes', 'icon' => 'quotes', 'bottom' => true, 'module' => Module::Quotes],
+        ['route' => 'quotes.index', 'label' => 'app.nav.quotes', 'icon' => 'quotes', 'bottom' => true, 'module' => Module::Quotes, 'badge' => 'quotes.awaiting'],
         ['route' => 'price-simulations.index', 'label' => 'app.nav.calculator', 'icon' => 'calculator', 'bottom' => false, 'module' => Module::Calculator],
         ['route' => 'documents.index', 'label' => 'app.nav.documents', 'short' => 'app.nav.documents_short', 'icon' => 'documents', 'bottom' => true, 'module' => Module::Documents, 'badge' => 'documents.alerts'],
         ['route' => 'settings.index', 'label' => 'app.nav.settings', 'icon' => 'settings', 'bottom' => false, 'module' => null, 'admin_only' => true, 'separated' => true],

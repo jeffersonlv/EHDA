@@ -1,0 +1,184 @@
+@php
+    use App\Enums\Module;
+    use App\Models\Quote;
+    $tab = $filters['tab'] ?? 'all';
+    $period = $filters['period'] ?? '30';
+    $tabUrl = fn (string $key) => route('quotes.index', array_filter(array_merge($filters, ['tab' => $key === 'all' ? null : $key]), fn ($v) => $v !== null));
+    $canSimulate = $see->canSimulate();
+@endphp
+<x-layouts.app :title="__('quotes.title')">
+    <x-page-header :title="__('quotes.title')">
+        <x-slot:actions>
+            <a href="{{ route('quotes.compare') }}" class="btn btn-secondary">{{ __('quotes.compare_by_product') }}</a>
+            @canModule(Module::Quotes, 'export')
+                <a href="{{ route('quotes.export', $filters) }}" class="btn btn-secondary">{{ __('app.actions.export') }}</a>
+            @endcanModule
+            @can('create', Quote::class)
+                <a href="{{ route('quotes.create') }}" class="btn btn-primary">{{ __('quotes.new') }}</a>
+            @endcan
+        </x-slot:actions>
+    </x-page-header>
+
+    <nav class="pill-row" aria-label="{{ __('quotes.tabs.label') }}">
+        @foreach (Quote::TABS as $key)
+            <a href="{{ $tabUrl($key) }}" class="pill" @if ($tab === $key) aria-current="page" @endif>
+                {{ __('quotes.tabs.'.$key) }} <span class="pill-count">{{ $counts[$key] }}</span>
+            </a>
+        @endforeach
+    </nav>
+
+    <section class="card">
+        <form method="GET" action="{{ route('quotes.index') }}" class="filter-bar" role="search">
+            <div class="filter-grow">
+                <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
+                <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __('quotes.search_placeholder') }}">
+            </div>
+            <div class="filter-field">
+                <label for="tab" class="field-label">{{ __('quotes.filters.status') }}</label>
+                <select id="tab" name="tab" class="input">
+                    @foreach (Quote::TABS as $key)
+                        <option value="{{ $key === 'all' ? '' : $key }}" @selected($tab === $key)>{{ $key === 'all' ? __('quotes.filters.all_status') : __('quotes.tabs.'.$key) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="product" class="field-label">{{ __('quotes.filters.product') }}</label>
+                <select id="product" name="product" class="input">
+                    <option value="">{{ __('quotes.filters.all_products') }}</option>
+                    @foreach ($products as $product)
+                        <option value="{{ $product->uuid }}" @selected(($filters['product'] ?? null) === $product->uuid)>{{ $product->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="supplier" class="field-label">{{ __('quotes.filters.supplier') }}</label>
+                <select id="supplier" name="supplier" class="input">
+                    <option value="">{{ __('quotes.filters.all_suppliers') }}</option>
+                    @foreach ($suppliers as $supplier)
+                        <option value="{{ $supplier->uuid }}" @selected(($filters['supplier'] ?? null) === $supplier->uuid)>{{ $supplier->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @if ($see->tenders)
+                <div class="filter-field">
+                    <label for="tender" class="field-label">{{ __('quotes.filters.tender') }}</label>
+                    <select id="tender" name="tender" class="input">
+                        <option value="">{{ __('quotes.filters.all_tenders') }}</option>
+                        @foreach ($tenders as $tender)
+                            <option value="{{ $tender->uuid }}" @selected(($filters['tender'] ?? null) === $tender->uuid)>{{ $tender->number }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+            <div class="filter-field">
+                <label for="period" class="field-label">{{ __('quotes.filters.requested') }}</label>
+                <select id="period" name="period" class="input">
+                    @foreach (Quote::PERIODS as $key)
+                        <option value="{{ $key === '30' ? '' : $key }}" @selected($period === $key)>{{ __('quotes.periods.'.$key) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="filter-field sm:w-40">
+                <label for="from" class="field-label">{{ __('quotes.filters.from') }}</label>
+                <input id="from" name="from" type="date" value="{{ $filters['from'] ?? '' }}" min="2000-01-01" max="2099-12-31" class="input" @error('from') aria-invalid="true" @enderror>
+                <x-input-error name="from" />
+            </div>
+            <div class="filter-field sm:w-40">
+                <label for="to" class="field-label">{{ __('quotes.filters.to') }}</label>
+                <input id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}" min="2000-01-01" max="2099-12-31" class="input" @error('to') aria-invalid="true" @enderror>
+                <x-input-error name="to" />
+            </div>
+            <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
+            @if ($filters !== [])
+                <a href="{{ route('quotes.index') }}" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.clear') }}</a>
+            @endif
+        </form>
+
+        @if ($quotes->isEmpty())
+            @if ($filters !== [])
+                <x-empty-state :title="__('quotes.empty_search')" icon="quotes" />
+            @else
+                <x-empty-state :title="__('quotes.empty_title')" :text="__('quotes.empty_text')" icon="quotes">
+                    @can('create', Quote::class)
+                        <a href="{{ route('quotes.create') }}" class="btn btn-primary mt-2">{{ __('quotes.new') }}</a>
+                    @endcan
+                </x-empty-state>
+            @endif
+        @else
+            <table class="rtable rtable-wide">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ __('quotes.columns.product') }}</th>
+                        <th scope="col">{{ __('quotes.columns.supplier') }}</th>
+                        <th scope="col">{{ __('quotes.columns.requested') }}</th>
+                        <th scope="col">{{ __('quotes.columns.status') }}</th>
+                        <th scope="col">{{ __('quotes.columns.price') }}</th>
+                        <th scope="col">{{ __('quotes.columns.lead_time') }}</th>
+                        <th scope="col">{{ __('quotes.columns.freight') }}</th>
+                        <th scope="col">{{ __('quotes.columns.answered') }}</th>
+                        <th scope="col"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($quotes as $quote)
+                        @php $waiting = $quote->waitingDays($company); @endphp
+                        <tr @class(['row-pending' => ! $quote->isAnswered()])>
+                            <td data-label="{{ __('quotes.columns.product') }}" class="cell-main">
+                                <span class="flex min-w-0 flex-col">
+                                    <a href="{{ route('quotes.show', $quote) }}" class="link link-touch font-medium">{{ $quote->product->name }}</a>
+                                    <span class="text-xs text-ink-muted">{{ $quote->code() }}@if ($see->tenders && $quote->tenderItem) · {{ __('quotes.tender_item', ['tender' => $quote->tenderItem->tender->number, 'item' => $quote->tenderItem->number]) }}@endif</span>
+                                </span>
+                            </td>
+                            <td data-label="{{ __('quotes.columns.supplier') }}">
+                                <span class="flex min-w-0 flex-col">
+                                    <span class="font-medium">{{ $quote->supplier->name }}</span>
+                                    @if ($see->suppliers && $quote->contact)
+                                        <span class="text-xs text-ink-muted">{{ $quote->contact->name }}</span>
+                                    @endif
+                                </span>
+                            </td>
+                            <td data-label="{{ __('quotes.columns.requested') }}" class="whitespace-nowrap tabular-nums">{{ $quote->requested_at->format(__('app.formats.date')) }}</td>
+                            <td data-label="{{ __('quotes.columns.status') }}">
+                                <span class="flex min-w-0 flex-col items-start gap-1">
+                                    <x-quotes.status-badge :quote="$quote" />
+                                    @if ($waiting !== null)
+                                        <span class="text-xs text-ink-muted">{{ $waiting === 0 ? __('quotes.since_today') : trans_choice('quotes.waiting_days', $waiting, ['count' => $waiting]) }}</span>
+                                    @endif
+                                </span>
+                            </td>
+                            <td data-label="{{ __('quotes.columns.price') }}"><x-quotes.money :value="$quote->price" /></td>
+                            <td data-label="{{ __('quotes.columns.lead_time') }}" class="whitespace-nowrap tabular-nums">{{ $quote->lead_time_days === null ? __('app.common.none') : trans_choice('quotes.days', $quote->lead_time_days, ['count' => $quote->lead_time_days]) }}</td>
+                            <td data-label="{{ __('quotes.columns.freight') }}"><x-quotes.freight :quote="$quote" /></td>
+                            <td data-label="{{ __('quotes.columns.answered') }}">
+                                @if ($quote->answered_at)
+                                    <span class="flex min-w-0 flex-col">
+                                        <span class="whitespace-nowrap tabular-nums">{{ $quote->answered_at->format(__('app.formats.date')) }}</span>
+                                        <span class="text-xs text-ink-muted">{{ trans_choice('quotes.response_in', $quote->response_days, ['count' => $quote->response_days]) }}</span>
+                                    </span>
+                                @else
+                                    {{ __('app.common.none') }}
+                                @endif
+                            </td>
+                            <td data-label="{{ __('app.actions.row_actions') }}" class="cell-actions">
+                                <x-row-actions>
+                                    @if (! $quote->isAnswered())
+                                        @can('update', $quote)
+                                            <a href="{{ route('quotes.show', $quote) }}" class="btn btn-secondary">{{ __('quotes.register_answer') }}<span class="sr-only"> {{ $quote->code() }}</span></a>
+                                        @endcan
+                                    @else
+                                        <a href="{{ route('quotes.compare', ['product' => $quote->product->uuid]) }}" class="btn btn-secondary">{{ __('quotes.compare.action') }}<span class="sr-only"> {{ $quote->code() }}</span></a>
+                                        @if ($canSimulate)
+                                            <a href="{{ route('price-simulations.index', ['quote' => $quote->uuid]) }}" class="btn btn-secondary">{{ __('quotes.simulate') }}<span class="sr-only"> {{ $quote->code() }}</span></a>
+                                        @endif
+                                    @endif
+                                </x-row-actions>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+
+        <x-list-footer :paginator="$quotes" :label="__('quotes.showing', ['shown' => $quotes->total(), 'total' => $overall])" />
+    </section>
+</x-layouts.app>
