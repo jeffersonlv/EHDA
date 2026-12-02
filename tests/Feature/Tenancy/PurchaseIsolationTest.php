@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 
 function m5bInventory(): array
 {
-    return ['tenders.purchases.create' => 'GET', 'tenders.purchases.store' => 'POST', 'tenders.purchases.edit' => 'GET', 'tenders.purchases.update' => 'PUT', 'tenders.purchases.destroy' => 'DELETE'];
+    return ['tenders.purchases.create' => 'GET', 'tenders.purchases.store' => 'POST', 'tenders.purchases.edit' => 'GET', 'tenders.purchases.update' => 'PUT', 'tenders.purchases.destroy' => 'DELETE', 'tenders.purchases.received' => 'PATCH', 'tenders.purchases.unreceived' => 'DELETE'];
 }
 
 function m5bBody(Supplier $supplier): array

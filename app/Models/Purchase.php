@@ -33,6 +33,7 @@ class Purchase extends Model
         return [
             'purchased_at' => 'date',
             'delivery_due_at' => 'date',
+            'received_at' => 'date',
             'unit_cost' => 'decimal:2',
             'freight' => 'decimal:2',
             'delivery_days' => 'integer',

@@ -8,6 +8,8 @@
     $canCreate = $can(\App\Enums\PermissionAction::Create);
     $canUpdate = $can(\App\Enums\PermissionAction::Update);
     $canDelete = $can(\App\Enums\PermissionAction::Delete);
+    // M6a: recebimento não depende de "Margens" (não toca valor de compra).
+    $canReceive = $perm->allows(auth()->user(), \App\Enums\Module::PostSale, \App\Enums\PermissionAction::Update);
 @endphp
 <section class="card" id="purchases">
     <div class="card-header">
@@ -58,11 +60,11 @@
                         <td data-label="{{ __('post_sale.purchase.product_value') }}" class="tabular-nums">{{ $margin === null ? '—' : Money::format($margin->productCents) }}</td>
                         <td data-label="{{ __('post_sale.purchase.freight') }}" class="tabular-nums">{{ $purchase === null ? '—' : Money::format(Money::toCents((string) $purchase->freight)) }}</td>
                     @endif
-                    <td data-label="{{ __('post_sale.purchase.delivery') }}" class="tabular-nums">{{ $purchase?->delivery_days === null ? '—' : __('post_sale.purchase.delivery_value', ['days' => $purchase->delivery_days, 'date' => $purchase->delivery_due_at->format('d/m')]) }}</td>
+                    <td data-label="{{ __('post_sale.purchase.delivery') }}" class="tabular-nums">{{ $purchase?->delivery_days === null ? '—' : __('post_sale.purchase.delivery_value', ['days' => $purchase->delivery_days, 'date' => $purchase->delivery_due_at->format('d/m')]) }}@if ($purchase?->received_at !== null)<span class="block text-xs text-success-fg">{{ __('post_sale.purchase.received_on', ['date' => $purchase->received_at->format('d/m')]) }}</span>@endif</td>
                     @if ($see->financials)
                         <td data-label="{{ __('post_sale.purchase.gross_margin') }}" class="tabular-nums">{{ $margin === null ? '—' : Money::format($margin->grossMarginCents).' · '.Money::formatPercent($margin->grossMarginBp) }}</td>
                     @endif
-                    <td @if ($canCreate || $canUpdate || $canDelete) data-label="{{ __('app.actions.row_actions') }}" @else class="max-sm:hidden" @endif>
+                    <td @if ($canCreate || $canUpdate || $canDelete || ($canReceive && $purchase !== null)) data-label="{{ __('app.actions.row_actions') }}" @else class="max-sm:hidden" @endif>
                         <div class="flex flex-wrap gap-2">
                             @if ($purchase === null)
                                 @if ($canCreate && ! $see->suppliers)
@@ -71,6 +73,19 @@
                                     <a href="{{ route('tenders.purchases.create', [$tender, $line]) }}" class="btn btn-secondary">{{ __('post_sale.purchase.register') }}<span class="sr-only"> {{ $item->number }}</span></a>
                                 @endif
                             @else
+                                @if ($canReceive)
+                                    @if ($purchase->received_at === null)
+                                        <form method="POST" action="{{ route('tenders.purchases.received', [$tender, $line]) }}">
+                                            @csrf @method('PATCH')
+                                            <button type="submit" class="btn btn-secondary">{{ __('post_sale.purchase.mark_received') }}<span class="sr-only"> {{ $item->number }}</span></button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('tenders.purchases.unreceived', [$tender, $line]) }}">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="btn btn-secondary">{{ __('post_sale.purchase.undo_received') }}<span class="sr-only"> {{ $item->number }}</span></button>
+                                        </form>
+                                    @endif
+                                @endif
                                 @if ($canUpdate)
                                     <a href="{{ route('tenders.purchases.edit', [$tender, $line]) }}" class="btn btn-secondary">{{ __('post_sale.purchase.edit') }}<span class="sr-only"> {{ $item->number }}</span></a>
                                 @endif

@@ -193,6 +193,30 @@ class PurchaseService
     }
 
     /**
+     * Recebimento (M6a): a data é hoje no fuso da empresa, não editável (D5). Auditoria sem valores; sem evento do
+     * model (o Auditable registraria também os campos financeiros).
+     */
+    public function markReceived(Purchase $purchase, User $user): Purchase
+    {
+        $purchase->received_at = $user->company->today()->toDateString();
+        $purchase->received_by = $user->getKey();
+        $purchase->saveQuietly();
+        $this->audit->log('purchases.received', $purchase, ['received_at' => $purchase->received_at->toDateString()]);
+
+        return $purchase;
+    }
+
+    public function unmarkReceived(Purchase $purchase): Purchase
+    {
+        $purchase->received_at = null;
+        $purchase->received_by = null;
+        $purchase->saveQuietly();
+        $this->audit->log('purchases.unreceived', $purchase);
+
+        return $purchase;
+    }
+
+    /**
      * Orçamento respondido e do mesmo produto do item (senão o motivo, para a mensagem).
      */
     private function quoteProblem(Quote $quote, CommitmentNoteItem $line): ?string

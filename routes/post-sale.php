@@ -34,4 +34,7 @@ Route::middleware(['auth', 'company'])->prefix('tenders')->name('tenders.')->sco
     Route::get('/{tender}/commitment-note-items/{commitmentNoteItem}/purchase/edit', [PurchaseController::class, 'edit'])->can('viewPostSale', 'tender')->name('purchases.edit');
     Route::put('/{tender}/commitment-note-items/{commitmentNoteItem}/purchase', [PurchaseController::class, 'update'])->can('viewPostSale', 'tender')->name('purchases.update');
     Route::delete('/{tender}/commitment-note-items/{commitmentNoteItem}/purchase', [PurchaseController::class, 'destroy'])->can('viewPostSale', 'tender')->name('purchases.destroy');
+    // M6a: recebimento da compra (Editar em pós-venda, sem "Margens"); a policy da compra decide depois do 404.
+    Route::patch('/{tender}/purchases/{commitmentNoteItem}/received', [PurchaseController::class, 'received'])->can('viewPostSale', 'tender')->name('purchases.received');
+    Route::delete('/{tender}/purchases/{commitmentNoteItem}/received', [PurchaseController::class, 'unreceived'])->can('viewPostSale', 'tender')->name('purchases.unreceived');
 });

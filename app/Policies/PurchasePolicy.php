@@ -36,6 +36,18 @@ class PurchasePolicy extends CompanyScopedPolicy
         return $base->denied() ? $base : ($this->permissionIn($user, Module::Financials, PermissionAction::View) ?? Response::allow());
     }
 
+    /**
+     * "Marcar como recebida" (M6a, P2): Ver em Editais + Editar em Resultado e pós-venda; não exige "Margens", porque
+     * não toca valor de compra (a tela só mostra a data de entrega).
+     */
+    public function markReceived(User $user, Model $model): Response
+    {
+        return $this->sameCompany($user, $model)
+            ?? $this->permission($user, PermissionAction::Update)
+            ?? $this->permissionIn($user, Module::Tenders, PermissionAction::View)
+            ?? Response::allow();
+    }
+
     public function delete(User $user, Model $model): Response
     {
         $base = parent::delete($user, $model);

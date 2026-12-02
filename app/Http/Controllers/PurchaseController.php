@@ -74,6 +74,28 @@ class PurchaseController extends Controller
         return $this->done($tender, __('post_sale.purchase.deleted'));
     }
 
+    public function received(Tender $tender, CommitmentNoteItem $commitmentNoteItem, PurchaseService $service): RedirectResponse
+    {
+        $this->authorize('viewPostSale', $tender);
+        $purchase = $this->purchaseOf($commitmentNoteItem);
+        $this->authorize('markReceived', $purchase);
+
+        $service->markReceived($purchase, request()->user());
+
+        return $this->done($tender, __('post_sale.purchase.received_saved'));
+    }
+
+    public function unreceived(Tender $tender, CommitmentNoteItem $commitmentNoteItem, PurchaseService $service): RedirectResponse
+    {
+        $this->authorize('viewPostSale', $tender);
+        $purchase = $this->purchaseOf($commitmentNoteItem);
+        $this->authorize('markReceived', $purchase);
+
+        $service->unmarkReceived($purchase);
+
+        return $this->done($tender, __('post_sale.purchase.unreceived_saved'));
+    }
+
     private function purchaseOf(CommitmentNoteItem $line): Purchase
     {
         return $line->purchase ?? abort(404);
