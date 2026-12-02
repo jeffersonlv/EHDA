@@ -169,3 +169,29 @@ export function calculate(input) {
         verdict,
     };
 }
+
+const LABELS = { worth_it: 'Compensa', not_worth_it: 'Não compensa' };
+
+/**
+ * Mesmo exemplo numérico de App\Support\Pricing\PriceExplanation::steps() (as 3 etapas do bloco "Como o cálculo é feito").
+ * `labels` traz os rótulos traduzidos do veredito (padrão: pt-BR).
+ */
+export function explain(result, showMargins, labels = LABELS) {
+    const base = result.costCents + result.freightCents;
+    const divisor = BASIS - result.taxBp - result.marginBp;
+    const step1 = `(${formatMoney(result.costCents)} + ${formatMoney(result.freightCents)}) ÷ (100% − ${formatTyped(result.taxBp)} − ${formatTyped(result.marginBp)}) = ${formatMoney(base)} ÷ ${formatPercent(divisor)} = ${formatMoney(result.finalCents)}`;
+
+    if (result.verdict === null) {
+        return { step1, step2: null, step3: null };
+    }
+
+    const step2 = showMargins
+        ? `${formatMoney(result.referenceCents)} − ${formatMoney(base)} − ${formatMoney(result.taxAtReferenceCents)} = ${formatMoney(result.netMarginCents)} · ${formatPercent(result.netMarginBp)}`
+        : null;
+    const label = labels[result.verdict];
+    const step3 = showMargins
+        ? `${formatPercent(result.netMarginBp)} ${result.verdict === 'worth_it' ? '≥' : '<'} ${formatPercent(result.marginBp)} → ${label}`
+        : label;
+
+    return { step1, step2, step3 };
+}

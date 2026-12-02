@@ -155,6 +155,13 @@ class Tender extends Model implements GuardsDeletion
             $blockers[] = trans_choice('quotes.blockers.tender', $withQuotes, ['count' => $withQuotes]);
         }
 
+        // M4 (P7): item com simulação salva bloqueia.
+        $withSimulations = $this->items()->whereHas('priceSimulations')->count();
+
+        if ($withSimulations > 0) {
+            $blockers[] = trans_choice('price_simulations.blockers.tender', $withSimulations, ['count' => $withSimulations]);
+        }
+
         return $blockers;
     }
 

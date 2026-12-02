@@ -187,4 +187,24 @@ final class Money
 
         return number_format(intdiv($milli, 1000), 0, ',', '.').($frac === '' ? '' : ','.$frac);
     }
+
+    /**
+     * Para campos de percentual e quantidade: "8.50" → "8,5"; "400.000" → "400" (sem zeros à direita, vírgula decimal, sem milhar).
+     */
+    public static function inputTrim(?string $decimal): string
+    {
+        if ($decimal === null) {
+            return '';
+        }
+
+        return str_replace('.', ',', str_contains($decimal, '.') ? rtrim(rtrim($decimal, '0'), '.') : $decimal);
+    }
+
+    /**
+     * 12500 (milésimos) → "12.500" (decimal do banco, 3 casas).
+     */
+    public static function fromMilli(int $milli): string
+    {
+        return intdiv($milli, 1000).'.'.str_pad((string) ($milli % 1000), 3, '0', STR_PAD_LEFT);
+    }
 }

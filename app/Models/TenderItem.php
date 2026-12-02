@@ -24,13 +24,14 @@ class TenderItem extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['number', 'unit', 'quantity'];
+    protected $fillable = ['number', 'unit', 'quantity', 'reference_price'];
 
     protected function casts(): array
     {
         return [
             'number' => 'integer',
             'quantity' => 'decimal:3',
+            'reference_price' => 'decimal:2',
             'result' => TenderItemResult::class,
             'position' => 'integer',
             'awarded_unit_price' => 'decimal:2',
@@ -52,6 +53,11 @@ class TenderItem extends Model
     public function quotes(): HasMany
     {
         return $this->hasMany(Quote::class);
+    }
+
+    public function priceSimulations(): HasMany
+    {
+        return $this->hasMany(PriceSimulation::class);
     }
 
     public function informedBy(): BelongsTo

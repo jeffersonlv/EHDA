@@ -5,7 +5,7 @@
     $locked = (bool) ($item['locked'] ?? false);
     $rowError = $err('uuid');
 @endphp
-<li data-item @if ($locked) data-locked="1" @endif class="rounded-lg border border-line p-4 sm:grid sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_8rem_auto] sm:items-start sm:gap-3 sm:rounded-none sm:border-0 sm:border-b sm:border-line-soft sm:px-0 sm:py-3">
+<li data-item @if ($locked) data-locked="1" @endif class="rounded-lg border border-line p-4 sm:grid sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_8rem_9rem_auto] sm:items-start sm:gap-3 sm:rounded-none sm:border-0 sm:border-b sm:border-line-soft sm:px-0 sm:py-3">
     @if (! empty($item['uuid']))
         <input type="hidden" name="items[{{ $index }}][uuid]" value="{{ $item['uuid'] }}">
     @endif
@@ -55,6 +55,14 @@
                    @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
             @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
         </div>
+        @php $id = "item-{$index}-reference-price"; $message = $err('reference_price'); @endphp
+        <div class="col-span-2 min-w-0 sm:col-span-1">
+            <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.reference_price') }}</label>
+            {{-- M4 (P5): valor de referência unitário (opcional); não é travado pelo resultado do item. --}}
+            <input id="{{ $id }}" name="items[{{ $index }}][reference_price]" type="text" inputmode="decimal" maxlength="14" value="{{ $item['reference_price'] ?? '' }}" class="input tabular-nums sm:mt-0" autocomplete="off" placeholder="{{ __('tenders.items.reference_price_placeholder') }}"
+                   @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
+            @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
+        </div>
     </div>
     <div class="mt-3 flex items-start justify-end sm:mt-0">
         @if ($locked)
@@ -64,6 +72,6 @@
         @endif
     </div>
     @if ($rowError)
-        <p class="field-error sm:col-span-5">{{ $rowError }}</p>
+        <p class="field-error sm:col-span-6">{{ $rowError }}</p>
     @endif
 </li>

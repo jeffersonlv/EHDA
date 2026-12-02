@@ -123,6 +123,11 @@ class TenderService
                     throw ValidationException::withMessages(['items' => __('quotes.validation.item_has_quotes_removed', ['number' => $item->number])]);
                 }
 
+                // M4 (P7): item com simulação salva não sai.
+                if ($item->priceSimulations()->exists()) {
+                    throw ValidationException::withMessages(['items' => __('price_simulations.validation.item_has_simulations_removed', ['number' => $item->number])]);
+                }
+
                 $item->delete();
             }
         }
@@ -152,12 +157,22 @@ class TenderService
                 throw ValidationException::withMessages(["items.{$index}.product" => __('quotes.validation.item_has_quotes_changed', ['number' => $item->number])]);
             }
 
+            // M4 (P7): com simulação salva o produto não muda (quantidade, unidade e valor de referência podem).
+            if ($item !== null && $item->product_id !== $product->getKey() && $item->priceSimulations()->exists()) {
+                throw ValidationException::withMessages(["items.{$index}.product" => __('price_simulations.validation.item_has_simulations_changed', ['number' => $item->number])]);
+            }
+
             if ($item === null) {
                 $item = new TenderItem;
                 $item->tender_id = $tender->getKey();
             }
 
             $item->fill(['number' => (int) $row['number'], 'unit' => $unit, 'quantity' => (string) $row['quantity']]);
+
+            // M4 (P5): valor de referência unitário; enviado vazio limpa, ausente mantém (não é travado pelo resultado).
+            if (array_key_exists('reference_price', $row)) {
+                $item->reference_price = $row['reference_price'] !== null && $row['reference_price'] !== '' ? (string) $row['reference_price'] : null;
+            }
             $item->product_id = $product->getKey();
             $item->save();
         }

@@ -48,6 +48,9 @@
                             <th scope="col">{{ __('tenders.items.product') }}</th>
                             <th scope="col">{{ __('tenders.items.quantity') }}</th>
                             <th scope="col">{{ __('tenders.items.result') }}</th>
+                            @if ($canSimulate)
+                                <th scope="col"><span class="sr-only">{{ __('tenders.items.simulate') }}</span></th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -64,7 +67,7 @@
                                         <span class="text-ink-muted">{{ __('tenders.hidden.product') }}</span>
                                     @endif
                                 </td>
-                                <td data-label="{{ __('tenders.items.quantity') }}" class="whitespace-nowrap tabular-nums">{{ $item->formattedQuantity() }} {{ $item->unit }}</td>
+                                <td data-label="{{ __('tenders.items.quantity') }}" class="whitespace-nowrap tabular-nums">{{ $item->formattedQuantity() }} {{ $item->unit }}@if ($item->reference_price !== null)<span class="block text-xs text-ink-muted">{{ __('tenders.items.reference_short', ['value' => \App\Support\Money::format(\App\Support\Money::toCents((string) $item->reference_price))]) }}</span>@endif</td>
                                 <td data-label="{{ __('tenders.items.result') }}">
                                     <span class="flex min-w-0 flex-col items-start gap-1">
                                         <span class="badge {{ $item->result->badgeClass() }}">{{ $item->result->label() }}</span>
@@ -75,6 +78,16 @@
                                         @endif
                                     </span>
                                 </td>
+                                @if ($canSimulate)
+                                    <td data-label="{{ __('tenders.items.simulate') }}" class="cell-actions">
+                                        <span class="flex min-w-0 flex-col items-start gap-1 sm:items-end">
+                                            <a href="{{ route('price-simulations.index', ['tender_item' => $item->uuid]) }}" class="btn btn-secondary">{{ __('tenders.items.simulate') }}<span class="sr-only"> {{ __('tenders.items.number') }} {{ $item->number }}</span></a>
+                                            @if (($simulations[$item->uuid] ?? 0) > 0)
+                                                <a href="{{ route('price-simulations.saved', ['tender' => $tender->uuid]) }}" class="link text-xs">{{ __('tenders.items.simulations', ['count' => $simulations[$item->uuid]]) }}</a>
+                                            @endif
+                                        </span>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
@@ -89,6 +102,12 @@
                     <dt class="text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ __('tenders.show.result') }}</dt>
                     <dd class="mt-1">{{ __('tenders.summary.informed_short', ['informed' => $informed, 'total' => $total]) }}</dd>
                 </div>
+                @if ($canSimulate)
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ __('tenders.items.simulations_title') }}</dt>
+                        <dd class="mt-1"><a href="{{ route('price-simulations.saved', ['tender' => $tender->uuid]) }}" class="link link-touch">{{ trans_choice('tenders.items.simulations', (int) $simulations->sum(), ['count' => (int) $simulations->sum()]) }}</a></dd>
+                    </div>
+                @endif
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ __('tenders.show.documents') }}</dt>
                     <dd class="mt-1">

@@ -184,3 +184,27 @@ function answerPayload(Company $company, array $overrides = []): array
         'answered_at' => $company->today()->toDateString(),
     ], $overrides);
 }
+
+/**
+ * Corpo válido da calculadora (M4): o caso do protótipo (11,20 · 0,80 · 8,5% · 15% · ref 17,90 · 400 un → 15,69).
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function simulationPayload(array $overrides = []): array
+{
+    return array_merge([
+        'cost' => '11,20', 'freight' => '0,80', 'tax_pct' => '8,5', 'margin_pct' => '15', 'reference_price' => '17,90', 'quantity' => '400',
+    ], $overrides);
+}
+
+/**
+ * Orçamento RESPONDIDO do mundo de quoteWorldFor() (11,20 · frete total 320,00 · tributo 12% · 400 un), M4.
+ * Sem usuário logado: crie antes do actingAs().
+ *
+ * @param  array<string, mixed>  $world
+ */
+function answeredQuoteFor(array $world, string $price = '11.20', ?string $freight = '320.00'): Quote
+{
+    return Quote::factory()->forSupplier($world['supplier'], $world['contact'])->forTenderItem($world['item'])->answered($price, 10, $freight)->create();
+}

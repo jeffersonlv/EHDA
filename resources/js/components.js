@@ -1,3 +1,5 @@
+import { calculate, explain, formatMilli, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity } from './pricing.js';
+
 // Componentes Alpine do EHDA. Build CSP (@alpinejs/csp): sem eval/new Function, então
 // toda a lógica fica aqui e o HTML só referencia propriedades e métodos.
 // Exportados como fábricas para os testes de contrato (tests/js/app-contract.test.js).
@@ -351,5 +353,156 @@ export const quoteSuppliers = () => ({
             return dataset.labelNone;
         }
         return this.selected === 1 ? (dataset.labelOne ?? dataset.labelNone) : (dataset.labelCount ?? '').replace(':count', String(this.selected));
+    },
+});
+
+// Calculadora de precificação (M4): prévia ao vivo com pricing.js (BigInt, mesmas regras e vetores do PHP).
+// Só conveniência: o HTML já nasce com o resultado do servidor e o POST é sempre revalidado e recalculado.
+// Textos traduzidos em data-texts (JSON); data-show-margins="0|1": sem Margens os elementos de margem nem existem no HTML.
+const BADGES = { worth_it: 'badge badge-success', not_worth_it: 'badge badge-danger' };
+const BAR_PARTS = ['Cost', 'Freight', 'Tax', 'Margin'];
+
+export const priceCalculator = () => ({
+    error: '',
+    finalText: '',
+    totalLabel: '',
+    totalText: '',
+    costLegend: '',
+    freightLegend: '',
+    taxLegend: '',
+    marginLegend: '',
+    referenceText: '',
+    costFreightText: '',
+    taxReferenceText: '',
+    netMarginText: '',
+    netPercentText: '',
+    netTotalText: '',
+    verdictLabel: '',
+    verdictClass: 'badge badge-neutral',
+    verdictText: '',
+    step1Text: '',
+    step2Text: '',
+    step3Text: '',
+    bars: [0, 0, 0, 0],
+    init() {
+        this.recalc();
+    },
+    get texts() {
+        return JSON.parse(this.$root.dataset.texts ?? '{}');
+    },
+    get showMargins() {
+        return this.$root.dataset.showMargins === '1';
+    },
+    // "Salvar" fica desabilitado enquanto houver erro (o servidor revalida de qualquer forma).
+    get blocked() {
+        return this.error !== '';
+    },
+    get noError() {
+        return this.error === '';
+    },
+    field(name) {
+        return this.$root.elements[name]?.value ?? '';
+    },
+    recalc() {
+        const input = {
+            cost: this.field('cost'),
+            freight: this.field('freight'),
+            taxPct: this.field('tax_pct'),
+            marginPct: this.field('margin_pct'),
+            referencePrice: this.field('reference_price'),
+            quantity: this.field('quantity'),
+        };
+
+        // Campo obrigatório ainda vazio: sem resultado e sem erro (a pessoa está digitando).
+        if (['cost', 'freight', 'taxPct', 'marginPct', 'quantity'].some((key) => input[key].trim() === '')) {
+            this.error = '';
+            this.reset();
+
+            return;
+        }
+
+        if (this.overLimit(input)) {
+            this.error = this.texts.js_too_many;
+            this.reset();
+
+            return;
+        }
+
+        try {
+            this.show(calculate(input));
+            this.error = '';
+        } catch (e) {
+            this.error = e.code === 'price_out_of_range' ? this.texts.out_of_range : e.field === 'margin_pct' && parsePercent(input.marginPct) !== null && parsePercent(input.taxPct) !== null ? this.texts.sum : this.texts.js_invalid;
+            this.reset();
+        }
+    },
+    // Mesmos limites do Form Request (cadastro): custo, frete e referência ≤ 99.999.999,99; % ≤ 99,99; quantidade ≤ 9.999.999.999,999.
+    overLimit(input) {
+        const money = [parseMoney(input.cost), parseMoney(input.freight), input.referencePrice.trim() === '' ? null : parseMoney(input.referencePrice)];
+        const percent = [parsePercent(input.taxPct), parsePercent(input.marginPct)];
+        const quantity = parseQuantity(input.quantity);
+
+        return money.some((value) => value !== null && value > 9999999999n) || percent.some((value) => value !== null && value > 9999n) || (quantity !== null && quantity > 9999999999999n);
+    },
+    reset() {
+        this.finalText = this.totalText = this.referenceText = this.costFreightText = this.taxReferenceText = '—';
+        this.netMarginText = this.netPercentText = this.netTotalText = '—';
+        this.costLegend = this.freightLegend = this.taxLegend = this.marginLegend = '';
+        this.totalLabel = this.texts.total_for?.replace(':quantity :unit', '').trim() ?? '';
+        this.verdictLabel = this.texts.no_verdict;
+        this.verdictClass = 'badge badge-neutral';
+        this.verdictText = this.texts.verdict_none_text;
+        this.step1Text = this.step3Text = '';
+        this.step2Text = this.showMargins ? this.texts.how_reference_needed : '';
+        this.bars = [0, 0, 0, 0];
+        this.paint();
+    },
+    show(r) {
+        const texts = this.texts;
+        const margins = this.showMargins;
+        const labels = { worth_it: texts.worth_it, not_worth_it: texts.not_worth_it };
+        const unit = this.$root.dataset.unit ?? '';
+
+        this.finalText = formatMoney(r.finalCents);
+        this.totalLabel = (texts.total_for ?? '').replace(':quantity', formatMilli(r.quantityMilli)).replace(':unit', unit).trim();
+        this.totalText = formatMoney(r.finalTotalCents);
+        this.costLegend = formatMoney(r.costCents);
+        this.freightLegend = formatMoney(r.freightCents);
+        this.taxLegend = `${formatMoney(r.taxAtFinalCents)} · ${formatPercent(r.taxBp)}`;
+        this.marginLegend = margins ? `${formatMoney(r.marginAtFinalCents)} · ${formatPercent(r.marginBp)}` : formatPercent(r.marginBp);
+        this.referenceText = r.referenceCents === null ? '—' : formatMoney(r.referenceCents);
+        this.costFreightText = r.referenceCents === null ? '—' : formatMoney(r.costCents + r.freightCents);
+        this.taxReferenceText = formatMoney(r.taxAtReferenceCents);
+        this.netMarginText = formatMoney(r.netMarginCents);
+        this.netPercentText = formatPercent(r.netMarginBp);
+        this.netTotalText = formatMoney(r.netMarginTotalCents);
+
+        if (r.verdict === null) {
+            this.verdictLabel = texts.no_verdict;
+            this.verdictClass = 'badge badge-neutral';
+            this.verdictText = texts.verdict_none_text;
+        } else {
+            this.verdictLabel = labels[r.verdict];
+            this.verdictClass = BADGES[r.verdict];
+            this.verdictText = (r.verdict === 'worth_it' ? texts.verdict_worth_text : texts.verdict_not_worth_text).replace(':margin', formatPercent(r.marginBp));
+        }
+
+        const steps = explain(r, margins, labels);
+        this.step1Text = steps.step1;
+        this.step2Text = steps.step2 ?? (margins ? texts.how_reference_needed : '');
+        this.step3Text = steps.step3 ?? texts.how_reference_needed;
+
+        const total = Number(r.finalCents);
+        this.bars = [r.costCents, r.freightCents, r.taxAtFinalCents, r.marginAtFinalCents].map((part) => Math.max(0, Math.min(100, (Number(part) / total) * 100)));
+        this.paint();
+    },
+    // Larguras da barra de composição por CSSOM (compatível com style-src 'self').
+    paint() {
+        BAR_PARTS.forEach((part, index) => {
+            const element = this.$refs[`bar${part}`];
+            if (element) {
+                element.style.width = `${this.bars[index].toFixed(2)}%`;
+            }
+        });
     },
 });

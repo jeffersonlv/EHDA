@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Support\Pricing;
+
+use App\Support\Money;
+
+/**
+ * Exemplo numérico do bloco "Como o cálculo é feito" (as 3 etapas com os valores da tela).
+ * Espelho: explain() em resources/js/pricing.js (mesmos textos, conferidos nos testes).
+ * Sem "Ver" em Margens ($margins false) as etapas 2 e 3 não trazem números de margem (P1).
+ */
+final class PriceExplanation
+{
+    /**
+     * @return array{step1: string, step2: ?string, step3: ?string}
+     */
+    public static function steps(PriceResult $r, bool $margins): array
+    {
+        $i = $r->input;
+        $base = $i->costCents + $i->freightCents;
+        $divisor = PriceCalculator::BASIS - $i->taxBp - $i->marginBp;
+
+        $step1 = sprintf(
+            '(%s + %s) ÷ (100%% − %s − %s) = %s ÷ %s = %s',
+            Money::format($i->costCents), Money::format($i->freightCents), self::typed($i->taxBp), self::typed($i->marginBp),
+            Money::format($base), Money::formatPercent($divisor), Money::format($r->finalCents),
+        );
+
+        if ($r->verdict === null || $i->referenceCents === null) {
+            return ['step1' => $step1, 'step2' => null, 'step3' => null];
+        }
+
+        $step2 = $margins
+            ? sprintf('%s − %s − %s = %s · %s', Money::format($i->referenceCents), Money::format($base), Money::format((int) $r->taxAtReferenceCents), Money::format((int) $r->netMarginCents), Money::formatPercent((int) $r->netMarginBp))
+            : null;
+
+        $step3 = $margins
+            ? sprintf('%s %s %s → %s', Money::formatPercent((int) $r->netMarginBp), $r->verdict->toBool() ? '≥' : '<', Money::formatPercent($i->marginBp), $r->verdict->label())
+            : $r->verdict->label();
+
+        return ['step1' => $step1, 'step2' => $step2, 'step3' => $step3];
+    }
+
+    /**
+     * Percentual como digitado, sem zeros à direita: 850 → "8,5%".
+     */
+    public static function typed(int $bp): string
+    {
+        $frac = rtrim(str_pad((string) ($bp % 100), 2, '0', STR_PAD_LEFT), '0');
+
+        return intdiv($bp, 100).($frac === '' ? '' : ','.$frac).'%';
+    }
+}

@@ -19,6 +19,7 @@
         $items = $tender->items->map(fn ($i) => [
             'uuid' => $i->uuid, 'number' => $i->number, 'product' => $canSeeProducts ? $i->product->uuid : null,
             'quantity' => str_replace('.', ',', rtrim(rtrim((string) $i->quantity, '0'), '.')), 'unit' => $i->unit, 'locked' => $i->isLocked(),
+            'reference_price' => $i->reference_price === null ? '' : str_replace('.', ',', (string) $i->reference_price),
         ])->all();
         if (! $editing && $items === []) {
             $items = [['number' => 1, 'product' => null, 'quantity' => null, 'unit' => null]];
@@ -129,11 +130,12 @@
             </div>
             <div class="card-body flex flex-col gap-3">
                 <x-input-error name="items" />
-                <div class="hidden grid-cols-[5.5rem_minmax(0,1fr)_8rem_8rem_auto] gap-3 border-b border-line pb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted sm:grid" aria-hidden="true">
+                <div class="hidden grid-cols-[5.5rem_minmax(0,1fr)_8rem_8rem_9rem_auto] gap-3 border-b border-line pb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted sm:grid" aria-hidden="true">
                     <span>{{ __('tenders.items.number') }} *</span>
                     <span>{{ __('tenders.items.product') }} *</span>
                     <span>{{ __('tenders.items.quantity') }} *</span>
                     <span>{{ __('tenders.items.unit') }}</span>
+                    <span>{{ __('tenders.items.reference_price') }}</span>
                     <span class="w-24"></span>
                 </div>
                 <ul x-ref="list" class="flex flex-col gap-3 sm:gap-0">

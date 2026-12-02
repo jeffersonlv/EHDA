@@ -1,0 +1,14 @@
+@props(['result' => null])
+{{-- Composição do valor final (custo, frete, tributo, margem). Largura em degraus de 5% por classe (sem JS);
+     com JS o priceCalculator.paint() ajusta pelo CSSOM (a CSP style-src 'self' não aceita atributo style). --}}
+@php
+    $steps = ['w-0', 'w-[5%]', 'w-[10%]', 'w-[15%]', 'w-[20%]', 'w-[25%]', 'w-[30%]', 'w-[35%]', 'w-[40%]', 'w-[45%]', 'w-[50%]', 'w-[55%]', 'w-[60%]', 'w-[65%]', 'w-[70%]', 'w-[75%]', 'w-[80%]', 'w-[85%]', 'w-[90%]', 'w-[95%]', 'w-full'];
+    $width = fn (?int $part) => $result === null || $part === null ? 'w-0' : $steps[max(0, min(20, (int) round($part / $result->finalCents * 20)))];
+    $i = $result?->input;
+@endphp
+<div class="flex h-3 w-full overflow-hidden rounded-full bg-surface-alt" role="img" aria-label="{{ __('price_simulations.composition') }}">
+    <span x-ref="barCost" class="{{ $width($i?->costCents) }} h-full bg-brand-800"></span>
+    <span x-ref="barFreight" class="{{ $width($i?->freightCents) }} h-full bg-brand-500"></span>
+    <span x-ref="barTax" class="{{ $width($result?->taxAtFinalCents) }} h-full bg-warning-border"></span>
+    <span x-ref="barMargin" class="{{ $width($result?->marginAtFinalCents) }} h-full bg-success-border"></span>
+</div>

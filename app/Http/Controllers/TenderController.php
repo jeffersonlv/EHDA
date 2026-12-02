@@ -131,11 +131,17 @@ class TenderController extends Controller
             'creator:id,name', 'documents', 'generalDocuments',
         ]);
 
+        // M4: "Simular" e a contagem de simulações salvas por item (sem N+1), só com Ver em Calculadora; nunca margem.
+        $canSimulate = app(PermissionResolver::class)->allows(request()->user(), Module::Calculator);
+        $simulations = $canSimulate ? $tender->items()->withCount('priceSimulations')->pluck('price_simulations_count', 'uuid') : collect();
+
         return view('tenders.show', [
             'tender' => $tender,
             'company' => $company,
             'canSeePublicBodies' => $see['publicBodies'],
             'canSeeProducts' => $see['products'],
+            'canSimulate' => $canSimulate,
+            'simulations' => $simulations,
             'alerts' => TenderDocumentAlerts::for($tender, $company),
             'informed' => $tender->items->filter->isLocked()->count(),
         ]);

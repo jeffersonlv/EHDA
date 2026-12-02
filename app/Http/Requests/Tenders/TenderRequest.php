@@ -9,6 +9,7 @@ use App\Models\PublicBody;
 use App\Models\Tender;
 use App\Services\Permissions\PermissionResolver;
 use App\Support\CompanyClock;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -90,6 +91,11 @@ class TenderRequest extends FormRequest
                         }
                     }
 
+                    // M4 (P5): valor de referência unitário; aceita "17,90"; vazio = sem valor.
+                    if (isset($row['reference_price']) && is_string($row['reference_price'])) {
+                        $row['reference_price'] = trim($row['reference_price']) === '' ? null : Money::parse($row['reference_price']);
+                    }
+
                     // Aceita "12,5" e "2.000,5" (pt-BR) e "12.5".
                     if (isset($row['quantity']) && is_string($row['quantity'])) {
                         $row['quantity'] = self::normalizeQuantity($row['quantity']);
@@ -135,7 +141,7 @@ class TenderRequest extends FormRequest
             'portal' => ['nullable', 'string', 'max:190'],
             'clarification' => ['nullable', 'string', 'max:10000'],
             'items' => ['required', 'array', 'min:1', 'max:300'],
-            'items.*' => ['array:uuid,number,product,quantity,unit'],
+            'items.*' => ['array:uuid,number,product,quantity,unit,reference_price'],
             'items.*.uuid' => $editing
                 ? ['nullable', 'uuid', 'distinct', Rule::exists('tender_items', 'uuid')->where('tender_id', $current->getKey())]
                 : ['prohibited'],
@@ -143,6 +149,7 @@ class TenderRequest extends FormRequest
             'items.*.product' => ['required', 'uuid', Rule::exists('products', 'uuid')->where('company_id', $companyId)],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:9999999999.999', 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:30'],
+            'items.*.reference_price' => ['nullable', 'numeric', 'gt:0', 'max:99999999.99', 'decimal:0,2'],
         ];
     }
 

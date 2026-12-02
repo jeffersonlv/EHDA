@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Orçamento (M3, ADR-0008): solicitação + devolutiva do fornecedor na mesma linha.
@@ -84,6 +85,11 @@ class Quote extends Model implements GuardsDeletion
         return $this->belongsTo(TenderItem::class);
     }
 
+    public function priceSimulations(): HasMany
+    {
+        return $this->hasMany(PriceSimulation::class);
+    }
+
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');
@@ -142,11 +148,13 @@ class Quote extends Model implements GuardsDeletion
     }
 
     /**
-     * Sem vínculos de saída no M3; o M4 (simulação) e o M5 (compra) acrescentam os bloqueios.
+     * M4 (P7): simulação salva bloqueia (histórico não se apaga); o M5 (compra) acrescenta o seu.
      */
     public function deletionBlockers(): array
     {
-        return [];
+        $simulations = $this->priceSimulations()->count();
+
+        return $simulations > 0 ? [trans_choice('price_simulations.blockers.used', $simulations, ['count' => $simulations])] : [];
     }
 
     /**

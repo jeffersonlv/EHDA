@@ -82,7 +82,18 @@ class Product extends Model implements GuardsDeletion
             $blockers[] = trans_choice('quotes.blockers.product', $quotes, ['count' => $quotes]);
         }
 
+        $simulations = $this->priceSimulations()->count();
+
+        if ($simulations > 0) {
+            $blockers[] = trans_choice('price_simulations.blockers.used', $simulations, ['count' => $simulations]);
+        }
+
         return $blockers;
+    }
+
+    public function priceSimulations(): HasMany
+    {
+        return $this->hasMany(PriceSimulation::class);
     }
 
     /**
