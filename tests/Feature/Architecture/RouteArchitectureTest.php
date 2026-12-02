@@ -171,12 +171,23 @@ it('keeps server-only simulation columns out of mass assignment', function () {
 
 // Nota do M5b (3.4): visões de auditoria precisam do filtro de "Margens"; sem a classe, nenhuma rota de auditoria pode existir.
 it('has no audit route without the AuditViewFilter class', function () {
+    $pattern = '/(^|[.\/-])(audit|auditoria|activity|history|historico)/i';
     $auditRoutes = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => preg_match('/(^|[.\/])audit/i', ($route->getName() ?? '').' '.$route->uri()) === 1)
+        // REV7-02: nome e URI testados separadamente (rota sem nome também conta) e mais palavras de trilha/histórico.
+        ->filter(fn ($route) => preg_match($pattern, (string) $route->getName()) === 1 || preg_match($pattern, $route->uri()) === 1)
         ->map(fn ($route) => $route->uri())
         ->all();
 
     expect($auditRoutes === [] || class_exists('App\Services\Audit\AuditViewFilter'))->toBeTrue(
         'Rota de auditoria sem App\Services\Audit\AuditViewFilter (ocultar custo, frete, tributo e margem sem "Ver" em Margens): '.implode(', ', $auditRoutes),
     );
+});
+
+it('matches unnamed audit-like routes by URI (REV7-02)', function () {
+    $pattern = '/(^|[.\/-])(audit|auditoria|activity|history|historico)/i';
+
+    foreach (['audit-logs', 'settings/auditoria', 'admin/activity', 'x.history'] as $uri) {
+        expect(preg_match($pattern, $uri))->toBe(1, $uri);
+    }
+    expect(preg_match($pattern, 'tenders/{tender}/results'))->toBe(0);
 });
