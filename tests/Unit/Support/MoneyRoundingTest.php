@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\BrazilianNumber;
 use App\Support\Money;
 
 /*
@@ -31,14 +32,14 @@ it('multiplyMilli rounds half up and returns null on overflow', function () {
 });
 
 it('parses percentages and quantities without rounding the input', function () {
-    expect(Money::percentToBasisPoints('8,5'))->toBe(850)->and(Money::percentToBasisPoints('8.5'))->toBe(850)->and(Money::percentToBasisPoints('99,99'))->toBe(9999)
-        ->and(Money::percentToBasisPoints('8,555'))->toBeNull()->and(Money::percentToBasisPoints('-1'))->toBeNull()->and(Money::percentToBasisPoints('abc'))->toBeNull()
-        ->and(Money::quantityToMilli('400'))->toBe(400000)->and(Money::quantityToMilli('1.234,5'))->toBe(1234500)->and(Money::quantityToMilli('1,0005'))->toBeNull();
+    expect(Money::percentToBasisPoints('8.5'))->toBe(850)->and(Money::percentToBasisPoints('8.50'))->toBe(850)->and(Money::percentToBasisPoints('99.99'))->toBe(9999)
+        ->and(Money::percentToBasisPoints('8.555'))->toBeNull()->and(Money::percentToBasisPoints('-1'))->toBeNull()->and(Money::percentToBasisPoints('abc'))->toBeNull()
+        ->and(Money::quantityToMilli('400'))->toBe(400000)->and(Money::quantityToMilli('1234.5'))->toBe(1234500)->and(Money::quantityToMilli('1.500'))->toBe(1500)->and(Money::quantityToMilli('1,5'))->toBeNull()->and(Money::quantityToMilli('1.0005'))->toBeNull();
 });
 
-it('parses money text like the form does and formats percentages with 2 decimals', function (string $text, ?int $cents) {
-    expect(Money::scaled(Money::parse($text), 2))->toBe($cents);
-})->with([['1.234,56', 123456], ['11,2', 1120], ['11.2', 1120], [' 11,20 ', 1120], ['11,205', null], ['', null], ['1e3', null]]);
+it('scales canonical decimals only (no pt-BR heuristic outside the edge, R1)', function (string $text, ?int $cents) {
+    expect(Money::scaled($text, 2))->toBe($cents);
+})->with([['1234.56', 123456], ['11.2', 1120], ['11.20', 1120], ['1.234', null], ['11.205', null], ['11,20', null], ['', null], ['1e3', null]]);
 
 it('formats percentages, quantities and decimals for inputs', function () {
     expect(Money::formatPercent(2447))->toBe('24,47%')->and(Money::formatPercent(-313))->toBe('-3,13%')->and(Money::formatPercent(8937))->toBe('89,37%')->and(Money::formatPercent(5))->toBe('0,05%')
@@ -57,7 +58,13 @@ it('keeps float and rounding helpers out of the calculator classes (integers onl
     }
 });
 
-it('parses values pasted with a non-breaking space or tab, like the JS mirror (REV4-03)', function () {
-    expect(Money::parse("1\u{00A0}234,56"))->toBe('1234.56')
-        ->and(Money::parse("\t11,80 "))->toBe('11.80');
+it('formats stored decimals for forms in pt-BR and leaves invalid text alone (R1b)', function () {
+    expect(Money::input('1234.56'))->toBe('1.234,56')->and(Money::input('11.20'))->toBe('11,20')->and(Money::input('0.80'))->toBe('0,80')->and(Money::input(null))->toBe('')
+        ->and(Money::input('1.234.5'))->toBe('1.234.5')->and(Money::input(['x']))->toBe('')
+        ->and(Money::inputTrim('1.500'))->toBe('1,5')->and(Money::inputTrim('1500.000'))->toBe('1.500')->and(Money::inputTrim('1234.567'))->toBe('1.234,567')
+        ->and(Money::inputTrim('0.001'))->toBe('0,001')->and(Money::inputTrim('1234567.000'))->toBe('1.234.567');
 });
+
+it('round-trips every formatted value through the parser unchanged', function (string $stored) {
+    expect(BrazilianNumber::parse(Money::inputTrim($stored)))->toBe(rtrim(rtrim($stored, '0'), '.') ?: '0');
+})->with(['1.500', '1500.000', '1234.567', '0.001', '999.999', '1000.000', '12.500', '9999999999.999', '400.000', '10.000']);

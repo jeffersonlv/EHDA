@@ -37,7 +37,7 @@ const fakeRow = ({ result, price = '', quantity = '', locked = '0' }) => {
 
 describe('resultForm', () => {
     it('recomputes the total per item and the summary like the server', () => {
-        const rows = [fakeRow({ result: 'won', price: '46,00', quantity: '600.000' }), fakeRow({ result: 'won', price: '17,50', quantity: '1200.000' }), fakeRow({ result: 'lost' }), fakeRow({ result: 'disqualified' })];
+        const rows = [fakeRow({ result: 'won', price: '46,00', quantity: '600' }), fakeRow({ result: 'won', price: '17,50', quantity: '1.200' }), fakeRow({ result: 'lost' }), fakeRow({ result: 'disqualified' })];
         const summary = { textContent: '' };
         const note = { textContent: '' };
         const texts = {

@@ -3,7 +3,7 @@
 namespace App\Http\Requests\PostSale;
 
 use App\Enums\TenderItemResult;
-use App\Support\Money;
+use App\Support\BrazilianNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -43,7 +43,7 @@ class InformResultRequest extends FormRequest
                 }
 
                 $row['awarded_unit_price'] = isset($row['awarded_unit_price']) && is_string($row['awarded_unit_price']) && trim($row['awarded_unit_price']) !== ''
-                    ? Money::parse(trim($row['awarded_unit_price']))
+                    ? BrazilianNumber::parse(trim($row['awarded_unit_price']))
                     : null;
                 unset($row['awarded_total']);
             }

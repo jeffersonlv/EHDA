@@ -25,10 +25,10 @@ final class ItemMarginInput
      */
     public static function fromStrings(string $saleUnitPrice, string $quantity, string $unitCost, string $freight, ?string $estimatedTaxPct): self
     {
-        $sale = Money::scaled(Money::parse($saleUnitPrice), 2);
+        $sale = Money::scaled($saleUnitPrice, 2);
         $milli = Money::quantityToMilli($quantity);
-        $cost = Money::scaled(Money::parse($unitCost), 2);
-        $freightCents = Money::scaled(Money::parse($freight), 2);
+        $cost = Money::scaled($unitCost, 2);
+        $freightCents = Money::scaled($freight, 2);
         $tax = $estimatedTaxPct === null || $estimatedTaxPct === '' ? null : Money::percentToBasisPoints($estimatedTaxPct);
 
         if ($sale === null || $milli === null || $cost === null || $freightCents === null || ($estimatedTaxPct !== null && $estimatedTaxPct !== '' && $tax === null)) {

@@ -44,11 +44,27 @@ export function multiplyMilli(cents, milli) {
     return roundDiv(cents * milli, 1000n);
 }
 
-// "1.234,56" → "1234.56"; sem vírgula o ponto é decimal ("11.2"). Igual ao Money::parse.
+// Entrada brasileira (REV3-03/REV4-07), espelho de App\Support\BrazilianNumber::tryParse: "1.234,5" → "1234.5";
+// "1.234" → "1234" (milhar); "0.5"/"1234.5" → decimal como veio; inválido → null. Fixture: tests/Fixtures/br-number-cases.json.
+export function parseNumber(value) {
+    const text = String(value ?? '').replace(/\s+/g, '');
+    let m = /^(-?)(\d+|[1-9]\d{0,2}(?:\.\d{3})+),(\d+)$/.exec(text);
+    if (m) {
+        return `${m[1]}${m[2].replace(/\./g, '')}.${m[3]}`;
+    }
+    if (/^-?\d+$/.test(text) || (/^-?\d+\.\d+$/.test(text) && !/^-?[1-9]\d{0,2}\.\d{3}$/.test(text))) {
+        return text;
+    }
+    m = /^(-?)([1-9]\d{0,2}(?:\.\d{3})+)$/.exec(text);
+
+    return m ? `${m[1]}${m[2].replace(/\./g, '')}` : null;
+}
+
+// Mesmo texto que o servidor leria; inválido devolve o texto sem espaços (a validação rejeita).
 export function normalize(value) {
     const text = String(value ?? '').replace(/\s+/g, '');
 
-    return text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text;
+    return parseNumber(text) ?? text;
 }
 
 // Decimal com até `decimals` casas → inteiro escalado; null se inválido (a entrada nunca é arredondada).

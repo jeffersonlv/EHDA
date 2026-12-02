@@ -6,7 +6,7 @@
     $quantityLabel = $quantity === null ? null : TenderItem::formatQuantity($quantity);
     $canSimulate = $see->canSimulate();
     $createParams = array_filter(['product' => $product?->uuid, 'tender_item' => $item?->uuid]);
-    $exportParams = array_filter(['product' => $product?->uuid, 'tender_item' => $item?->uuid, 'period' => $period === 'all' ? null : $period, 'quantity' => $quantityInput]);
+    $exportParams = array_filter(['product' => $product?->uuid, 'tender_item' => $item?->uuid, 'period' => $period === 'all' ? null : $period, 'quantity' => $quantityInput === null ? null : Money::inputTrim($quantityInput)]); // canônico → pt-BR: o link é lido de novo pelo parser (R1b)
 @endphp
 <x-layouts.app :title="__('quotes.compare.title')">
     <nav aria-label="{{ __('quotes.title') }}" class="-mb-3 text-sm text-ink-muted">
@@ -61,7 +61,7 @@
                 @if (! $item)
                     <div class="filter-field sm:w-40">
                         <label for="quantity" class="field-label">{{ __('quotes.compare.quantity') }}</label>
-                        <input id="quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" class="input" value="{{ $quantityInput !== null ? str_replace('.', ',', $quantityInput) : '' }}" placeholder="{{ $quantityLabel ?? '' }}">
+                        <input id="quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" class="input" value="{{ Money::inputTrim($quantityInput) }}" placeholder="{{ $quantityLabel ?? '' }}">
                     </div>
                 @endif
                 <div class="filter-field sm:w-48">

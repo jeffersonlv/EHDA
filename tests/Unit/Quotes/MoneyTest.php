@@ -40,9 +40,5 @@ it('returns null instead of a float on integer overflow', function () {
 it('formats and parses brazilian numbers', function () {
     expect(Money::format(480000))->toBe('R$ 4.800,00')
         ->and(Money::format(5))->toBe('R$ 0,05')
-        ->and(Money::format(-1234))->toBe('-R$ 12,34')
-        ->and(Money::parse('11,80'))->toBe('11.80')
-        ->and(Money::parse('1.234,56'))->toBe('1234.56')
-        ->and(Money::parse('11.8'))->toBe('11.8')
-        ->and(Money::parse(' 12 '))->toBe('12');
+        ->and(Money::format(-1234))->toBe('-R$ 12,34');
 });

@@ -26,11 +26,11 @@ final class PriceInput
     {
         $reference = $referencePrice === null || trim($referencePrice) === ''
             ? null
-            : (Money::scaled(Money::parse($referencePrice), 2) ?? throw new InvalidPriceInput('reference_price'));
+            : (Money::scaled($referencePrice, 2) ?? throw new InvalidPriceInput('reference_price'));
 
         return new self(
-            Money::scaled(Money::parse($cost), 2) ?? throw new InvalidPriceInput('cost'),
-            Money::scaled(Money::parse($freight), 2) ?? throw new InvalidPriceInput('freight'),
+            Money::scaled($cost, 2) ?? throw new InvalidPriceInput('cost'),
+            Money::scaled($freight, 2) ?? throw new InvalidPriceInput('freight'),
             Money::percentToBasisPoints($taxPct) ?? throw new InvalidPriceInput('tax_pct'),
             Money::percentToBasisPoints($marginPct) ?? throw new InvalidPriceInput('margin_pct'),
             $reference,

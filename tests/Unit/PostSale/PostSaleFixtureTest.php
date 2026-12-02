@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\BrazilianNumber;
 use App\Support\PostSale\AwardedTotal;
 use App\Support\PostSale\CommitmentArithmetic;
 use App\Support\PostSale\ItemMargin;
@@ -32,9 +33,15 @@ dataset('consolidated margin cases', function () {
     return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
 });
 
+// As classes puras só aceitam decimal canônico (R1): o teste faz o papel da borda (Form Request) e converte o texto pt-BR do diretor.
+function br(?string $value): ?string
+{
+    return $value === null ? null : BrazilianNumber::parse($value);
+}
+
 function marginFromFixture(array $i): ItemMargin
 {
-    return MarginCalculator::item(ItemMarginInput::fromStrings($i['sale_unit_price'], $i['quantity'], $i['unit_cost'], $i['freight'], $i['estimated_tax_pct']));
+    return MarginCalculator::item(ItemMarginInput::fromStrings(br($i['sale_unit_price']), br($i['quantity']), br($i['unit_cost']), br($i['freight']), br($i['estimated_tax_pct'])));
 }
 
 it('calcula a margem do item conforme o caso (R4–R8)', function (array $case) {
@@ -63,13 +70,13 @@ it('consolida a margem do edital conforme o caso (R10)', function (array $case) 
 })->with('consolidated margin cases');
 
 it('recusa entrada inválida, estouro e venda zero na margem', function () {
-    expect(fn () => ItemMarginInput::fromStrings('1,005', '1', '1', '0', null))->toThrow(PostSaleException::class)
+    expect(fn () => ItemMarginInput::fromStrings('1.005', '1', '1', '0', null))->toThrow(PostSaleException::class)
         ->and(fn () => marginFromFixture(['sale_unit_price' => '0,00', 'quantity' => '1', 'unit_cost' => '1', 'freight' => '0', 'estimated_tax_pct' => null]))->toThrow(PostSaleException::class)
         ->and(fn () => marginFromFixture(['sale_unit_price' => '99999999,99', 'quantity' => '9999999999,999', 'unit_cost' => '1', 'freight' => '0', 'estimated_tax_pct' => null]))->toThrow(PostSaleException::class);
 });
 
 it('calcula o total adjudicado conforme o caso', function (array $case) {
-    $run = fn () => AwardedTotal::cents($case['input']['unit_price'], $case['input']['quantity']);
+    $run = fn () => AwardedTotal::cents(br($case['input']['unit_price']), br($case['input']['quantity']));
 
     if (isset($case['expected']['error'])) {
         try {
@@ -87,7 +94,7 @@ it('calcula o total adjudicado conforme o caso', function (array $case) {
 
 it('confere a quantidade empenhada conforme o caso', function (array $case) {
     $input = $case['input'];
-    $run = fn () => CommitmentArithmetic::remaining($input['awarded_quantity'], $input['other_commitments'], $input['quantity']);
+    $run = fn () => CommitmentArithmetic::remaining(br($input['awarded_quantity']), array_map('br', $input['other_commitments']), br($input['quantity']));
 
     if (isset($case['expected']['error'])) {
         try {

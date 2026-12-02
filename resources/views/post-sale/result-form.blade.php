@@ -17,7 +17,7 @@
             'locked' => $locked,
             'result' => $row['result'] ?? $item->result->value,
             'position' => $row['position'] ?? ($item->position ?? ''),
-            'price' => $row['awarded_unit_price'] ?? ($item->awarded_unit_price === null ? '' : str_replace('.', ',', (string) $item->awarded_unit_price)),
+            'price' => $row['awarded_unit_price'] ?? ($item->awarded_unit_price === null ? '' : Money::input((string) $item->awarded_unit_price)), // texto digitado ou pt-BR do banco (R1b)
         ];
     });
 
@@ -27,7 +27,7 @@
     $totalCents = 0;
     foreach ($rows->where('result', TenderItemResult::Won->value) as $r) {
         try {
-            $totalCents += \App\Support\PostSale\AwardedTotal::cents((string) $r['price'], (string) $r['item']->quantity);
+            $totalCents += \App\Support\PostSale\AwardedTotal::cents(\App\Support\BrazilianNumber::parse((string) $r['price']), (string) $r['item']->quantity);
         } catch (\App\Support\PostSale\PostSaleException) {
         }
     }
@@ -113,12 +113,12 @@
                                 $rowTotal = '';
                                 if ($r['result'] === TenderItemResult::Won->value) {
                                     try {
-                                        $rowTotal = Money::format(\App\Support\PostSale\AwardedTotal::cents((string) $r['price'], (string) $item->quantity));
+                                        $rowTotal = Money::format(\App\Support\PostSale\AwardedTotal::cents(\App\Support\BrazilianNumber::parse((string) $r['price']), (string) $item->quantity));
                                     } catch (\App\Support\PostSale\PostSaleException) {
                                     }
                                 }
                             @endphp
-                            <tr data-row data-quantity="{{ $item->quantity }}" data-locked="{{ $r['locked'] ? '1' : '0' }}">
+                            <tr data-row data-quantity="{{ Money::inputTrim((string) $item->quantity) }}" data-locked="{{ $r['locked'] ? '1' : '0' }}">
                                 <td data-label="{{ __('post_sale.result.item') }}">
                                     <input type="hidden" name="items[{{ $i }}][uuid]" value="{{ $item->uuid }}">
                                     <span class="flex min-w-0 flex-col">

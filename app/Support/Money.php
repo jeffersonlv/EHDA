@@ -64,25 +64,35 @@ final class Money
     }
 
     /**
-     * Aceita "11,80", "1.234,56" e "11.8" e devolve o decimal com ponto ("11.80"); o resto passa como veio.
+     * R1b: valor reexibido em formulário, sempre em pt-BR. Recebe o decimal CANÔNICO (banco ou old() já normalizado pelo
+     * Form Request): "1234.56" → "1.234,56"; "11.20" → "11,20". A fração é mantida como veio. Texto que não é
+     * decimal canônico (entrada inválida devolvida pelo parser) passa como está, para o usuário corrigir.
      */
-    public static function parse(string $value): string
+    public static function input(mixed $decimal): string
     {
-        $value = (string) preg_replace('/\s+/u', '', $value); // igual ao normalize() do pricing.js (REV4-03)
-
-        if (str_contains($value, ',')) {
-            $value = str_replace(['.', ','], ['', '.'], $value);
+        if (! is_string($decimal)) {
+            return '';
         }
 
-        return $value;
+        if (preg_match('/^(-?)(\d+)(?:\.(\d+))?$/', $decimal, $m) !== 1) {
+            return $decimal;
+        }
+
+        $int = (string) preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $m[2]);
+
+        return $m[1].$int.(isset($m[3]) ? ','.$m[3] : '');
     }
 
     /**
-     * Valor do banco com vírgula e sem zeros à direita desnecessários, para formulários ("11,2" → "11,20").
+     * Quantidade ou percentual em formulário: como input(), sem zeros à direita da fração ("1.500" → "1,5"; "1500.000" → "1.500").
      */
-    public static function input(?string $decimal): string
+    public static function inputTrim(mixed $decimal): string
     {
-        return $decimal === null ? '' : str_replace('.', ',', $decimal);
+        if (is_string($decimal) && preg_match('/^-?\d+\.\d+$/', $decimal) === 1) {
+            $decimal = rtrim(rtrim($decimal, '0'), '.');
+        }
+
+        return self::input($decimal);
     }
 
     /**
@@ -153,19 +163,19 @@ final class Money
     }
 
     /**
-     * "8.5" → 850 (centésimos de ponto percentual); null se inválido.
+     * "8.5" → 850 (centésimos de ponto percentual); null se inválido. Só decimal canônico (R1).
      */
     public static function percentToBasisPoints(string $percent): ?int
     {
-        return self::scaled(self::parse($percent), 2);
+        return self::scaled($percent, 2);
     }
 
     /**
-     * "400" → 400000, "12.5" → 12500 (milésimos); null se inválido.
+     * "400" → 400000, "12.5" → 12500 (milésimos); null se inválido. Só decimal canônico (R1).
      */
     public static function quantityToMilli(string $quantity): ?int
     {
-        return self::scaled(self::parse($quantity), 3);
+        return self::scaled($quantity, 3);
     }
 
     /**
@@ -186,18 +196,6 @@ final class Money
         $frac = rtrim(str_pad((string) ($milli % 1000), 3, '0', STR_PAD_LEFT), '0');
 
         return number_format(intdiv($milli, 1000), 0, ',', '.').($frac === '' ? '' : ','.$frac);
-    }
-
-    /**
-     * Para campos de percentual e quantidade: "8.50" → "8,5"; "400.000" → "400" (sem zeros à direita, vírgula decimal, sem milhar).
-     */
-    public static function inputTrim(?string $decimal): string
-    {
-        if ($decimal === null) {
-            return '';
-        }
-
-        return str_replace('.', ',', str_contains($decimal, '.') ? rtrim(rtrim($decimal, '0'), '.') : $decimal);
     }
 
     /**

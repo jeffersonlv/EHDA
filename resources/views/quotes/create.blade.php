@@ -4,7 +4,7 @@
     $itemOptions = $items->mapWithKeys(fn ($i) => [$i->uuid => __('quotes.tender_item_option', ['tender' => $i->tender->number, 'item' => $i->number, 'quantity' => $i->formattedQuantity(), 'unit' => $i->unit])])->all();
     $chosenItem = old('tender_item', $item?->uuid);
     $unitDefault = old('unit', $item?->unit ?? $product?->unit);
-    $quantityDefault = old('reference_quantity', $item ? str_replace('.', ',', rtrim(rtrim((string) $item->quantity, '0'), '.')) : null);
+    $quantityDefault = old('reference_quantity', $item ? \App\Support\Money::inputTrim((string) $item->quantity) : null);
     $unitSource = $item?->unit ?? $product?->unit;
 @endphp
 <x-layouts.app :title="__('quotes.new_title')">

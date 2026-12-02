@@ -145,7 +145,7 @@ class TenderResultService
             }]);
         }
 
-        return [$position ?? 1, Money::fromCents((int) Money::scaled(Money::parse($price), 2)), Money::fromCents($totalCents)];
+        return [$position ?? 1, Money::fromCents((int) Money::scaled($price, 2)), Money::fromCents($totalCents)];
     }
 
     /**

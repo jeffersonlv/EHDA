@@ -16,6 +16,7 @@ use App\Models\TenderItem;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Tenders\TenderStatusResolver;
+use App\Support\BrazilianNumber;
 use App\Support\CompanyClock;
 use App\Support\Money;
 use App\Support\PostSale\AwardedTotal;
@@ -98,8 +99,8 @@ class PostSaleSeeder
     {
         $item = TenderItem::query()->forCompany($tender->company_id)->where('tender_id', $tender->getKey())->where('number', $number)->firstOrFail();
         $item->forceFill([
-            'awarded_unit_price' => Money::fromCents((int) Money::scaled(Money::parse($unitPrice), 2)),
-            'awarded_total' => Money::fromCents(AwardedTotal::cents($unitPrice, (string) $item->quantity)),
+            'awarded_unit_price' => Money::fromCents((int) Money::scaled(BrazilianNumber::parse($unitPrice), 2)),
+            'awarded_total' => Money::fromCents(AwardedTotal::cents(BrazilianNumber::parse($unitPrice), (string) $item->quantity)),
         ])->save();
     }
 
@@ -112,7 +113,7 @@ class PostSaleSeeder
         $cents = [];
 
         foreach ($lines as [, $quantity, $price]) {
-            $cents[] = AwardedTotal::cents($price, $quantity);
+            $cents[] = AwardedTotal::cents(BrazilianNumber::parse($price), BrazilianNumber::parse($quantity));
         }
 
         $note->fill(['number' => $number, 'issued_at' => $issuedAt]);
@@ -131,8 +132,8 @@ class PostSaleSeeder
                 'company_id' => $tender->company_id,
                 'commitment_note_id' => $note->getKey(),
                 'tender_item_id' => $item->getKey(),
-                'quantity' => Money::fromMilli((int) Money::quantityToMilli($quantity)),
-                'unit_price' => Money::fromCents((int) Money::scaled(Money::parse($price), 2)),
+                'quantity' => Money::fromMilli((int) Money::quantityToMilli(BrazilianNumber::parse($quantity))),
+                'unit_price' => Money::fromCents((int) Money::scaled(BrazilianNumber::parse($price), 2)),
             ])->save();
         }
     }

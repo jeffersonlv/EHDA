@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\PostSale;
 
-use App\Support\Money;
+use App\Support\BrazilianNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -39,7 +39,7 @@ class CommitmentNoteRequest extends FormRequest
 
                     foreach (['quantity', 'unit_price'] as $field) {
                         if (isset($row[$field]) && is_string($row[$field])) {
-                            $row[$field] = Money::parse($row[$field]);
+                            $row[$field] = BrazilianNumber::parse($row[$field]);
                         }
                     }
 

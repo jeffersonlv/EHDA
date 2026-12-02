@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Quotes;
 
 use App\Http\Requests\Concerns\ForgetsInput;
-use App\Support\Money;
+use App\Support\BrazilianNumber;
 use App\Support\Quotes\QuoteVisibility;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -32,7 +32,7 @@ class StoreQuoteRequest extends FormRequest
 
         foreach (['reference_quantity', 'target_price', 'target_freight'] as $field) {
             if (is_string($this->input($field))) {
-                $data[$field] = Money::parse($this->input($field));
+                $data[$field] = BrazilianNumber::parse($this->input($field));
             }
         }
 

@@ -10,6 +10,7 @@ use App\Models\CommitmentNoteItem;
 use App\Models\Tender;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\PostSale\TenderResultService;
+use App\Support\Money;
 use App\Support\OldInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,7 +89,7 @@ class TenderResultController extends Controller
                 'uuid' => $item->uuid,
                 'result' => $own,
                 'position' => $row['position'] ?? $item->position,
-                'awarded_unit_price' => $row['awarded_unit_price'] ?? ($item->awarded_unit_price === null ? '' : str_replace('.', ',', (string) $item->awarded_unit_price)),
+                'awarded_unit_price' => $row['awarded_unit_price'] ?? ($item->awarded_unit_price === null ? '' : Money::input((string) $item->awarded_unit_price)),
             ];
         })->values()->all();
 

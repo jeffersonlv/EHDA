@@ -31,7 +31,7 @@ class CommitmentNoteService
     ) {}
 
     /**
-     * @param  array{number: string, issued_at: string, items: list<array{tender_item: string, quantity: string, unit_price: string}>}  $data  números com ponto decimal (ou pt-BR: Money::parse)
+     * @param  array{number: string, issued_at: string, items: list<array{tender_item: string, quantity: string, unit_price: string}>}  $data  decimais canônicos com ponto (a entrada pt-BR é lida só na borda, BrazilianNumber)
      * @return array{0: CommitmentNote, 1: list<string>} a nota e os avisos (preço diferente do adjudicado)
      */
     public function save(Tender $tender, ?CommitmentNote $note, array $data, User $user): array
@@ -99,11 +99,11 @@ class CommitmentNoteService
             $lines[] = [
                 'item' => $item,
                 'quantity' => Money::fromMilli((int) Money::quantityToMilli($quantity)),
-                'unit_price' => Money::fromCents((int) Money::scaled(Money::parse($price), 2)),
+                'unit_price' => Money::fromCents((int) Money::scaled($price, 2)),
                 'cents' => $cents,
             ];
 
-            if ($item->awarded_unit_price !== null && Money::toCents((string) $item->awarded_unit_price) !== Money::scaled(Money::parse($price), 2)) {
+            if ($item->awarded_unit_price !== null && Money::toCents((string) $item->awarded_unit_price) !== Money::scaled($price, 2)) {
                 $warnings[] = __('post_sale.note.price_differs', ['number' => $item->number]);
             }
         }

@@ -11,6 +11,7 @@ use App\Models\Tender;
 use App\Models\TenderItem;
 use App\Services\AuditLogger;
 use App\Services\Pricing\PriceSimulationService;
+use App\Support\BrazilianNumber;
 use App\Support\CsvExporter;
 use App\Support\Money;
 use App\Support\Pricing\InvalidPriceInput;
@@ -159,6 +160,7 @@ class PriceSimulationController extends Controller
         $values = array_merge(['title' => ''], $values);
         // Depois de um erro de validação o formulário volta com o old(): o resultado acompanha o que está na tela.
         // Só valores texto: um campo forjado como array não pode derrubar a tela (REV4-02).
+        // old() guarda o texto digitado (o Form Request normaliza só a própria cópia): a conta o lê pelo parser da borda.
         $effective = array_merge($values, array_filter(array_intersect_key($request->old() ?? [], $values), 'is_string'));
         $result ??= $this->tryResult($effective);
 
@@ -180,14 +182,18 @@ class PriceSimulationController extends Controller
     }
 
     /**
+     * Borda: o texto da tela é pt-BR; a conta usa decimais canônicos (R1).
+     *
      * @param  array<string, string>  $values
      */
     private function tryResult(array $values): ?PriceResult
     {
+        $n = fn (string $field): string => BrazilianNumber::parse($values[$field]);
+
         try {
             return PriceCalculator::calculate(PriceInput::fromStrings(
-                $values['cost'], $values['freight'], $values['tax_pct'], $values['margin_pct'],
-                $values['reference_price'] === '' ? null : $values['reference_price'], $values['quantity'],
+                $n('cost'), $n('freight'), $n('tax_pct'), $n('margin_pct'),
+                $values['reference_price'] === '' ? null : $n('reference_price'), $n('quantity'),
             ));
         } catch (InvalidPriceInput|PriceOutOfRange) {
             return null;

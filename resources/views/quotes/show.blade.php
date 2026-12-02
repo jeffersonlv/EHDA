@@ -115,10 +115,10 @@
                         </div>
                     </div>
                     <div class="card-body form-grid">
-                        <x-form.input name="price" :label="__('quotes.fields.price')" :value="old('price', Money::input($quote->price))" required inputmode="decimal" autocomplete="off" placeholder="11,80" :disabled="! $editable" />
+                        <x-form.input name="price" :label="__('quotes.fields.price')" :value="old('price', Money::input($quote->price === null ? null : (string) $quote->price))" required inputmode="decimal" autocomplete="off" placeholder="11,80" :disabled="! $editable" />
                         <x-form.input name="lead_time_days" type="number" :label="__('quotes.fields.lead_time')" :value="old('lead_time_days', $quote->lead_time_days)" required min="0" max="3650" inputmode="numeric" :disabled="! $editable" />
-                        <x-form.input name="freight" :label="__('quotes.fields.freight')" :value="old('freight', Money::input($quote->freight))" inputmode="decimal" autocomplete="off" placeholder="0,00" :hint="__('quotes.fields.freight_hint')" :disabled="! $editable" />
-                        <x-form.input name="tax_pct" :label="__('quotes.fields.tax')" :value="old('tax_pct', Money::input($quote->tax_pct))" inputmode="decimal" autocomplete="off" placeholder="12" :disabled="! $editable" />
+                        <x-form.input name="freight" :label="__('quotes.fields.freight')" :value="old('freight', Money::input($quote->freight === null ? null : (string) $quote->freight))" inputmode="decimal" autocomplete="off" placeholder="0,00" :hint="__('quotes.fields.freight_hint')" :disabled="! $editable" />
+                        <x-form.input name="tax_pct" :label="__('quotes.fields.tax')" :value="old('tax_pct', Money::input($quote->tax_pct === null ? null : (string) $quote->tax_pct))" inputmode="decimal" autocomplete="off" placeholder="12" :disabled="! $editable" />
                         <x-form.input name="answered_at" type="date" :label="__('quotes.fields.answered_at')" :value="old('answered_at', $quote->answered_at?->toDateString() ?? $today)" required :min="$quote->requested_at->toDateString()" :max="$today" :disabled="! $editable" />
                         <x-form.input name="valid_until" type="date" :label="__('quotes.fields.valid_until')" :value="old('valid_until', $quote->valid_until?->toDateString())" max="2099-12-31" :hint="__('quotes.fields.optional')" :disabled="! $editable" />
                     </div>

@@ -8,8 +8,8 @@ use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Tender;
 use App\Services\Permissions\PermissionResolver;
+use App\Support\BrazilianNumber;
 use App\Support\CompanyClock;
-use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -93,12 +93,12 @@ class TenderRequest extends FormRequest
 
                     // M4 (P5): valor de referência unitário; aceita "17,90"; vazio = sem valor.
                     if (isset($row['reference_price']) && is_string($row['reference_price'])) {
-                        $row['reference_price'] = trim($row['reference_price']) === '' ? null : Money::parse($row['reference_price']);
+                        $row['reference_price'] = trim($row['reference_price']) === '' ? null : BrazilianNumber::parse($row['reference_price']);
                     }
 
                     // Aceita "12,5" e "2.000,5" (pt-BR) e "12.5".
                     if (isset($row['quantity']) && is_string($row['quantity'])) {
-                        $row['quantity'] = self::normalizeQuantity($row['quantity']);
+                        $row['quantity'] = BrazilianNumber::parse($row['quantity']);
                     }
                 }
 
@@ -277,16 +277,5 @@ class TenderRequest extends FormRequest
         }
 
         return PublicBody::query()->where('uuid', $uuid)->value('id');
-    }
-
-    private static function normalizeQuantity(string $value): string
-    {
-        $value = str_replace(' ', '', trim($value));
-
-        if (str_contains($value, ',')) {
-            $value = str_replace(['.', ','], ['', '.'], $value);
-        }
-
-        return $value;
     }
 }

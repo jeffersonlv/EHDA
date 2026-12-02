@@ -27,7 +27,7 @@
     $sumCents = 0;
     foreach ($rows as $row) {
         try {
-            $sumCents += \App\Support\PostSale\AwardedTotal::cents((string) ($row['unit_price'] ?? ''), (string) ($row['quantity'] ?? ''));
+            $sumCents += \App\Support\PostSale\AwardedTotal::cents(\App\Support\BrazilianNumber::parse((string) ($row['unit_price'] ?? '')), \App\Support\BrazilianNumber::parse((string) ($row['quantity'] ?? '')));
         } catch (\App\Support\PostSale\PostSaleException) {
         }
     }

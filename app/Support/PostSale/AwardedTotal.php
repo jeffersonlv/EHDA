@@ -19,7 +19,7 @@ final class AwardedTotal
      */
     public static function cents(string $unitPrice, string $quantity): int
     {
-        $price = Money::scaled(Money::parse($unitPrice), 2);
+        $price = Money::scaled($unitPrice, 2);
         $milli = Money::quantityToMilli($quantity);
 
         if ($price === null || $milli === null) {

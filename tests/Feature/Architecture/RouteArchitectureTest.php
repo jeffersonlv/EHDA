@@ -168,3 +168,15 @@ it('keeps server-only simulation columns out of mass assignment', function () {
     expect((new PriceSimulation)->getFillable())
         ->not->toContain('company_id', 'product_id', 'quote_id', 'tender_item_id', 'final_price', 'net_margin', 'worth_it', 'calculation_version', 'created_by', 'updated_by');
 });
+
+// Nota do M5b (3.4): visões de auditoria precisam do filtro de "Margens"; sem a classe, nenhuma rota de auditoria pode existir.
+it('has no audit route without the AuditViewFilter class', function () {
+    $auditRoutes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => preg_match('/(^|[.\/])audit/i', ($route->getName() ?? '').' '.$route->uri()) === 1)
+        ->map(fn ($route) => $route->uri())
+        ->all();
+
+    expect($auditRoutes === [] || class_exists('App\Services\Audit\AuditViewFilter'))->toBeTrue(
+        'Rota de auditoria sem App\Services\Audit\AuditViewFilter (ocultar custo, frete, tributo e margem sem "Ver" em Margens): '.implode(', ', $auditRoutes),
+    );
+});

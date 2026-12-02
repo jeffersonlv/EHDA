@@ -4,7 +4,7 @@ namespace App\Http\Requests\Quotes;
 
 use App\Models\Quote;
 use App\Rules\PdfFile;
-use App\Support\Money;
+use App\Support\BrazilianNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 
@@ -25,7 +25,7 @@ class AnswerQuoteRequest extends FormRequest
 
         foreach (['price', 'freight', 'tax_pct'] as $field) {
             if (is_string($this->input($field))) {
-                $data[$field] = trim($this->input($field)) === '' ? null : Money::parse($this->input($field));
+                $data[$field] = trim($this->input($field)) === '' ? null : BrazilianNumber::parse($this->input($field));
             }
         }
 

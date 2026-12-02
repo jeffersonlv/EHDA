@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Quotes;
 
 use App\Http\Requests\Concerns\ForgetsInput;
-use App\Support\Money;
+use App\Support\BrazilianNumber;
 use App\Support\Quotes\QuoteVisibility;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -28,7 +28,7 @@ class CompareQuotesRequest extends FormRequest
         }
 
         if (is_string($this->input('quantity'))) {
-            $this->merge(['quantity' => Money::parse($this->input('quantity'))]);
+            $this->merge(['quantity' => BrazilianNumber::parse($this->input('quantity'))]);
         }
     }
 

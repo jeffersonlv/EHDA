@@ -72,3 +72,13 @@ arch('M5a commitment note items are isolated')
 arch('the post-sale calculations are pure functions: no database, auth or facades')
     ->expect(['App\Support\PostSale\AwardedTotal', 'App\Support\PostSale\CommitmentArithmetic'])
     ->not->toUse(['Illuminate\Support\Facades', 'Illuminate\Database', 'App\Models']);
+
+// Risco R1 (M6, 3.2): a heurística pt-BR ("1.500" = mil e quinhentos) só existe na borda; serviços e classes puras recebem decimal canônico.
+arch('BrazilianNumber is used only at the edge, never in services or pure classes')
+    ->expect('App\Support\BrazilianNumber')
+    ->not->toBeUsedIn([
+        'App\Services',
+        'App\Support\Pricing',
+        'App\Support\PostSale',
+        'App\Models',
+    ]);

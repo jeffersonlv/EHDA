@@ -6,6 +6,7 @@ use App\Enums\QuoteStatus;
 use App\Http\Requests\Concerns\ForgetsInput;
 use App\Models\Quote;
 use App\Models\TenderItem;
+use App\Support\BrazilianNumber;
 use App\Support\Money;
 use App\Support\Pricing\InvalidPriceInput;
 use App\Support\Pricing\PriceCalculator;
@@ -45,7 +46,7 @@ class PriceSimulationRequest extends FormRequest
 
         foreach (['cost', 'freight', 'tax_pct', 'margin_pct', 'reference_price', 'quantity'] as $field) {
             if (is_string($this->input($field))) {
-                $value = Money::parse($this->input($field));
+                $value = BrazilianNumber::parse($this->input($field));
                 $data[$field] = $value === '' && $field === 'reference_price' ? null : $value;
             }
         }

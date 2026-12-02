@@ -3,7 +3,7 @@
 namespace App\Http\Requests\PostSale;
 
 use App\Models\Purchase;
-use App\Support\Money;
+use App\Support\BrazilianNumber;
 use App\Support\PostSale\PostSaleVisibility;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -55,7 +55,7 @@ class PurchaseRequest extends FormRequest
 
         foreach (['unit_cost', 'freight', 'estimated_tax_pct'] as $field) {
             if (is_string($this->input($field))) {
-                $data[$field] = Money::parse($this->input($field));
+                $data[$field] = BrazilianNumber::parse($this->input($field));
             }
         }
 
