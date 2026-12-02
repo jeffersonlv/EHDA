@@ -35,7 +35,9 @@ class DocumentController extends Controller
         return view('documents.index', [
             'documents' => $specific
                 ? $this->specificQuery($filters, $company)->paginate(20)->withQueryString()
-                : $this->query($filters, $company)->withCount('tenders')->paginate(20)->withQueryString(),
+                : $this->query($filters, $company)->when($canSeeTenders, fn ($q) => $q->withCount('tenders'))->paginate(20)->withQueryString(),
+            // REV2-01: "Usado em N editais" é dado de Editais; sem "Ver" lá a coluna e a contagem nem são consultadas.
+            'canSeeTenders' => $canSeeTenders,
             'filters' => $filters,
             'company' => $company,
             'alertDays' => $company->documentAlertDays(),

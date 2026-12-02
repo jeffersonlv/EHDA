@@ -120,7 +120,9 @@
                         <th scope="col">{{ __('documents.fields.file') }}</th>
                         <th scope="col">{{ __('documents.fields.valid_until') }}</th>
                         <th scope="col">{{ __('documents.fields.status') }}</th>
-                        <th scope="col">{{ __('documents.fields.used_in') }}</th>
+                        @if ($canSeeTenders)
+                            <th scope="col">{{ __('documents.fields.used_in') }}</th>
+                        @endif
                         <th scope="col" class="cell-actions"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
                     </tr>
                 </thead>
@@ -143,7 +145,9 @@
                             <td data-label="{{ __('documents.fields.status') }}">
                                 <span class="badge {{ $status->badgeClass() }} justify-self-start whitespace-nowrap">{{ $document->statusLabel($company) }}</span>
                             </td>
-                            <td data-label="{{ __('documents.fields.used_in') }}" class="whitespace-nowrap">{{ trans_choice('documents.used_in', $document->tenders_count, ['count' => $document->tenders_count]) }}</td>
+                            @if ($canSeeTenders)
+                                <td data-label="{{ __('documents.fields.used_in') }}" class="whitespace-nowrap">{{ trans_choice('documents.used_in', $document->tenders_count, ['count' => $document->tenders_count]) }}</td>
+                            @endif
                             <td data-label="{{ __('app.actions.row_actions') }}" class="cell-actions">
                                 <x-row-actions
                                     :edit-url="route('documents.edit', $document)"

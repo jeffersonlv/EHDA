@@ -25,10 +25,11 @@ class PublicBodyController extends Controller
         // M2: colunas Editais (contagem) e Último edital (sessão mais recente, no fuso da empresa).
         // Regra do M1 (SEC1-01): a data do último edital é dado de Editais — só com "Ver" lá.
         $canSeeTenders = $request->user()->can('tenders.view');
-        $query = PublicBody::query()->filter($filters)->withCount('tenders');
+        $query = PublicBody::query()->filter($filters);
 
+        // REV2-01: a contagem de editais também é dado de Editais; sem "Ver" lá nem é consultada.
         if ($canSeeTenders) {
-            $query->withMax('tenders', 'session_at');
+            $query->withCount('tenders')->withMax('tenders', 'session_at');
         }
 
         return view('public-bodies.index', [
