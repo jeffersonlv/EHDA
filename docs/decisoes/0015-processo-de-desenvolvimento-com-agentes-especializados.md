@@ -1,6 +1,6 @@
 # ADR-0015: Processo de desenvolvimento com agentes especializados
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada em 2026-12-02)
 - **Data:** 2026-11-27
 
 ## Contexto
@@ -38,3 +38,15 @@ Fluxo de cada módulo (um módulo por vez, na ordem do roadmap da `SPEC.md`):
 
 - Nenhum ADR com status "Proposta" é implementado; o módulo que depende dele fica bloqueado.
 - Cada módulo deixa registro do plano e da revisão em `docs/modulos/`.
+
+## Revisão de 2026-12-02 — uso responsável de recursos
+
+Na semana de 27/11 o processo consumiu todo o limite semanal de uso: agentes Opus em paralelo, 6 a 8 rodadas por módulo e retrabalho, sem estimativa nem aviso. Jef definiu que os agentes devem trabalhar como um funcionário que preza pelo bem da empresa. A partir de agora:
+
+1. **Modelos:** Sonnet ou Haiku para desenvolvimento, QA e revisão. Opus só quando realmente importa, com justificativa registrada pelo diretor.
+2. **Processo enxuto:** plano (arquiteto) → implementação (dev) → **uma revisão única** que junta QA, segurança e code review (relatório `MNN-revisao.md`) → **uma rodada de correção** → aceite. Ajustes pequenos o diretor faz direto, sem abrir agente.
+3. **Um agente por vez**, sem paralelismo.
+4. **Orçamento:** antes de cada etapa o diretor informa uma estimativa de custo; ao final, o que foi consumido. Sem aprovação do Jef, não se inicia módulo novo.
+5. **Escopo nos prompts:** pedir só o necessário, sem verificações redundantes (ex.: screenshots só das telas alteradas) e sem reler o projeto inteiro.
+
+A definição de pronto continua a mesma: testes verdes, isolamento A×B, Pint, audits, telas em 390/768/1440, nenhum achado alto ou médio aberto.
