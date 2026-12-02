@@ -2,22 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Dashboard\DashboardData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
- * Dashboard da empresa. No M0 só o cabeçalho com a data do dia (no fuso da empresa)
- * e o estado vazio; os indicadores chegam no M6.
+ * Dashboard da empresa (M6a): cartões de indicadores e alertas no sistema, calculados por DashboardData
+ * (nenhuma consulta na view). Sem alertas por e-mail.
  */
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request, DashboardData $data): View
     {
-        $company = $request->user()->company;
+        $result = $data->for($request->user());
 
         return view('dashboard', [
-            'today' => Str::ucfirst(now($company->timezone())->translatedFormat(__('app.formats.long_date'))),
+            'today' => Str::ucfirst($result['today']->translatedFormat(__('app.formats.long_date'))),
+            'cards' => $result['cards'],
+            'alerts' => $result['alerts'],
         ]);
     }
 }

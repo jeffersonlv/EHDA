@@ -15,9 +15,28 @@ use App\Models\User;
  */
 class NavigationBadges
 {
+    /**
+     * Contagens já conhecidas NESTA requisição (o painel as calcula nas próprias consultas): evita repetir as 3
+     * contagens. Descartadas ao terminar a requisição (processo de teste, Octane ou fila nunca reaproveitam número velho).
+     *
+     * @var array<string, int>
+     */
+    private array $known = [];
+
+    public function remember(string $key, int $count): void
+    {
+        if ($this->known === []) {
+            app()->terminating(function () {
+                $this->known = [];
+            });
+        }
+
+        $this->known[$key] = $count;
+    }
+
     public function resolve(string $key, User $user): ?int
     {
-        $count = match ($key) {
+        $count = $this->known[$key] ?? match ($key) {
             // Documentos gerais vencidos + vencendo (uma consulta count).
             'documents.alerts' => $user->company === null ? 0 : Document::query()->general()->needsAttention($user->company)->count(),
             // Editais com sessão encerrada aguardando resultado (fila de pendentes, ADR-0004).

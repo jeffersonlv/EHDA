@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Company;
+
 it('redirects guests to login', function () {
     $this->get('/dashboard')->assertRedirect(route('login'));
     $this->get('/admin')->assertRedirect(route('login'));
@@ -14,7 +16,15 @@ it('lets company users open the dashboard', function () {
     $this->actingAs(memberFor())->get('/dashboard')
         ->assertOk()
         ->assertSee('Dashboard')
-        ->assertSee('Tudo pronto para começar');
+        ->assertSee('Sessões nos próximos 7 dias')
+        ->assertSee('Nada precisa da sua atenção agora.');
+});
+
+it('keeps the empty state for a company user with no View in any source module', function () {
+    $company = Company::factory()->create();
+
+    $this->actingAs(userWithPermissions($company, ['suppliers' => ['view']]))->get('/dashboard')
+        ->assertOk()->assertSee('Tudo pronto para começar')->assertDontSee('Nada precisa da sua atenção agora.');
 });
 
 it('sends authenticated users from / to their home', function () {

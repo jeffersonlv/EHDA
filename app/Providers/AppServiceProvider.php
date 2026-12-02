@@ -7,6 +7,7 @@ use App\Enums\PermissionAction;
 use App\Http\Middleware\EnsureUserIsPlatformAdmin;
 use App\Models\User;
 use App\Services\Permissions\PermissionResolver;
+use App\Support\NavigationBadges;
 use App\Support\ProductionHardening;
 use Carbon\Carbon;
 use Illuminate\Auth\Events\Lockout;
@@ -28,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Permissão efetiva com cache por requisição/job (ADR-0012).
         $this->app->scoped(PermissionResolver::class);
+        // Contadores do menu: um cálculo por requisição (o painel os alimenta, M6a).
+        $this->app->scoped(NavigationBadges::class);
     }
 
     public function boot(): void
