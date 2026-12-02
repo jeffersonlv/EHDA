@@ -30,4 +30,6 @@ Clareados/escurecidos por mistura com branco/preto a partir do 600. Contraste AA
 
 1512 testes Pest e 131 Vitest; build; capturas do login e do painel em 1440 e 390 px (verde em links, navegação e destaques, sem regressão de layout). **Aceito.**
 
+**Logo (02/12/2026):** o logo circular do EHDA enviado pelo cliente (azul-marinho e dourado) foi recortado (`design/brand/`) e substitui o quadrado com "E" na barra lateral, no menu do celular, no login e nas páginas de erro; também vira favicon e ícone do iPhone. A cor da marca (verde) continua nos botões e links.
+
 **Observação:** o verde da marca é próximo do verde de "sucesso" (`#0D6340`), mas os dois aparecem em formas diferentes (links/botões × selos com fundo claro). Se o cliente achar confuso, ajustar só o objeto `success` do mesmo arquivo.
