@@ -1,0 +1,394 @@
+{
+  "rule": "awarded_total e valor do item de empenho = roundDiv(centavos × milésimos, 1000) meio-para-cima; resultado > 99.999.999.999.999 centavos (decimal 14,2) => out_of_range; resultado < 1 centavo => zero_value; preço com mais de 2 casas ou quantidade com mais de 3 => invalid_input. commitment_quantity: soma das outras quantidades empenhadas do mesmo item + nova <= quantidade vencida (milésimos inteiros); a própria linha em edição não entra em other_commitments. Gerado pelo diretor de TI com Python Decimal, independente do código.",
+  "awarded_total": [
+    {
+      "name": "protótipo item 1",
+      "input": {
+        "unit_price": "17,90",
+        "quantity": "400"
+      },
+      "expected": {
+        "total_cents": 716000
+      }
+    },
+    {
+      "name": "protótipo item 2",
+      "input": {
+        "unit_price": "18,40",
+        "quantity": "300"
+      },
+      "expected": {
+        "total_cents": 552000
+      }
+    },
+    {
+      "name": "protótipo item 5",
+      "input": {
+        "unit_price": "4,65",
+        "quantity": "800"
+      },
+      "expected": {
+        "total_cents": 372000
+      }
+    },
+    {
+      "name": "meio centavo",
+      "input": {
+        "unit_price": "3,33",
+        "quantity": "0,5"
+      },
+      "expected": {
+        "total_cents": 167
+      }
+    },
+    {
+      "name": "meio centavo quantidade 12,5",
+      "input": {
+        "unit_price": "0,01",
+        "quantity": "12,5"
+      },
+      "expected": {
+        "total_cents": 13
+      }
+    },
+    {
+      "name": "abaixo do meio centavo",
+      "input": {
+        "unit_price": "0,01",
+        "quantity": "0,4"
+      },
+      "expected": {
+        "error": "zero_value"
+      }
+    },
+    {
+      "name": "valor zero",
+      "input": {
+        "unit_price": "0,01",
+        "quantity": "0,001"
+      },
+      "expected": {
+        "error": "zero_value"
+      }
+    },
+    {
+      "name": "menor valor não-zero",
+      "input": {
+        "unit_price": "0,01",
+        "quantity": "0,5"
+      },
+      "expected": {
+        "total_cents": 1
+      }
+    },
+    {
+      "name": "estouro",
+      "input": {
+        "unit_price": "99999999,99",
+        "quantity": "9999999999,999"
+      },
+      "expected": {
+        "error": "out_of_range"
+      }
+    },
+    {
+      "name": "acima do decimal(14,2)",
+      "input": {
+        "unit_price": "99999999,99",
+        "quantity": "10001"
+      },
+      "expected": {
+        "error": "out_of_range"
+      }
+    },
+    {
+      "name": "limite exato do decimal(14,2)",
+      "input": {
+        "unit_price": "99999999,99",
+        "quantity": "10000"
+      },
+      "expected": {
+        "total_cents": 99999999990000
+      }
+    },
+    {
+      "name": "preço com 3 casas",
+      "input": {
+        "unit_price": "1,005",
+        "quantity": "1"
+      },
+      "expected": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "quantidade com 4 casas",
+      "input": {
+        "unit_price": "1,00",
+        "quantity": "1,0005"
+      },
+      "expected": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "ponto decimal",
+      "input": {
+        "unit_price": "11.2",
+        "quantity": "3"
+      },
+      "expected": {
+        "total_cents": 3360
+      }
+    },
+    {
+      "name": "milhar e vírgula",
+      "input": {
+        "unit_price": "1.234,56",
+        "quantity": "2,5"
+      },
+      "expected": {
+        "total_cents": 308640
+      }
+    },
+    {
+      "name": "quantidade fracionada",
+      "input": {
+        "unit_price": "2,37",
+        "quantity": "7,123"
+      },
+      "expected": {
+        "total_cents": 1688
+      }
+    },
+    {
+      "name": "aleatório 1",
+      "input": {
+        "unit_price": "6531,60",
+        "quantity": "4285,657"
+      },
+      "expected": {
+        "total_cents": 2799219726
+      }
+    },
+    {
+      "name": "aleatório 2",
+      "input": {
+        "unit_price": "7778,21",
+        "quantity": "6015,228"
+      },
+      "expected": {
+        "total_cents": 4678770658
+      }
+    },
+    {
+      "name": "aleatório 3",
+      "input": {
+        "unit_price": "8338,21",
+        "quantity": "8892,594"
+      },
+      "expected": {
+        "total_cents": 7414831622
+      }
+    },
+    {
+      "name": "aleatório 4",
+      "input": {
+        "unit_price": "304,15",
+        "quantity": "7811,852"
+      },
+      "expected": {
+        "total_cents": 237597479
+      }
+    },
+    {
+      "name": "aleatório 5",
+      "input": {
+        "unit_price": "8136,52",
+        "quantity": "4178,411"
+      },
+      "expected": {
+        "total_cents": 3399772467
+      }
+    },
+    {
+      "name": "aleatório 6",
+      "input": {
+        "unit_price": "6805,00",
+        "quantity": "869,954"
+      },
+      "expected": {
+        "total_cents": 592003697
+      }
+    },
+    {
+      "name": "aleatório 7",
+      "input": {
+        "unit_price": "9446,63",
+        "quantity": "2631,529"
+      },
+      "expected": {
+        "total_cents": 2485908080
+      }
+    },
+    {
+      "name": "aleatório 8",
+      "input": {
+        "unit_price": "1187,06",
+        "quantity": "6237,658"
+      },
+      "expected": {
+        "total_cents": 740447431
+      }
+    },
+    {
+      "name": "aleatório 9",
+      "input": {
+        "unit_price": "4918,55",
+        "quantity": "4136,806"
+      },
+      "expected": {
+        "total_cents": 2034708715
+      }
+    },
+    {
+      "name": "aleatório 10",
+      "input": {
+        "unit_price": "3992,54",
+        "quantity": "9122,794"
+      },
+      "expected": {
+        "total_cents": 3642311996
+      }
+    }
+  ],
+  "commitment_quantity": [
+    {
+      "name": "soma exata",
+      "input": {
+        "awarded_quantity": "10",
+        "other_commitments": [
+          "6,5"
+        ],
+        "quantity": "3,5"
+      },
+      "expected": {
+        "remaining_milli": 0
+      }
+    },
+    {
+      "name": "estoura por 1 milésimo",
+      "input": {
+        "awarded_quantity": "10",
+        "other_commitments": [
+          "6,5",
+          "3,5"
+        ],
+        "quantity": "0,001"
+      },
+      "expected": {
+        "error": "exceeds_awarded"
+      }
+    },
+    {
+      "name": "edição de A para 7,0 (A sai da soma)",
+      "input": {
+        "awarded_quantity": "10",
+        "other_commitments": [
+          "3,5"
+        ],
+        "quantity": "7"
+      },
+      "expected": {
+        "error": "exceeds_awarded"
+      }
+    },
+    {
+      "name": "edição de A mantendo 6,5",
+      "input": {
+        "awarded_quantity": "10",
+        "other_commitments": [
+          "3,5"
+        ],
+        "quantity": "6,5"
+      },
+      "expected": {
+        "remaining_milli": 0
+      }
+    },
+    {
+      "name": "decimais",
+      "input": {
+        "awarded_quantity": "12,5",
+        "other_commitments": [
+          "6,25"
+        ],
+        "quantity": "6,25"
+      },
+      "expected": {
+        "remaining_milli": 0
+      }
+    },
+    {
+      "name": "mais de 3 casas",
+      "input": {
+        "awarded_quantity": "10",
+        "other_commitments": [],
+        "quantity": "1,0005"
+      },
+      "expected": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "primeiro empenho parcial",
+      "input": {
+        "awarded_quantity": "10",
+        "other_commitments": [],
+        "quantity": "4"
+      },
+      "expected": {
+        "remaining_milli": 6000
+      }
+    },
+    {
+      "name": "quantidade zero",
+      "input": {
+        "awarded_quantity": "10",
+        "other_commitments": [],
+        "quantity": "0"
+      },
+      "expected": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "três empenhos",
+      "input": {
+        "awarded_quantity": "100",
+        "other_commitments": [
+          "33,333",
+          "33,333"
+        ],
+        "quantity": "33,334"
+      },
+      "expected": {
+        "remaining_milli": 0
+      }
+    },
+    {
+      "name": "três empenhos estourando",
+      "input": {
+        "awarded_quantity": "100",
+        "other_commitments": [
+          "33,333",
+          "33,334"
+        ],
+        "quantity": "33,334"
+      },
+      "expected": {
+        "error": "exceeds_awarded"
+      }
+    }
+  ]
+}

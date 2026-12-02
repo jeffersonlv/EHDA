@@ -501,6 +501,20 @@ Regra do `CLAUDE.md`: só tarefas **mecânicas, autocontidas e bem especificadas
 
 ---
 
-## Respostas do diretor de TI
+## Respostas do diretor de TI (02/12/2026)
 
-_(a preencher)_
+Decisões de negócio confirmadas por Jef (P1, P2, P5, P13); as demais, pelo diretor.
+
+- **P1 — Divisão:** aprovada. **Só o M5a** agora (itens marcados [a]); o M5b terá nova estimativa e aprovação depois do aceite do M5a. As perguntas só do M5b (P6–P10, P14) ficam abertas até lá.
+- **P2 — Resultado antes da sessão:** **não** (Jef). Bloqueado até `session_at`.
+- **P3 — Regras do resultado:** sim, como em 2.6.
+- **P4 — Valor do empenho:** calculado pelo servidor; preço unitário pré-preenchido com o adjudicado, editável com aviso que não bloqueia.
+- **P5 — Vários empenhos e parciais:** **sim** (Jef); número único por edital.
+- **P11 — SPEC 4:** sim; o diretor atualiza a SPEC no aceite (no M5a, só `commitment_notes` e `commitment_note_items`).
+- **P12 — Travas:** sim (no M5a valem as do empenho; as de compra/NF entram no M5b).
+- **P13 — Anexos:** **fora do M5** (Jef); vão para o backlog.
+- **P15 — Histórico do resultado via `audit_logs`:** sim, e é o primeiro corte se apertar.
+- **P16 — Página no lugar do modal:** sim.
+- **P17 — Ver de Fornecedores/Orçamentos dentro do pós-venda:** sim (o que se aplicar no M5a).
+- **Fixture do M5a:** grupos `awarded_total` e `commitment_quantity` gerados pelo diretor em `tests/Fixtures/post-sale-cases.json`; os grupos de margem e `progress` entram no M5b.
+
