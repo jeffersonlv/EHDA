@@ -70,7 +70,7 @@ Tudo em **inteiros**, sem `float` e sem bcmath/GMP (não disponíveis no Hosting
 
 | # | Saída | Cálculo (inteiros) | Exemplo da tela (11,20 · 0,80 · 8,5% · 15% · ref 17,90 · 400 un) |
 |---|---|---|---|
-| 1 | Valor final unitário (`final_price`) | `roundDiv((custo + frete) × 10 000, 10 000 − tributo − margem)` | 1 200 × 10 000 ÷ 7 650 = 1 568,63 → **R$ 15,69** |
+| 1 | Valor final unitário (`final_price`) | **`ceilDiv`**`((custo + frete) × 10 000, 10 000 − tributo − margem)` — **teto ao centavo** (resposta P3 do diretor) | 1 200 × 10 000 ÷ 7 650 = 1 568,63 → **R$ 15,69** |
 | 2 | Tributo no preço de referência | `roundDiv(ref × tributo, 10 000)` | 1 790 × 850 ÷ 10 000 = 152,15 → R$ 1,52 |
 | 3 | Margem líquida unitária (`net_margin`, pode ser negativa) | `ref − custo − frete − (2)` | 1 790 − 1 200 − 152 = **R$ 4,38** |
 | 4 | Margem líquida % | `roundDiv((3) × 10 000, ref)` — calculada **sobre o valor já arredondado em (3)**, para o usuário conferir com os números da tela | 438 × 10 000 ÷ 1 790 = 2 446,9 → **24,47%** |
@@ -82,7 +82,7 @@ Formatação: dinheiro "R$ 1.234,56"; percentuais calculados sempre com **2 casa
 
 **Limites (garantem que nenhum intermediário passa de 2⁶² no PHP nem de 2⁵³ se o JS usasse `Number`):** custo e frete ≤ 99.999.999,99; referência ≤ 99.999.999,99; tributo e margem 0–99,99 cada; quantidade ≤ 9.999.999.999,999. Maior intermediário: `(custo + frete) × 10 000 × 2 ≈ 4 × 10¹⁴`. **Valor final acima de 999.999.999.999,99** (limite de `decimal(14,2)`, possível com tributo + margem perto de 100%) ⇒ erro de validação "O valor final passa do limite. Revise tributo e margem." Totais (6) podem estourar com quantidades enormes: aí "—", sem exceção (`Money::multiply` do M3 já devolve `null`).
 
-**Consequência documentada (P3):** com meio-para-cima, o valor final pode ficar meio centavo abaixo do exato; em preços muito baixos isso muda o veredito quando a referência é o próprio valor final. Caso fixado em teste: custo R$ 1,00, frete 0, tributo 17%, margem 15% ⇒ final R$ 1,47; com referência R$ 1,47 ⇒ margem líquida R$ 0,22 = 14,97% ⇒ **Não compensa**.
+**Consequência documentada (P3, decisão do diretor):** o valor final é arredondado **para cima** (teto ao centavo) para garantir a margem desejada. Caso fixado em teste: custo R$ 1,00, frete 0, tributo 17%, margem 15% ⇒ final **R$ 1,48**; com referência R$ 1,48 ⇒ margem líquida R$ 0,23 = 15,54% ⇒ **Compensa**. `ceilDiv(n, d)` para n ≥ 0, d > 0 = `intdiv(n + d − 1, d)`. As demais saídas continuam com `roundDiv` (meio-para-cima).
 
 ### 2.2 Serviços e classes de apoio
 
