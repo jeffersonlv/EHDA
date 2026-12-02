@@ -48,7 +48,7 @@
                 <tr>
                     <td data-label="{{ __('post_sale.purchase.item') }}" class="font-medium">{{ $item->number }}. {{ $productName($item) }}<span class="block text-xs font-normal text-ink-muted">{{ $note->number }}</span></td>
                     <td data-label="{{ __('post_sale.purchase.supplier') }}">{{ $purchase === null ? __('post_sale.purchase.none') : ($see->suppliers ? $purchase->supplier?->name : __('post_sale.purchase.supplier_hidden')) }}</td>
-                    <td data-label="{{ __('post_sale.purchase.date') }}" class="tabular-nums">{{ $purchase?->purchased_at->format(__('app.formats.date')) ?? '—' }}</td>
+                    <td data-label="{{ __('post_sale.purchase.date') }}" class="tabular-nums whitespace-nowrap">{{ $purchase?->purchased_at->format(__('app.formats.date')) ?? '—' }}</td>
                     @if ($see->financials)
                         <td data-label="{{ __('post_sale.purchase.cost') }}" class="tabular-nums">{{ $purchase === null ? '—' : \App\Models\TenderItem::formatQuantity((string) $line->quantity).' × '.Money::format(Money::toCents((string) $purchase->unit_cost)) }}</td>
                         <td data-label="{{ __('post_sale.purchase.product_value') }}" class="tabular-nums">{{ $margin === null ? '—' : Money::format($margin->productCents) }}</td>
@@ -58,7 +58,7 @@
                     @if ($see->financials)
                         <td data-label="{{ __('post_sale.purchase.gross_margin') }}" class="tabular-nums">{{ $margin === null ? '—' : Money::format($margin->grossMarginCents).' · '.Money::formatPercent($margin->grossMarginBp) }}</td>
                     @endif
-                    <td data-label="{{ __('app.actions.row_actions') }}">
+                    <td @if ($canAct) data-label="{{ __('app.actions.row_actions') }}" @else class="max-sm:hidden" @endif>
                         @if ($canAct)
                             <div class="flex flex-wrap gap-2">
                                 @if ($purchase === null)

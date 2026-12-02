@@ -568,3 +568,23 @@ Escopo reduzido por Jef (seção anterior): **sem NF, sem margem tributada, sem 
 - **P10, P14:** pausados com a NF e o CSV.
 - **Passos da aba Pós-venda (stepper):** Empenho → Compra → Margem; o passo da NF aparece como **"Nota fiscal — em breve"** desabilitado, para o cliente saber que vem depois.
 - **Fixture:** grupos `item_margin` (19 casos) e `consolidated_margin` (6 casos) em `tests/Fixtures/post-sale-cases.json`, gerados pelo diretor (PE 112: bruta 32,82%, calculada 24,32%, tributo efetivo 8,50%).
+
+---
+
+## Implementação do M5b (02/12/2026)
+
+Escopo: o reduzido por Jef (compra, margem bruta e calculada, consolidado, visibilidade, stepper). **Não** feitos: nota fiscal, margem tributada (R9, R11 real, R12) e CSV.
+
+**Entregue**
+- Cálculo puro: `MarginCalculator` (`item` R4–R8; `consolidate` R10/R11 para os conjuntos A e B), com `ItemMarginInput`, `ItemMargin` e `ConsolidatedMargin`. Fixture do diretor (`item_margin`, 19 casos; `consolidated_margin`, 6) consumida em `PostSaleFixtureTest`; sem alteração de arredondamento (só `Money`).
+- `Purchase` (`Auditable`, `BelongsToCompany`, `HasPublicUuid`; migration do diretor sem alteração) e `PurchaseFactory`; `CommitmentNoteItem::purchase()`. `PurchaseService` (transação, `lockForUpdate` no item de empenho, segunda gravação edita; fornecedor/orçamento por UUID no escopo da empresa; orçamento respondido e do mesmo produto; `delivery_due_at` calculado; estouro vira erro de validação) com `draft()`: prefill do orçamento (custo, prazo, frete rateado `roundDiv(frete × q_empenho, q_referência)`) e do tributo da simulação mais recente (só com Ver em Calculadora).
+- `PostSaleVisibility::for(User)`, `PurchasePolicy` (ação em pós-venda + `financials.view`; criar também exige Ver em Fornecedores), `PurchaseRequest`, `PurchaseController` e 5 rotas `tenders.purchases.*` (sem UUID próprio: via `{commitmentNoteItem}`, `scopeBindings`). Tela de compra com escolha de orçamento por GET (sem JS).
+- `PostSaleProgress` + enums `PostSaleStep`/`StepState` e componente `post-sale.stepper` (Empenho → Compra → "Nota fiscal — em breve" desabilitado → Margem; Margem só com Margens). Seções "2. Compra" e "3. Margem" (por item e consolidada, "N de M itens", "—" para itens incompletos).
+- Sem Margens: nenhum valor de compra, tributo ou margem é lido nem renderizado; no lugar da ação há aviso "exige acesso a Margens e valores financeiros — peça ao Admin". Não há endpoint JSON novo.
+- Travas: item de empenho com compra não sai do empenho; empenho com compra não é excluído; fornecedor e orçamento usados em compra não são excluídos ("Usado em N compras."); excluir a compra é sempre permitido (com permissão) e auditado (`purchases.{created,updated,deleted}`).
+- Seed: compras do PE 112 (Luva 29,50 + 850,00, 10 dias; Álcool 11,25 + 600,00, 7 dias; tributo 8,5%): consolidado R$ 15.950,00 · 32,82% bruta e R$ 11.819,00 · 24,32% calculada.
+
+**Decisões / desvios**
+- Orçamento escolhido na tela recarrega a página por GET (`?quote=`), sem Alpine novo.
+- `RouteArchitectureTest` (24 → 29 rotas), `TendersIsolationTest` e `M01IsolationQaTest` (item de empenho na varredura) ajustados; a exclusão da compra fica fora da varredura de `GuardsDeletion` (sem dependentes).
+- Testes: `PurchaseTest`, `PurchaseIsolationTest` (A×B e A×A'), seed e fixtures.
