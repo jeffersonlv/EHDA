@@ -180,11 +180,8 @@ it('offers "Simular" only with Calculator view and an existing price-simulations
     $withCalc = userWithPermissions($this->company, ['quotes' => ['view'], 'calculator' => ['view']]);
     $without = userWithPermissions($this->company, ['quotes' => ['view']]);
 
-    // Sem a rota do M4 nenhum usuário vê o atalho.
-    $this->actingAs($withCalc)->get(route('quotes.index', ['period' => 'all']))->assertDontSee('Simular');
-
-    Route::middleware(['web', 'auth'])->get('/_test/price-simulations', fn () => 'ok')->name('price-simulations.index');
-    app('router')->getRoutes()->refreshNameLookups();
+    // A rota do M4 existe: o atalho depende só do Ver na Calculadora.
+    expect(Route::has('price-simulations.index'))->toBeTrue();
 
     $this->actingAs($withCalc)->get(route('quotes.index', ['period' => 'all']))->assertSee('Simular')->assertSee('quote='.$this->answered->uuid, false);
     $this->actingAs($withCalc)->get(route('quotes.show', $this->answered))->assertSee('Simular na calculadora');

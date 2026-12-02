@@ -50,3 +50,12 @@ arch('M2 tender models are audited and isolated')
 arch('Tender guards its deletion')
     ->expect('App\Models\Tender')
     ->toImplement(GuardsDeletion::class);
+
+arch('M4 price simulations are audited, isolated and guard their deletion')
+    ->expect('App\Models\PriceSimulation')
+    ->toUseTraits([BelongsToCompany::class, HasPublicUuid::class, Auditable::class])
+    ->toImplement(GuardsDeletion::class);
+
+arch('the price calculator is a pure function: no database, auth or facades')
+    ->expect('App\Support\Pricing\PriceCalculator')
+    ->not->toUse(['Illuminate\Support\Facades\DB', 'Illuminate\Support\Facades\Auth', 'Illuminate\Database\Eloquent\Model']);

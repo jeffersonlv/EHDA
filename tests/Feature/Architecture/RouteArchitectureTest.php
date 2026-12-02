@@ -2,6 +2,7 @@
 
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Contracts\GuardsDeletion;
+use App\Models\PriceSimulation;
 use App\Models\Quote;
 use App\Models\Tender;
 use App\Models\TenderItem;
@@ -140,4 +141,24 @@ it('keeps quote controllers away from Storage/DB and never serves the PDF inline
 
         expect($code)->not->toMatch('/(?<![A-Za-z])Storage::/')->and($code)->not->toContain('DB::')->and($code)->not->toMatch('/->inline\(|response\(\)->file\(/');
     }
+});
+
+it('protects every M4 route with auth, company and a can: middleware, and throttles the export', function () {
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'price-simulations.'));
+
+    expect($routes->count())->toBe(8);
+
+    foreach ($routes as $route) {
+        $middleware = $route->gatherMiddleware();
+
+        expect($middleware)->toContain('auth', 'company')
+            ->and(collect($middleware)->contains(fn ($m) => is_string($m) && str_starts_with($m, 'can:')))->toBeTrue($route->getName());
+    }
+
+    expect(Route::getRoutes()->getByName('price-simulations.export')->gatherMiddleware())->toContain('throttle:exports');
+});
+
+it('keeps server-only simulation columns out of mass assignment', function () {
+    expect((new PriceSimulation)->getFillable())
+        ->not->toContain('company_id', 'product_id', 'quote_id', 'tender_item_id', 'final_price', 'net_margin', 'worth_it', 'calculation_version', 'created_by', 'updated_by');
 });

@@ -173,7 +173,7 @@
                     <p class="mt-2"><span class="text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ __('price_simulations.how_example') }}</span><br><span class="tabular-nums" x-text="step1Text">{{ $steps['step1'] }}</span></p>
                 </li>
                 <li class="min-w-0">
-                    <h3 class="font-semibold">{{ __('price_simulations.how_margin_title') }}</h3>
+                    <h3 class="font-semibold">{{ __($margins ? 'price_simulations.how_margin_title' : 'price_simulations.how_margin_title_hidden') }}</h3>
                     @if ($margins)
                         <p class="mt-1 text-ink-soft">{{ __('price_simulations.how_step2_formula') }}</p>
                         <p class="mt-2"><span class="text-xs font-semibold uppercase tracking-wide text-ink-muted">{{ __('price_simulations.how_example') }}</span><br><span class="tabular-nums" x-text="step2Text">{{ $steps['step2'] ?? __('price_simulations.how_reference_needed') }}</span></p>
@@ -183,7 +183,7 @@
                 </li>
                 <li class="min-w-0">
                     <h3 class="font-semibold">{{ __('price_simulations.verdict') }}</h3>
-                    <p class="mt-1 text-ink-soft">{{ __('price_simulations.how_step3_rule') }}</p>
+                    <p class="mt-1 text-ink-soft">{{ __($margins ? 'price_simulations.how_step3_rule' : 'price_simulations.how_step3_rule_hidden') }}</p>
                     <p class="mt-2 tabular-nums" x-text="step3Text">{{ $steps['step3'] ?? __('price_simulations.how_reference_needed') }}</p>
                 </li>
             </ol>

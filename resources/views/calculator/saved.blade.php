@@ -16,7 +16,7 @@
         <form method="GET" action="{{ route('price-simulations.saved') }}" class="filter-bar" role="search">
             <div class="filter-grow">
                 <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
-                <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __('price_simulations.filters.search_placeholder') }}">
+                <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __($see->quotes ? 'price_simulations.filters.search_placeholder' : 'price_simulations.filters.search_placeholder_basic') }}">
             </div>
             <div class="filter-field">
                 <label for="verdict" class="field-label">{{ __('price_simulations.filters.verdict') }}</label>
@@ -32,7 +32,7 @@
                 <select id="origin" name="origin" class="input">
                     <option value="">{{ __('price_simulations.filters.all_origins') }}</option>
                     @foreach (PriceSimulation::ORIGINS as $key)
-                        <option value="{{ $key }}" @selected(($filters['origin'] ?? null) === $key)>{{ __('price_simulations.origin_'.$key) }}</option>
+                        <option value="{{ $key }}" @selected(($filters['origin'] ?? null) === $key)>{{ __('price_simulations.origins.'.$key) }}</option>
                     @endforeach
                 </select>
             </div>

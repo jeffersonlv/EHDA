@@ -95,7 +95,7 @@ it('shows the server-side preview: price versus target, best other price and tot
 
     $this->actingAs($this->admin)->get(route('quotes.show', $this->quote))->assertOk()
         ->assertSee('+1,3% (+R$ 0,15)')->assertSee('R$ 11,20 · Limpamais')->assertSee('R$ 4.900,00')->assertSee('Custo total (400 Galão + frete)')
-        ->assertSee('Ver comparativo')->assertDontSee('Simular na calculadora');
+        ->assertSee('Ver comparativo')->assertSee('Simular na calculadora');
 });
 
 it('blocks answering with the update permission denied and keeps the form read-only', function () {

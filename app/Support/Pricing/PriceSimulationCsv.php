@@ -49,7 +49,7 @@ final class PriceSimulationCsv
 
         $values = [
             'simulation' => $s->label($see),
-            'origin' => __('price_simulations.origin_'.$s->origin()),
+            'origin' => __('price_simulations.origins.'.$s->origin()),
             'quote' => $quote?->code(),
             'supplier' => $quote?->relationLoaded('supplier') ? $quote->supplier->name : null,
             'tender' => $item?->tender->number,

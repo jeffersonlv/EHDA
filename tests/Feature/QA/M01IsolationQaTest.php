@@ -6,6 +6,7 @@ use App\Enums\PermissionEffect;
 use App\Models\Company;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Document;
+use App\Models\PriceSimulation;
 use App\Models\Product;
 use App\Models\Quote;
 use App\Models\Supplier;
@@ -81,6 +82,9 @@ beforeEach(function () {
     // M3: orçamentos entram na varredura (rotas com {quote}).
     $this->a['quote'] = Quote::factory()->for($this->a['product'])->forSupplier($this->a['supplier'], $this->a['contact'])->create();
     $this->b['quote'] = Quote::factory()->for($this->b['product'])->forSupplier($this->b['supplier'], $this->b['contact'])->create();
+    // M4: simulações entram na varredura (rotas com {simulation}).
+    $this->a['simulation'] = PriceSimulation::factory()->standalone()->create(['company_id' => $this->companyA->id]);
+    $this->b['simulation'] = PriceSimulation::factory()->standalone()->create(['company_id' => $this->companyB->id]);
     // A varredura toca todas as rotas de exportação (mais que 10 por minuto, o limite de produção).
     config(['ehda.rate_limits.exports_per_minute' => 1000]);
 

@@ -4,6 +4,7 @@ use App\Enums\TenderStatus;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Document;
+use App\Models\PriceSimulation;
 use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Quote;
@@ -15,6 +16,7 @@ use App\Models\Tender;
 use App\Models\TenderItem;
 use App\Models\User;
 use App\Services\Tenders\TenderStatusResolver;
+use App\Support\Money;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -172,4 +174,25 @@ it('seeds M3 quotes for A and B, idempotently, with PDFs in the company quotes f
         $company = Company::findOrFail($quote->company_id);
         expect($quote->datasheet_path)->toStartWith($company->storagePath().'/quotes/');
     }
+});
+
+it('seeds M4 simulations for A and B, idempotently, with results equal to the PriceCalculator', function () {
+    $this->seed(DatabaseSeeder::class);
+    $this->seed(DatabaseSeeder::class);
+
+    $a = Company::where('cnpj', DatabaseSeeder::COMPANY_A_CNPJ)->firstOrFail();
+    $b = Company::where('cnpj', DatabaseSeeder::COMPANY_B_CNPJ)->firstOrFail();
+    $all = fn (Company $c) => PriceSimulation::withoutGlobalScopes()->where('company_id', $c->id)->get();
+
+    expect($all($a))->toHaveCount(4)->and($all($b))->toHaveCount(1);
+
+    foreach ([...$all($a), ...$all($b)] as $s) {
+        $r = $s->result();
+        expect((string) $s->final_price)->toBe(Money::fromCents($r->finalCents))->and($s->worth_it)->toBe($r->verdict?->toBool());
+    }
+
+    $prototype = $all($a)->first(fn ($s) => (string) $s->cost === '11.20');
+    expect((string) $prototype->final_price)->toBe('15.69')->and((string) $prototype->net_margin)->toBe('4.38')->and($prototype->worth_it)->toBeTrue()->and($prototype->quote_id)->not->toBeNull()
+        ->and($all($a)->filter(fn ($s) => $s->worth_it === false))->toHaveCount(1)->and($all($a)->filter(fn ($s) => $s->worth_it === null))->toHaveCount(1)
+        ->and(TenderItem::withoutGlobalScopes()->where('company_id', $a->id)->whereNotNull('reference_price')->count())->toBeGreaterThanOrEqual(3);
 });
