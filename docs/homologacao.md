@@ -21,10 +21,16 @@ Senha única: `SEED_PASSWORD` do `.env` do servidor (não versionada).
 - `a1@empresa-a.test` (admin), `a2@empresa-a.test` (operador), `inativo@empresa-a.test` (inativo): empresa A
 - `b1@empresa-b.test` (admin), `b2@empresa-b.test` (gestor): empresa B
 
-## Atualizar
+## Atualizar (esquema do UaiLabs: git + /deploy.php)
 
-1. Gerar o pacote: `git archive` + `composer install --no-dev --optimize-autoloader` + `public/build` → `ehda-release.tar.gz`.
-2. `scp -P 65002 ehda-release.tar.gz u671917614@195.179.239.64:~/` (atenção: destino `:~/`).
-3. No servidor: `bash ~/install.sh` (idempotente: migra, não recarrega a demonstração se já houver empresas).
+Desde 02/12/2026 a pasta da aplicação no servidor é um **clone do git** (branch `main`) e as atualizações são feitas pelo navegador:
+
+- **Deploy completo:** `https://ehda.uailabs.net/deploy.php?token=…&all` (git pull + composer install --no-dev + migrate + optimize). O token fica em `DEPLOY_TOKEN` no `.env` do servidor.
+- **Recarregar a demonstração** (apaga o banco da homologação): botão "Recarregar demonstração" na mesma página (só aparece com `APP_ENV=staging` e `DEMO_SEED=true`).
+- `public/build` vai versionado no git; o servidor não precisa de Node.
+
+**Preparo único (já feito ou a fazer uma vez via SSH):** `bash deploy/git-bootstrap.sh` — clona o repositório (a chave SSH da conta Hostinger precisa ter acesso de leitura ao `jeffersonlv/EHDA`), leva `.env` e `storage/`, instala o vendor, gera o `DEPLOY_TOKEN` e troca a versão ativa.
+
+**Alternativa sem git** (pacote): `deploy/install.sh` com `ehda-release.tar.gz` enviado por `scp -P 65002 … :~/`.
 
 Primeiro deploy: as migrations M0–M5a rodaram em MySQL sem erro (primeiro teste real fora do SQLite).
