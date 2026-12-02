@@ -51,6 +51,9 @@ class LoginRequest extends FormRequest
                     $blocked = 'inactive';
                 } elseif (! $user->canSignIn()) {
                     $blocked = 'company_suspended';
+                } elseif ($user->temporaryPasswordExpired()) {
+                    // Só quem acertou a senha chega aqui: o aviso específico não permite enumerar e-mails.
+                    $blocked = 'temporary_expired';
                 }
 
                 // SEC-02: a cada login com "Manter conectado" o token é trocado e a data de
@@ -73,7 +76,7 @@ class LoginRequest extends FormRequest
             ]));
 
             throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
+                'email' => $blocked === 'temporary_expired' ? __('auth.temporary_expired') : __('auth.failed'),
             ]);
         }
 

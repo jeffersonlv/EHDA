@@ -40,6 +40,10 @@ class LoginController extends Controller
      */
     private function destinationFor(Request $request, User $user): string
     {
+        if ($user->must_change_password) {
+            return route('password.change', absolute: false);
+        }
+
         $home = $user->homeRoute();
         $intended = $request->session()->pull('url.intended');
 

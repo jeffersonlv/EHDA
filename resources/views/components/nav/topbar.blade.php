@@ -22,6 +22,10 @@
 
         <div id="menu-conta" hidden x-bind:hidden="closed" class="absolute right-0 top-full z-30 mt-2 w-60 rounded-lg border border-line bg-surface p-2 shadow-menu">
             <p class="truncate px-3 pb-2 pt-1 text-xs text-ink-muted">{{ $user->email }}</p>
+            <a href="{{ route('password.change') }}" class="nav-item w-full">
+                <x-icon name="settings" />
+                {{ __('app.nav.my_password') }}
+            </a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="nav-item w-full">

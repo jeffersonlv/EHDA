@@ -7,13 +7,13 @@ use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\Auth\PasswordManager;
 use App\Services\SessionTerminator;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PasswordResetController extends Controller
@@ -40,15 +40,13 @@ class PasswordResetController extends Controller
         ]);
     }
 
-    public function update(ResetPasswordRequest $request, SessionTerminator $sessions): RedirectResponse
+    public function update(ResetPasswordRequest $request, SessionTerminator $sessions, PasswordManager $passwords): RedirectResponse
     {
         $status = Password::reset(
             $request->credentials(),
-            function (User $user, string $password) use ($sessions) {
-                $user->forceFill([
-                    'password' => $password,
-                    'remember_token' => Str::random(60),
-                ])->save();
+            function (User $user, string $password) use ($sessions, $passwords) {
+                // Também limpa a troca obrigatória (M6b, 5.3, item 6).
+                $passwords->clearTemporary($user, $password);
 
                 // Senha trocada => derruba as sessões abertas desse usuário em outros aparelhos.
                 $sessions->terminateAll($user);

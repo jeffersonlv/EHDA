@@ -53,6 +53,9 @@ class User extends Authenticatable
     protected $attributes = [
         'is_platform_admin' => false,
         'active' => true,
+        'must_change_password' => false,
+        'temporary_password_expires_at' => null,
+        'password_changed_at' => null,
     ];
 
     /**
@@ -67,6 +70,9 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
             'active' => 'boolean',
+            'must_change_password' => 'boolean',
+            'temporary_password_expires_at' => 'datetime',
+            'password_changed_at' => 'datetime',
         ];
     }
 
@@ -171,6 +177,16 @@ class User extends Authenticatable
             ->where($field ?? $this->getRouteKeyName(), $value)
             ->where('company_id', $actor->company_id)
             ->first();
+    }
+
+    /**
+     * Senha provisória (M6b, 5.3) vencida: só o administrador pode emitir outra.
+     */
+    public function temporaryPasswordExpired(): bool
+    {
+        return (bool) $this->must_change_password
+            && $this->temporary_password_expires_at !== null
+            && $this->temporary_password_expires_at->isPast();
     }
 
     /**

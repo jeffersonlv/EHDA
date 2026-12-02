@@ -25,7 +25,12 @@
             @endforeach
         </nav>
 
-        <form method="POST" action="{{ route('logout') }}" class="mt-auto border-t border-line pt-3">
+        <a href="{{ route('password.change') }}" class="nav-item mt-auto w-full">
+            <x-icon name="settings" />
+            {{ __('app.nav.my_password') }}
+        </a>
+
+        <form method="POST" action="{{ route('logout') }}" class="border-t border-line pt-3">
             @csrf
             <button type="submit" class="nav-item w-full">
                 <x-icon name="logout" />

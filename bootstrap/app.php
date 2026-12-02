@@ -2,7 +2,10 @@
 
 use App\Exceptions\CrossCompanyException;
 use App\Exceptions\DeletionBlockedException;
+use App\Exceptions\LastAdminException;
+use App\Exceptions\ProtectedRoleException;
 use App\Http\Middleware\EnforceRememberLifetime;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureUserBelongsToCompany;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
@@ -21,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             // Um arquivo de rotas por módulo (M1+ acrescenta public-bodies, suppliers…),
             // para os módulos não editarem o mesmo arquivo. Todos usam o grupo "web".
-            foreach (['admin', 'public-bodies', 'products', 'suppliers', 'documents', 'tenders', 'quotes', 'calculator', 'post-sale'] as $module) {
+            foreach (['admin', 'public-bodies', 'products', 'suppliers', 'documents', 'tenders', 'quotes', 'calculator', 'post-sale', 'settings'] as $module) {
                 $file = base_path("routes/{$module}.php");
 
                 if (is_file($file)) {
@@ -39,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnforceRememberLifetime::class,
             EnsureUserIsActive::class,
+            EnsurePasswordChanged::class,
         ]);
 
         $middleware->alias([
@@ -60,6 +64,16 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return back()->with('error', $e->getMessage());
+        });
+
+        // Regras do ADR-0012 (último Admin, perfil protegido/em uso): erro amigável, nunca 500.
+        $exceptions->dontReport([LastAdminException::class, ProtectedRoleException::class]);
+        $exceptions->render(function (LastAdminException|ProtectedRoleException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->withInput($request->except(['password', 'current_password', 'password_confirmation']))->with('error', $e->getMessage());
         });
 
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->expectsJson());

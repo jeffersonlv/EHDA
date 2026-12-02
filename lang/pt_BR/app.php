@@ -22,6 +22,7 @@ return [
         'close_menu' => 'Fechar menu',
         'skip' => 'Pular para o conteúdo',
         'logout' => 'Sair',
+        'my_password' => 'Minha senha',
         'account' => 'Conta de :name',
         'account_menu' => 'Menu da conta',
     ],

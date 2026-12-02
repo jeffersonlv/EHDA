@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account\PasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
@@ -29,6 +30,12 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
+// Minha senha (M6b): qualquer usuário logado, inclusive o admin da plataforma; fora do grupo "company".
+Route::middleware('auth')->prefix('account')->group(function () {
+    Route::get('/password', [PasswordController::class, 'edit'])->name('password.change');
+    Route::put('/password', [PasswordController::class, 'update'])->middleware('throttle:password-change')->name('password.change.update');
+});
 
 /*
 |--------------------------------------------------------------------------
