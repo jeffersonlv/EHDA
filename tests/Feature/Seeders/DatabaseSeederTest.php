@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Document;
 use App\Models\Product;
 use App\Models\PublicBody;
+use App\Models\Quote;
 use App\Models\Role;
 use App\Models\Segment;
 use App\Models\Supplier;
@@ -122,7 +123,7 @@ it('seeds M1 registrations for both companies, with distinct names and PDFs in e
     expect(Document::withoutGlobalScopes()->count())->toBe(12)
         ->and(Product::withoutGlobalScopes()->count())->toBe($count(Product::class, $a) + 2)
         ->and(SupplierContact::withoutGlobalScopes()->count())->toBe(9)
-        ->and(count(Storage::disk('local')->allFiles()))->toBe(12)
+        ->and(count(Storage::disk('local')->allFiles()))->toBe(12 + 3) // 12 documentos + 3 PDFs de orçamento do M3
         ->and(AuditLog::count())->toBe(0);
 });
 
@@ -151,4 +152,24 @@ it('seeds M2 tenders for A and B with statuses coherent with the resolver, idemp
 
     $this->actingAs(User::where('email', 'a1@empresa-a.test')->first())->get(route('tenders.index'))
         ->assertOk()->assertSee('3 editais com sessão encerrada aguardam o resultado dos itens.')->assertSee('Impugnado');
+});
+
+it('seeds M3 quotes for A and B, idempotently, with PDFs in the company quotes folder', function () {
+    $this->seed(DatabaseSeeder::class);
+    $this->seed(DatabaseSeeder::class);
+
+    $a = Company::where('cnpj', DatabaseSeeder::COMPANY_A_CNPJ)->firstOrFail();
+    $b = Company::where('cnpj', DatabaseSeeder::COMPANY_B_CNPJ)->firstOrFail();
+    $of = fn (Company $c) => Quote::withoutGlobalScopes()->where('company_id', $c->id);
+
+    expect($of($a)->count())->toBe(11)->and($of($a)->where('status', 'awaiting')->count())->toBe(4)
+        ->and($of($b)->count())->toBe(2)
+        ->and($of($a)->whereNotNull('datasheet_path')->count() + $of($b)->whereNotNull('datasheet_path')->count())->toBe(3)
+        ->and(Quote::withoutGlobalScopes()->selectRaw('company_id, number, count(*) c')->groupBy('company_id', 'number')->havingRaw('c > 1')->get())->toHaveCount(0)
+        ->and(AuditLog::count())->toBe(0);
+
+    foreach (Quote::withoutGlobalScopes()->whereNotNull('datasheet_path')->get() as $quote) {
+        $company = Company::findOrFail($quote->company_id);
+        expect($quote->datasheet_path)->toStartWith($company->storagePath().'/quotes/');
+    }
 });

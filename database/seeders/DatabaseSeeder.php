@@ -12,7 +12,7 @@ use RuntimeException;
 /**
  * Dados de demonstração (só local): empresas A e B (ADR-0003), com os perfis padrão,
  * usuários de cada perfil, um usuário inativo, o administrador da plataforma e os
- * cadastros do M1 (CadastrosSeeder) e os editais do M2 (TendersSeeder).
+ * cadastros do M1 (CadastrosSeeder), os editais do M2 (TendersSeeder) e os orçamentos do M3 (QuotesSeeder).
  *
  * Idempotente (updateOrCreate por CNPJ/e-mail). Só roda em local/testing: produção usa
  * ehda:create-admin e ehda:create-company. Senha: SEED_PASSWORD ou, se vazio, uma senha
@@ -53,6 +53,13 @@ class DatabaseSeeder extends Seeder
 
         // M2: editais (A: 3 pendentes, 3 agendados, 5 com resultado; B: 1 futuro e 1 pendente).
         (new TendersSeeder)->run(
+            $a, $b,
+            User::query()->where('email', 'a1@empresa-a.test')->firstOrFail(),
+            User::query()->where('email', 'b1@empresa-b.test')->firstOrFail(),
+        );
+
+        // M3: orçamentos (A: ORC-0231…0241 com o caso do protótipo; B: 2).
+        (new QuotesSeeder)->run(
             $a, $b,
             User::query()->where('email', 'a1@empresa-a.test')->firstOrFail(),
             User::query()->where('email', 'b1@empresa-b.test')->firstOrFail(),
