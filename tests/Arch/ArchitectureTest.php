@@ -59,3 +59,16 @@ arch('M4 price simulations are audited, isolated and guard their deletion')
 arch('the price calculator is a pure function: no database, auth or facades')
     ->expect('App\Support\Pricing\PriceCalculator')
     ->not->toUse(['Illuminate\Support\Facades\DB', 'Illuminate\Support\Facades\Auth', 'Illuminate\Database\Eloquent\Model']);
+
+arch('M5a commitment notes are audited, isolated and guard their deletion')
+    ->expect('App\Models\CommitmentNote')
+    ->toUseTraits([BelongsToCompany::class, HasPublicUuid::class, Auditable::class])
+    ->toImplement(GuardsDeletion::class);
+
+arch('M5a commitment note items are isolated')
+    ->expect('App\Models\CommitmentNoteItem')
+    ->toUseTraits([BelongsToCompany::class, HasPublicUuid::class]);
+
+arch('the post-sale calculations are pure functions: no database, auth or facades')
+    ->expect(['App\Support\PostSale\AwardedTotal', 'App\Support\PostSale\CommitmentArithmetic'])
+    ->not->toUse(['Illuminate\Support\Facades', 'Illuminate\Database', 'App\Models']);

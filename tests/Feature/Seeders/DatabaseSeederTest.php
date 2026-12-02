@@ -2,6 +2,8 @@
 
 use App\Enums\TenderStatus;
 use App\Models\AuditLog;
+use App\Models\CommitmentNote;
+use App\Models\CommitmentNoteItem;
 use App\Models\Company;
 use App\Models\Document;
 use App\Models\PriceSimulation;
@@ -139,7 +141,7 @@ it('seeds M2 tenders for A and B with statuses coherent with the resolver, idemp
 
     expect(Tender::withoutGlobalScopes()->where('company_id', $a->id)->count())->toBe(11)
         ->and($byStatus($a))->toBe(['lost' => 3, 'partially_won' => 2, 'pending' => 3, 'scheduled' => 3])
-        ->and($byStatus($b))->toBe(['pending' => 1, 'scheduled' => 1])
+        ->and($byStatus($b))->toBe(['pending' => 1, 'scheduled' => 1, 'won' => 1])
         ->and(AuditLog::count())->toBe(0);
 
     foreach (Tender::withoutGlobalScopes()->get() as $tender) {
@@ -195,4 +197,37 @@ it('seeds M4 simulations for A and B, idempotently, with results equal to the Pr
     expect((string) $prototype->final_price)->toBe('15.69')->and((string) $prototype->net_margin)->toBe('4.38')->and($prototype->worth_it)->toBeTrue()->and($prototype->quote_id)->not->toBeNull()
         ->and($all($a)->filter(fn ($s) => $s->worth_it === false))->toHaveCount(1)->and($all($a)->filter(fn ($s) => $s->worth_it === null))->toHaveCount(1)
         ->and(TenderItem::withoutGlobalScopes()->where('company_id', $a->id)->whereNotNull('reference_price')->count())->toBeGreaterThanOrEqual(3);
+});
+
+it('seeds M5a post-sale for A (PE 112 prototype note) and B, idempotently and coherent with the pure calculations', function () {
+    $this->seed(DatabaseSeeder::class);
+    $this->seed(DatabaseSeeder::class);
+
+    $a = Company::where('cnpj', DatabaseSeeder::COMPANY_A_CNPJ)->firstOrFail();
+    $b = Company::where('cnpj', DatabaseSeeder::COMPANY_B_CNPJ)->firstOrFail();
+    $notes = fn (Company $c) => CommitmentNote::withoutGlobalScopes()->where('company_id', $c->id);
+
+    expect($notes($a)->count())->toBe(1)->and($notes($b)->count())->toBe(1)
+        ->and(CommitmentNoteItem::withoutGlobalScopes()->count())->toBe(3)
+        ->and(AuditLog::count())->toBe(0);
+
+    $note = $notes($a)->firstOrFail();
+    expect($note->number)->toBe('2026NE000873')->and((string) $note->amount)->toBe('48600.00')->and($note->issued_at->toDateString())->toBe('2026-10-02')
+        ->and(Tender::withoutGlobalScopes()->find($note->tender_id)->number)->toBe('PE 112/2026');
+
+    // Todo item vencido do seed tem preço e total adjudicados; empenho e itens na mesma empresa.
+    foreach (TenderItem::withoutGlobalScopes()->where('result', 'won')->get() as $item) {
+        expect($item->awarded_unit_price)->not->toBeNull()->and($item->awarded_total)->not->toBeNull();
+    }
+
+    expect(CommitmentNoteItem::withoutGlobalScopes()->join('commitment_notes', 'commitment_notes.id', '=', 'commitment_note_items.commitment_note_id')
+        ->whereColumn('commitment_notes.company_id', '!=', 'commitment_note_items.company_id')->count())->toBe(0);
+
+    // PE 103 (nenhum vencido) segue bloqueado; PE 112 mostra o empenho.
+    $admin = User::where('email', 'a1@empresa-a.test')->first();
+    $pe103 = Tender::withoutGlobalScopes()->where('company_id', $a->id)->where('number', 'PE 103/2026')->first();
+    $pe112 = Tender::withoutGlobalScopes()->where('company_id', $a->id)->where('number', 'PE 112/2026')->first();
+
+    $this->actingAs($admin)->get(route('tenders.post-sale.show', $pe103))->assertOk()->assertSee(__('post_sale.blocked.title'));
+    $this->actingAs($admin)->get(route('tenders.post-sale.show', $pe112))->assertOk()->assertSee('2026NE000873')->assertSee('R$ 48.600,00');
 });

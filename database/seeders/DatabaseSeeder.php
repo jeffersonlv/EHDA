@@ -12,7 +12,7 @@ use RuntimeException;
 /**
  * Dados de demonstração (só local): empresas A e B (ADR-0003), com os perfis padrão,
  * usuários de cada perfil, um usuário inativo, o administrador da plataforma e os
- * cadastros do M1 (CadastrosSeeder), os editais do M2 (TendersSeeder) os orçamentos do M3 (QuotesSeeder) e as simulações do M4 (PriceSimulationsSeeder).
+ * cadastros do M1 (CadastrosSeeder), os editais do M2 (TendersSeeder) os orçamentos do M3 (QuotesSeeder) e as simulações do M4 (PriceSimulationsSeeder) e o pós-venda do M5a (PostSaleSeeder).
  *
  * Idempotente (updateOrCreate por CNPJ/e-mail). Só roda em local/testing: produção usa
  * ehda:create-admin e ehda:create-company. Senha: SEED_PASSWORD ou, se vazio, uma senha
@@ -67,6 +67,13 @@ class DatabaseSeeder extends Seeder
 
         // M4: simulações (A: as 4 do protótipo; B: 1), com os resultados calculados pelo servidor.
         app(PriceSimulationsSeeder::class)->run(
+            $a, $b,
+            User::query()->where('email', 'a1@empresa-a.test')->firstOrFail(),
+            User::query()->where('email', 'b1@empresa-b.test')->firstOrFail(),
+        );
+
+        // M5a: preço adjudicado dos itens vencidos e notas de empenho (A: PE 112 do protótipo; B: 1 edital vencido).
+        (new PostSaleSeeder)->run(
             $a, $b,
             User::query()->where('email', 'a1@empresa-a.test')->firstOrFail(),
             User::query()->where('email', 'b1@empresa-b.test')->firstOrFail(),

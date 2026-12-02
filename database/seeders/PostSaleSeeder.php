@@ -1,0 +1,133 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\TenderItemResult;
+use App\Enums\TenderStatus;
+use App\Models\CommitmentNote;
+use App\Models\CommitmentNoteItem;
+use App\Models\Company;
+use App\Models\Product;
+use App\Models\PublicBody;
+use App\Models\Tender;
+use App\Models\TenderItem;
+use App\Models\User;
+use App\Services\AuditLogger;
+use App\Services\Tenders\TenderStatusResolver;
+use App\Support\CompanyClock;
+use App\Support\Money;
+use App\Support\PostSale\AwardedTotal;
+use App\Support\PostSale\CommitmentArithmetic;
+use Carbon\CarbonImmutable;
+
+/**
+ * Pós-venda de demonstração do M5a (chamado pelo DatabaseSeeder depois do TendersSeeder). Valores sempre pelas
+ * classes puras (AwardedTotal/CommitmentArithmetic), nunca digitados. Sem auditoria (não é ação de usuário).
+ *
+ * Empresa A: preço adjudicado dos itens vencidos e, no PE 112/2026 (protótipo: Luva 600 × 46,00 e Álcool
+ * 1.200 × 17,50), o empenho 2026NE000873 de 02/10/2026 = R$ 48.600,00; o PE 103 (nenhum vencido) segue bloqueado e o
+ * PE 045 segue pendente (alimenta a tela de resultado). Empresa B: um edital com 1 item vencido e 1 empenho.
+ * Idempotente por (edital, nº do item) e (edital, nº do empenho).
+ */
+class PostSaleSeeder
+{
+    public function run(Company $a, Company $b, User $userA, User $userB): void
+    {
+        AuditLogger::withoutModelEvents(function () use ($a, $b, $userA, $userB) {
+            $this->companyA($a, $userA);
+            $this->companyB($b, $userB);
+        });
+    }
+
+    private function companyA(Company $company, User $user): void
+    {
+        $find = fn (string $number) => Tender::query()->forCompany($company)->where('number', $number)->firstOrFail();
+
+        $pe112 = $find('PE 112/2026');
+        $this->award($pe112, 1, '46,00');
+        $this->award($pe112, 2, '17,50');
+        // PE 081 (Câmara): único outro item vencido do seed.
+        $this->award($find('PE 081/2026'), 1, '6,80');
+
+        $this->note($pe112, '2026NE000873', '2026-10-02', [[1, '600', '46,00'], [2, '1200', '17,50']], $user);
+    }
+
+    private function companyB(Company $company, User $user): void
+    {
+        $publicBody = PublicBody::query()->forCompany($company)->where('uasg', '330041')->firstOrFail();
+        $chair = Product::query()->forCompany($company)->where('name', 'Cadeira giratória com braços')->firstOrFail();
+
+        $tender = Tender::query()->forCompany($company)->where('public_body_id', $publicBody->getKey())->where('number', 'PE 188/2026')->first() ?? new Tender;
+        $tender->fill(['number' => 'PE 188/2026', 'object' => 'Cadeiras para as secretarias', 'portal' => 'Compras públicas (eletrônico)', 'clarification' => null]);
+        $tender->forceFill([
+            'company_id' => $company->getKey(),
+            'public_body_id' => $publicBody->getKey(),
+            'session_at' => CompanyClock::toUtc($company->today()->subDays(40)->toDateString(), '10:00', $company),
+            'created_by' => $tender->created_by ?? $user->getKey(),
+        ]);
+        $tender->status ??= TenderStatus::Scheduled;
+        $tender->status_pending ??= false;
+        $tender->save();
+
+        $item = TenderItem::query()->forCompany($company)->where('tender_id', $tender->getKey())->where('number', 1)->first() ?? new TenderItem;
+        $item->fill(['number' => 1, 'unit' => $chair->unit, 'quantity' => '100']);
+        $item->forceFill([
+            'company_id' => $company->getKey(), 'tender_id' => $tender->getKey(), 'product_id' => $chair->getKey(),
+            'result' => TenderItemResult::Won, 'position' => 1,
+            'result_informed_at' => $tender->session_at->addDays(2), 'result_informed_by' => $user->getKey(),
+        ])->save();
+
+        $this->award($tender, 1, '389,00');
+        $this->note($tender, '2026NE000112', $company->today()->subDays(30)->toDateString(), [[1, '100', '389,00']], $user);
+
+        $results = TenderItem::query()->forCompany($company)->where('tender_id', $tender->getKey())->pluck('result');
+        $status = TenderStatusResolver::derive($results, $tender->sessionPassed(CarbonImmutable::now('UTC')));
+        $tender->forceFill(['status' => $status, 'status_pending' => $status === TenderStatus::Pending])->save();
+    }
+
+    /**
+     * Preço adjudicado do item vencido; o total vem de AwardedTotal (R1).
+     */
+    private function award(Tender $tender, int $number, string $unitPrice): void
+    {
+        $item = TenderItem::query()->forCompany($tender->company_id)->where('tender_id', $tender->getKey())->where('number', $number)->firstOrFail();
+        $item->forceFill([
+            'awarded_unit_price' => Money::fromCents((int) Money::scaled(Money::parse($unitPrice), 2)),
+            'awarded_total' => Money::fromCents(AwardedTotal::cents($unitPrice, (string) $item->quantity)),
+        ])->save();
+    }
+
+    /**
+     * @param  list<array{0: int, 1: string, 2: string}>  $lines  nº do item, quantidade, valor unitário
+     */
+    private function note(Tender $tender, string $number, string $issuedAt, array $lines, User $user): void
+    {
+        $note = CommitmentNote::query()->forCompany($tender->company_id)->where('tender_id', $tender->getKey())->where('number', $number)->first() ?? new CommitmentNote;
+        $cents = [];
+
+        foreach ($lines as [, $quantity, $price]) {
+            $cents[] = AwardedTotal::cents($price, $quantity);
+        }
+
+        $note->fill(['number' => $number, 'issued_at' => $issuedAt]);
+        $note->forceFill([
+            'company_id' => $tender->company_id,
+            'tender_id' => $tender->getKey(),
+            'amount' => Money::fromCents(CommitmentArithmetic::noteAmount($cents)),
+            'created_by' => $note->created_by ?? $user->getKey(),
+            'updated_by' => $user->getKey(),
+        ])->save();
+
+        foreach ($lines as [$itemNumber, $quantity, $price]) {
+            $item = TenderItem::query()->forCompany($tender->company_id)->where('tender_id', $tender->getKey())->where('number', $itemNumber)->firstOrFail();
+            $line = CommitmentNoteItem::query()->forCompany($tender->company_id)->where('commitment_note_id', $note->getKey())->where('tender_item_id', $item->getKey())->first() ?? new CommitmentNoteItem;
+            $line->forceFill([
+                'company_id' => $tender->company_id,
+                'commitment_note_id' => $note->getKey(),
+                'tender_item_id' => $item->getKey(),
+                'quantity' => Money::fromMilli((int) Money::quantityToMilli($quantity)),
+                'unit_price' => Money::fromCents((int) Money::scaled(Money::parse($price), 2)),
+            ])->save();
+        }
+    }
+}

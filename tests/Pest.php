@@ -222,7 +222,7 @@ function postSaleWorldFor(Company $company, string $label = 'A'): array
     $world = cadastrosFor($company, $label);
     $tender = Tender::factory()->forPublicBody($world['publicBody'])->pendingSession()->create(['number' => "PE 112{$label}/2026"]);
     $make = fn (int $number, string $quantity, ?string $price, $result) => TenderItem::factory()->forTender($tender)->result($result)
-        ->create(['number' => $number, 'product_id' => Product::factory()->create(['company_id' => $company->id, 'name' => "Produto {$label}{$number}"])->id, 'quantity' => $quantity, 'unit' => 'Caixa']
+        ->create(['number' => $number, 'product_id' => Product::factory()->create(['company_id' => $company->id, 'name' => "Item {$label}-{$number}"])->id, 'quantity' => $quantity, 'unit' => 'Caixa']
             + ($price === null ? [] : ['awarded_unit_price' => $price, 'awarded_total' => number_format((float) $price * (float) $quantity, 2, '.', '')]));
     $won = TenderItemResult::Won;
 

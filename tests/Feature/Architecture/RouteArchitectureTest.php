@@ -96,7 +96,8 @@ it('guards deletion on every model with a destroy route', function () {
 it('protects every M2 route with auth, company and a can: middleware', function () {
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'tenders.'));
 
-    expect($routes->count())->toBe(15);
+    // 15 do M2 + 9 do M5a (resultado, pós-venda e notas de empenho).
+    expect($routes->count())->toBe(24);
 
     foreach ($routes as $route) {
         $middleware = $route->gatherMiddleware();

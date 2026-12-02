@@ -65,8 +65,9 @@ class TendersSeeder
             ['PE 140/2026', '985214', 4, '10:00', 'Limpeza de reservatórios das escolas municipais', [
                 ['Limpeza de caixa d’água', '18'], ['Detergente neutro 5 L', '120'], ['Desinfetante lavanda 5 L', '120'],
             ]],
-            ['PE 112/2026', '925590', -71, '09:00', 'Saneantes para a lavanderia', [
-                ['Detergente neutro 5 L', '200', $W], ['Desinfetante lavanda 5 L', '150', $W], ['Álcool 70% 1 L', '500', $L],
+            // M5: o PE 112 do protótipo (EditalPosVenda): Luva 600 e Álcool 1.200 vencidos, o 3º perdeu; preços e empenho no PostSaleSeeder.
+            ['PE 112/2026', '925590', -71, '09:00', 'Aquisição de EPI e saneantes', [
+                ['Luva nitrílica cx 100 un', '600', $W], ['Álcool 70% 1 L', '1200', $W], ['Detergente neutro 5 L', '200', $L],
             ]],
             ['PE 103/2026', '466120', -78, '14:00', 'Material de expediente e informática', [
                 ['Notebook 14" i5 16 GB', '20', $L], ['Papel A4 75 g', '800', $L], ['Copo descartável 200 ml', '300', $L],
