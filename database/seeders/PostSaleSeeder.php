@@ -29,7 +29,7 @@ use Carbon\CarbonImmutable;
  *
  * Empresa A: preço adjudicado dos itens vencidos e, no PE 112/2026 (protótipo: Luva 600 × 46,00 e Álcool
  * 1.200 × 17,50), o empenho 2026NE000873 de 02/10/2026 = R$ 48.600,00; o PE 103 (nenhum vencido) segue bloqueado e o
- * PE 045 segue pendente (alimenta a tela de resultado). Empresa B: um edital com 1 item vencido e 1 empenho.
+ * PE 045 segue pendente (alimenta a tela de resultado). M6a: um empenho de hoje e uma entrega atrasada no PE 081. Empresa B: um edital com 1 item vencido e 1 empenho.
  * Idempotente por (edital, nº do item) e (edital, nº do empenho).
  */
 class PostSaleSeeder
@@ -55,8 +55,16 @@ class PostSaleSeeder
         $this->note($pe112, '2026NE000873', '2026-10-02', [[1, '600', '46,00'], [2, '1200', '17,50']], $user);
 
         // M5b: compras do PE 112 (protótipo): Luva na Brilho Sul e Álcool na Limpamais, tributo estimado 8,5%.
-        $this->purchase($pe112, 1, 'Brilho Sul Higiene', '2026-10-05', '29.50', '850.00', 10, $user);
-        $this->purchase($pe112, 2, 'Limpamais Distribuidora', '2026-10-05', '11.25', '600.00', 7, $user);
+        // As do PE 112 já foram entregues (M6a: não entram no cartão de entregas do painel).
+        $this->purchase($pe112, 1, 'Brilho Sul Higiene', '2026-10-05', '29.50', '850.00', 10, $user, '2026-10-14');
+        $this->purchase($pe112, 2, 'Limpamais Distribuidora', '2026-10-05', '11.25', '600.00', 7, $user, '2026-10-11');
+
+        // M6a: painel da homologação com números de hoje (sempre relativos a hoje, no fuso da empresa): o PE 081 ganha um
+        // empenho de hoje (cartão "Empenhos do mês") e uma compra com entrega atrasada há 3 dias (cartão e alerta de entregas).
+        $today = $company->today();
+        $pe081 = $find('PE 081/2026');
+        $this->note($pe081, '2026NE000950', $today->toDateString(), [[1, '100', '6,80']], $user);
+        $this->purchase($pe081, 1, 'Limpamais Distribuidora', $today->subDays(13)->toDateString(), '4.20', '120.00', 10, $user);
     }
 
     private function companyB(Company $company, User $user): void
@@ -141,7 +149,7 @@ class PostSaleSeeder
     /**
      * Compra do item de empenho do nº do item (idempotente por item de empenho). Margens nunca são gravadas.
      */
-    private function purchase(Tender $tender, int $itemNumber, string $supplierName, string $purchasedAt, string $unitCost, string $freight, int $days, User $user): void
+    private function purchase(Tender $tender, int $itemNumber, string $supplierName, string $purchasedAt, string $unitCost, string $freight, int $days, User $user, ?string $receivedAt = null): void
     {
         $item = TenderItem::query()->forCompany($tender->company_id)->where('tender_id', $tender->getKey())->where('number', $itemNumber)->firstOrFail();
         $line = CommitmentNoteItem::query()->forCompany($tender->company_id)->where('tender_item_id', $item->getKey())->firstOrFail();
@@ -154,6 +162,8 @@ class PostSaleSeeder
             'commitment_note_item_id' => $line->getKey(),
             'supplier_id' => $supplier->getKey(),
             'delivery_due_at' => CarbonImmutable::parse($purchasedAt)->addDays($days)->toDateString(),
+            'received_at' => $receivedAt,
+            'received_by' => $receivedAt === null ? null : $user->getKey(),
             'created_by' => $purchase->created_by ?? $user->getKey(),
             'updated_by' => $user->getKey(),
         ])->save();

@@ -221,11 +221,11 @@ it('seeds M5a post-sale for A (PE 112 prototype note) and B, idempotently and co
     $b = Company::where('cnpj', DatabaseSeeder::COMPANY_B_CNPJ)->firstOrFail();
     $notes = fn (Company $c) => CommitmentNote::withoutGlobalScopes()->where('company_id', $c->id);
 
-    expect($notes($a)->count())->toBe(1)->and($notes($b)->count())->toBe(1)
-        ->and(CommitmentNoteItem::withoutGlobalScopes()->count())->toBe(3)
+    expect($notes($a)->count())->toBe(2)->and($notes($b)->count())->toBe(1)
+        ->and(CommitmentNoteItem::withoutGlobalScopes()->count())->toBe(4)
         ->and(AuditLog::count())->toBe(0);
 
-    $note = $notes($a)->firstOrFail();
+    $note = $notes($a)->where('number', '2026NE000873')->firstOrFail();
     expect($note->number)->toBe('2026NE000873')->and((string) $note->amount)->toBe('48600.00')->and($note->issued_at->toDateString())->toBe('2026-10-02')
         ->and(Tender::withoutGlobalScopes()->find($note->tender_id)->number)->toBe('PE 112/2026');
 
@@ -247,9 +247,22 @@ it('seeds M5a post-sale for A (PE 112 prototype note) and B, idempotently and co
 
     // M5b: compras do PE 112 e o consolidado do protótipo (R$ 15.950,00 · 32,82% bruta; R$ 11.819,00 · 24,32% calculada).
     $purchases = Purchase::withoutGlobalScopes()->where('company_id', $a->id)->orderBy('id')->get();
-    expect($purchases->map(fn ($p) => [(string) $p->unit_cost, (string) $p->freight, $p->delivery_days, (string) $p->estimated_tax_pct, $p->delivery_due_at->toDateString()])->all())
+    expect($purchases->take(2)->map(fn ($p) => [(string) $p->unit_cost, (string) $p->freight, $p->delivery_days, (string) $p->estimated_tax_pct, $p->delivery_due_at->toDateString()])->all())
         ->toBe([['29.50', '850.00', 10, '8.50', '2026-10-15'], ['11.25', '600.00', 7, '8.50', '2026-10-12']])
         ->and(Purchase::withoutGlobalScopes()->where('company_id', $b->id)->count())->toBe(0);
     $this->actingAs($admin)->get(route('tenders.post-sale.show', $pe112))->assertOk()
         ->assertSee('R$ 15.950,00 · 32,82%', false)->assertSee('R$ 11.819,00 · 24,32%', false)->assertSee('2 de 2 itens');
+});
+
+it('seeds a staging dashboard with meaningful numbers relative to today (M6a)', function () {
+    $this->seed(DatabaseSeeder::class);
+    $a = Company::where('cnpj', DatabaseSeeder::COMPANY_A_CNPJ)->firstOrFail();
+    $admin = User::where('email', 'a1@empresa-a.test')->first();
+
+    $html = $this->actingAs($admin)->get(route('dashboard'))->assertOk()->getContent();
+    $value = fn (string $key) => preg_match('/data-card="'.$key.'".*?data-value>(\d+)</s', $html, $m) === 1 ? (int) $m[1] : null;
+
+    expect($value('sessions'))->toBe(3)->and($value('pending'))->toBe(3)->and($value('quotes'))->toBe(4)->and($value('documents'))->toBeGreaterThan(0)
+        ->and($value('commitments'))->toBe(1)->and($value('purchases'))->toBe(1)
+        ->and($html)->toContain('R$ 680,00')->toContain('Entrega atrasada')->toContain('há mais de 7 dias');
 });
