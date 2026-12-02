@@ -45,6 +45,8 @@ final class PriceSimulationCsv
     {
         $result = $s->result();
         $money = fn (?int $cents) => $cents === null ? null : str_replace('.', ',', Money::fromCents($cents));
+        // REV7-04: CSV sempre sem milhar (vírgula decimal), igual às demais colunas e aos outros CSVs.
+        $plain = fn (string $decimal, bool $trim = false) => str_replace('.', ',', $trim && str_contains($decimal, '.') ? rtrim(rtrim($decimal, '0'), '.') : $decimal);
         $quote = $s->relationLoaded('quote') ? $s->quote : null;
         $item = $s->relationLoaded('tenderItem') ? $s->tenderItem : null;
 
@@ -56,14 +58,14 @@ final class PriceSimulationCsv
             'tender' => $item?->tender->number,
             'item' => $item?->number,
             'product' => $s->relationLoaded('product') ? $s->product?->name : null,
-            'quantity' => Money::inputTrim((string) $s->quantity),
-            'cost' => Money::input((string) $s->cost),
-            'freight' => Money::input((string) $s->freight),
-            'tax' => Money::input((string) $s->tax_pct),
-            'margin' => Money::input((string) $s->margin_pct),
+            'quantity' => $plain((string) $s->quantity, true),
+            'cost' => $plain((string) $s->cost),
+            'freight' => $plain((string) $s->freight),
+            'tax' => $plain((string) $s->tax_pct),
+            'margin' => $plain((string) $s->margin_pct),
             'final_price' => $money($result->finalCents),
             'final_total' => $money($result->finalTotalCents),
-            'reference' => $s->reference_price === null ? null : Money::input((string) $s->reference_price),
+            'reference' => $s->reference_price === null ? null : $plain((string) $s->reference_price),
             'net_margin' => CsvNumber::of($money($result->netMarginCents)),
             'net_margin_pct' => $result->netMarginBp === null ? null : CsvNumber::of(rtrim(Money::formatPercent($result->netMarginBp), '%')),
             'net_margin_total' => CsvNumber::of($money($result->netMarginTotalCents)),

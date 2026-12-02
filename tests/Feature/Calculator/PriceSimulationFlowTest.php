@@ -290,3 +290,12 @@ it('ignores a field forged as an array when the form comes back after validation
 
     $this->actingAs($this->admin)->get(route('price-simulations.index'))->assertOk();
 });
+
+it('exports simulation numbers in one format, without thousands separators (REV7-04)', function () {
+    config(['ehda.rate_limits.exports_per_minute' => 100]);
+    PriceSimulation::factory()->standalone()->create(['company_id' => $this->company->id, 'cost' => '1234.56', 'freight' => '1.00', 'quantity' => '1500.000', 'reference_price' => '9999.99']);
+
+    $csv = $this->actingAs($this->admin)->get(route('price-simulations.export'))->assertOk()->streamedContent();
+
+    expect($csv)->toContain('1234,56')->toContain('9999,99')->not->toContain('1.234,56')->not->toContain('9.999,99')->not->toContain('1.500');
+});
