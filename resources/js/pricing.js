@@ -195,3 +195,22 @@ export function explain(result, showMargins, labels = LABELS) {
 
     return { step1, step2, step3 };
 }
+
+// Total adjudicado / valor do item de empenho (M5a, R1/R2): preço (centavos) × quantidade (milésimos), meio-para-cima.
+// Espelho de App\Support\PostSale\AwardedTotal; erros: invalid_input, out_of_range, zero_value (vetores em tests/Fixtures/post-sale-cases.json).
+export function awardedTotal(unitPrice, quantity) {
+    const cents = scaled(unitPrice, 2);
+    const milli = scaled(quantity, 3);
+    if (cents === null || milli === null) {
+        throw new PricingError('invalid_input');
+    }
+    const total = multiplyMilli(cents, milli);
+    if (total === null || total > MAX_FINAL_CENTS) {
+        throw new PricingError('out_of_range');
+    }
+    if (total < 1n) {
+        throw new PricingError('zero_value');
+    }
+
+    return total;
+}
