@@ -373,3 +373,13 @@ Entregue: dashboard (6 cartões + lista "Atenção"), "Marcar como recebida", ba
 **Outros.** REV2-01 (colunas e `withCount` só com Ver em Editais). REV4-05: `store?from=<uuid>` resolvido no escopo da empresa (404 fora dele) e cópia de produto/orçamento/item no serviço. Seeder: empenho de hoje e entrega atrasada no PE 081; compras do PE 112 marcadas como recebidas. Nota do M5b: teste que falha se existir rota `audit*` sem `App\Services\Audit\AuditViewFilter`.
 
 **Verificação.** Suíte Pest, Vitest, Pint, `npm run build`, `migrate:fresh --seed` e rollback + migrate da migration `received_at` (o rollback apaga os valores da coluna; reexecutar o seed). Capturas do painel (Admin e Operador, 390 e 1440 px) sem rolagem horizontal; apagadas.
+
+### Correções da revisão (M06a-revisao.md, rodada única)
+
+- **REV7-01:** alertas de documento e de entrega comparam datas (`toDateString`) no fuso da empresa; "vence hoje"/"entrega hoje" não são mais vencido/atrasado e concordam com os cartões (teste na virada da meia-noite de São Paulo).
+- **REV7-02:** o teste de auditoria testa nome e URI separadamente, com `audit|auditoria|activity|history|historico`.
+- **REV7-03:** `BrazilianNumber` devolve o texto como veio se o UTF-8 for inválido (nunca `''`).
+- **REV7-04:** CSV de simulações sem separador de milhar em todas as colunas.
+- **REV7-05:** marcar recebida/desfazer são idempotentes (sem regravar data nem auditoria).
+- **REV7-06:** contagem de fornecedores em Produtos só com Ver em Fornecedores (coluna e `withCount`).
+- **REV7-07 (decisão do diretor):** no máximo 3 alertas por tipo dentro dos 10; editais usam `row_number()` por tipo na mesma consulta (contagem de consultas inalterada). Requisito de implantação: MySQL 8.0+ (funções de janela).
