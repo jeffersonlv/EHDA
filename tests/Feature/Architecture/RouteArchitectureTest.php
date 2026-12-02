@@ -2,6 +2,7 @@
 
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Contracts\GuardsDeletion;
+use App\Models\Quote;
 use App\Models\Tender;
 use App\Models\TenderItem;
 use Illuminate\Database\Eloquent\Model;
@@ -112,4 +113,31 @@ it('protects every M2 route with auth, company and a can: middleware', function 
 it('keeps server-only tender columns out of mass assignment', function () {
     expect((new Tender)->getFillable())->not->toContain('status', 'status_pending', 'created_by', 'company_id', 'public_body_id', 'session_at')
         ->and((new TenderItem)->getFillable())->not->toContain('result', 'position', 'awarded_unit_price', 'awarded_total', 'result_informed_at', 'result_informed_by', 'tender_id', 'product_id', 'company_id');
+});
+
+it('protects every M3 route with auth, company and a can: middleware', function () {
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'quotes.'));
+
+    expect($routes->count())->toBe(10);
+
+    foreach ($routes as $route) {
+        $middleware = $route->gatherMiddleware();
+
+        expect($middleware)->toContain('auth', 'company')
+            ->and(collect($middleware)->contains(fn ($m) => is_string($m) && str_starts_with($m, 'can:')))->toBeTrue($route->getName());
+    }
+});
+
+it('keeps the quote model scoped, guarded and with server-only columns out of mass assignment', function () {
+    expect(class_uses_recursive(Quote::class))->toContain(BelongsToCompany::class)
+        ->and(is_subclass_of(Quote::class, GuardsDeletion::class))->toBeTrue()
+        ->and((new Quote)->getFillable())->not->toContain('status', 'number', 'company_id', 'product_id', 'supplier_id', 'contact_id', 'tender_item_id', 'datasheet_path', 'requested_by', 'answered_by', 'response_days');
+});
+
+it('keeps quote controllers away from Storage/DB and never serves the PDF inline', function () {
+    foreach (glob(app_path('Http/Controllers/Quote*.php')) as $file) {
+        $code = file_get_contents($file);
+
+        expect($code)->not->toMatch('/(?<![A-Za-z])Storage::/')->and($code)->not->toContain('DB::')->and($code)->not->toMatch('/->inline\(|response\(\)->file\(/');
+    }
 });

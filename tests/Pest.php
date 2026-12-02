@@ -4,11 +4,13 @@ use App\Models\Company;
 use App\Models\Document;
 use App\Models\Product;
 use App\Models\PublicBody;
+use App\Models\Quote;
 use App\Models\Role;
 use App\Models\Segment;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
 use App\Models\Tender;
+use App\Models\TenderItem;
 use App\Models\User;
 use App\Services\Permissions\DefaultRoles;
 use App\Services\Permissions\PermissionManager;
@@ -130,4 +132,55 @@ function tenderFor(Company $company, int $items = 2, array $attributes = []): Te
     $publicBody = PublicBody::factory()->create(['company_id' => $company->id]);
 
     return Tender::factory()->forPublicBody($publicBody)->withItems($items)->create($attributes);
+}
+
+/**
+ * Cadastros + edital com 1 item (400 galões do produto) + orçamento aguardando com PDF numa empresa
+ * (M3). Sem usuário logado: crie antes do actingAs().
+ *
+ * @return array<string, mixed>
+ */
+function quoteWorldFor(Company $company, string $label): array
+{
+    $world = cadastrosFor($company, $label);
+    $tender = Tender::factory()->forPublicBody($world['publicBody'])->create(['number' => "PE {$label}/2026", 'object' => "Objeto {$label}"]);
+    $item = TenderItem::factory()->forTender($tender)->create(['number' => 1, 'product_id' => $world['product']->id, 'quantity' => '400.000', 'unit' => 'Galão']);
+    $quote = Quote::factory()->forSupplier($world['supplier'], $world['contact'])->forTenderItem($item)->withAttachment("proposta-{$label}.pdf")->create();
+
+    return $world + compact('tender', 'item', 'quote');
+}
+
+/**
+ * Corpo válido de "Solicitar orçamento" para um mundo de quoteWorldFor().
+ *
+ * @param  array<string, mixed>  $world
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function quotePayload(Company $company, array $world, array $overrides = []): array
+{
+    return array_merge([
+        'product' => $world['product']->uuid,
+        'requested_at' => $company->today()->toDateString(),
+        'reference_quantity' => '400',
+        'suppliers' => [$world['supplier']->uuid],
+        'contacts' => [$world['supplier']->uuid => $world['contact']->uuid],
+    ], $overrides);
+}
+
+/**
+ * Corpo válido de devolutiva.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function answerPayload(Company $company, array $overrides = []): array
+{
+    return array_merge([
+        'price' => '11,80',
+        'lead_time_days' => '7',
+        'freight' => '180,00',
+        'tax_pct' => '12',
+        'answered_at' => $company->today()->toDateString(),
+    ], $overrides);
 }

@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Document;
 use App\Models\Product;
+use App\Models\Quote;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
 use App\Models\Tender;
@@ -77,6 +78,12 @@ beforeEach(function () {
     $this->a['tender'] = tenderFor($this->companyA, 1, ['number' => 'PE Alfa 001/2026']);
     $this->b['tender'] = tenderFor($this->companyB, 1, ['number' => 'PE Bravo 001/2026']);
 
+    // M3: orçamentos entram na varredura (rotas com {quote}).
+    $this->a['quote'] = Quote::factory()->for($this->a['product'])->forSupplier($this->a['supplier'], $this->a['contact'])->create();
+    $this->b['quote'] = Quote::factory()->for($this->b['product'])->forSupplier($this->b['supplier'], $this->b['contact'])->create();
+    // A varredura toca todas as rotas de exportação (mais que 10 por minuto, o limite de produção).
+    config(['ehda.rate_limits.exports_per_minute' => 1000]);
+
     // Registro de B por classe de model (para a varredura).
     $this->bByClass = collect($this->b)->mapWithKeys(fn (Model $m) => [$m::class => $m])->all();
     $this->aByClass = collect($this->a)->mapWithKeys(fn (Model $m) => [$m::class => $m])->all();
@@ -132,7 +139,7 @@ it('answers 404 (never 403/200) for a record of company B on every scanned route
 
     foreach ($this->b as $record) {
         $fresh = $record::withoutGlobalScopes()->find($record->id);
-        $label = $record instanceof Tender ? 'number' : 'name';
+        $label = $record instanceof Tender || $record instanceof Quote ? 'number' : 'name';
         expect($fresh)->not->toBeNull()->and($fresh->{$label})->toBe($record->{$label});
     }
     Storage::disk('local')->assertExists($this->b['document']->path);
