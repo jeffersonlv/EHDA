@@ -55,3 +55,7 @@ Pendentes e sessões saem na mesma consulta com `limit 5` e pendentes primeiro. 
 ## Correções e aceite
 
 Pendente: REV7-01 (média) e, de preferência na mesma rodada, REV7-02 a REV7-07. REV7-06 e REV7-07 dependem de decisão do diretor (escopo e limite de alertas).
+
+## Correções e aceite (02/12/2026)
+
+REV7-01 a REV7-07 corrigidas pelo dev numa rodada única, cada uma com teste. Decisão do diretor em REV7-07: no máximo 3 alertas por tipo dentro dos 10. Requisito de banco registrado: **MySQL 8.0+ ou MariaDB 10.2+** (funções de janela); verificar a versão na próxima atualização da homologação. Suíte: 1444 Pest, 126 Vitest. **M6a aceito.**

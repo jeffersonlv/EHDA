@@ -383,3 +383,7 @@ Entregue: dashboard (6 cartões + lista "Atenção"), "Marcar como recebida", ba
 - **REV7-05:** marcar recebida/desfazer são idempotentes (sem regravar data nem auditoria).
 - **REV7-06:** contagem de fornecedores em Produtos só com Ver em Fornecedores (coluna e `withCount`).
 - **REV7-07 (decisão do diretor):** no máximo 3 alertas por tipo dentro dos 10; editais usam `row_number()` por tipo na mesma consulta (contagem de consultas inalterada). Requisito de implantação: MySQL 8.0+ (funções de janela).
+
+## Aceite do M6a (02/12/2026)
+
+**M6a aceito pelo diretor de TI.** Revisão: aprovado com correções (0 alta, 1 média, 6 baixas), todas corrigidas (ver `M06a-revisao.md`). Requisito novo: MySQL 8.0+ / MariaDB 10.2+.
