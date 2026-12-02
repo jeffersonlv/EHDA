@@ -6,6 +6,7 @@ use App\Enums\TenderItemResult;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasPublicUuid;
+use App\Support\DecimalQuantity;
 use Database\Factories\TenderItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -60,9 +61,38 @@ class TenderItem extends Model
         return $this->hasMany(PriceSimulation::class);
     }
 
+    public function commitmentNoteItems(): HasMany
+    {
+        return $this->hasMany(CommitmentNoteItem::class);
+    }
+
     public function informedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'result_informed_by');
+    }
+
+    public function isWon(): bool
+    {
+        return $this->result === TenderItemResult::Won;
+    }
+
+    /**
+     * Quantidade vencida (milésimos): a quantidade do item.
+     */
+    public function wonQuantityMilli(): int
+    {
+        return DecimalQuantity::toThousandths((string) $this->quantity);
+    }
+
+    /**
+     * R13: quantidade já empenhada em todas as notas (milésimos). $exceptNoteId tira a nota em edição.
+     */
+    public function empenhadoMilli(?int $exceptNoteId = null): int
+    {
+        return (int) $this->commitmentNoteItems()
+            ->when($exceptNoteId !== null, fn ($q) => $q->where('commitment_note_id', '!=', $exceptNoteId))
+            ->get(['quantity'])
+            ->sum(fn (CommitmentNoteItem $i) => DecimalQuantity::toThousandths((string) $i->quantity));
     }
 
     /**

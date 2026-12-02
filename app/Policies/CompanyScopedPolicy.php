@@ -78,4 +78,14 @@ abstract class CompanyScopedPolicy
             ? null
             : Response::deny(__('permissions.errors.forbidden'));
     }
+
+    /**
+     * Como permission(), mas para um segundo módulo (ex.: Resultado e pós-venda dentro do edital).
+     */
+    protected function permissionIn(User $user, Module $module, PermissionAction $action): ?Response
+    {
+        return app(PermissionResolver::class)->allows($user, $module, $action)
+            ? null
+            : Response::deny(__('permissions.errors.forbidden'));
+    }
 }

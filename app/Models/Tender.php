@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * Edital (M2, ADR-0004/0010/0013).
@@ -95,6 +96,27 @@ class Tender extends Model implements GuardsDeletion
     }
 
     /**
+     * Notas de empenho (M5a): base do scopeBindings das rotas aninhadas.
+     */
+    public function commitmentNotes(): HasMany
+    {
+        return $this->hasMany(CommitmentNote::class)->orderBy('issued_at')->orderBy('id');
+    }
+
+    public function commitmentNoteItems(): HasManyThrough
+    {
+        return $this->hasManyThrough(CommitmentNoteItem::class, CommitmentNote::class);
+    }
+
+    /**
+     * ADR-0010: o pós-venda abre com ao menos um item vencido.
+     */
+    public function hasWonItems(): bool
+    {
+        return $this->items()->where('result', TenderItemResult::Won->value)->exists();
+    }
+
+    /**
      * Data e hora da sessão no fuso da empresa.
      */
     public function localSessionAt(Company $company): CarbonImmutable
@@ -160,6 +182,13 @@ class Tender extends Model implements GuardsDeletion
 
         if ($withSimulations > 0) {
             $blockers[] = trans_choice('price_simulations.blockers.tender', $withSimulations, ['count' => $withSimulations]);
+        }
+
+        // M5 (2.9): nota de empenho bloqueia (FK restrict como rede de segurança).
+        $notes = $this->commitmentNotes()->count();
+
+        if ($notes > 0) {
+            $blockers[] = trans_choice('post_sale.blockers.tender', $notes, ['count' => $notes]);
         }
 
         return $blockers;

@@ -13,7 +13,8 @@
         $tender->object,
     ]);
     $itemsCount = $tender->items->count();
-    $canResult = Route::has('tenders.results.edit');
+    // M5: o botão exige a rota e o poder de informar resultado (Ver em Editais + Editar em "Resultado e pós-venda").
+    $canResult = Route::has('tenders.results.edit') && auth()->user()->can('updateResult', $tender);
 @endphp
 {{-- Cabeçalho comum do detalhe do edital (EditalDetalhe/Documentos/Esclarecimentos). --}}
 <nav aria-label="{{ __('tenders.title') }}" class="-mb-3 text-sm text-ink-muted">

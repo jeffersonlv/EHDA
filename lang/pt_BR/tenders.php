@@ -190,6 +190,8 @@ return [
         'data' => 'Dados e itens',
         'documents' => 'Documentos',
         'clarifications' => 'Esclarecimentos',
+        'result' => 'Resultado',
+        'post_sale' => 'Pós-venda',
     ],
 
     'documents' => [

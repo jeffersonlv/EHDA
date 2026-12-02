@@ -114,6 +114,11 @@ class TenderService
 
         foreach ($existing as $item) {
             if (! in_array($item->getKey(), $keptIds, true)) {
+                // M5 (2.9): item com linha de nota de empenho não sai (a FK restrict é a rede de segurança).
+                if ($item->commitmentNoteItems()->exists()) {
+                    throw ValidationException::withMessages(['items' => __('post_sale.validation.item_has_commitment_removed', ['number' => $item->number])]);
+                }
+
                 if ($item->isLocked()) {
                     throw ValidationException::withMessages(['items' => __('tenders.validation.locked_item_removed', ['number' => $item->number])]);
                 }

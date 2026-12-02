@@ -1,4 +1,4 @@
-import { calculate, explain, formatMilli, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity } from './pricing.js';
+import { awardedTotal, calculate, explain, formatMilli, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity } from './pricing.js';
 
 // Componentes Alpine do EHDA. Build CSP (@alpinejs/csp): sem eval/new Function, então
 // toda a lógica fica aqui e o HTML só referencia propriedades e métodos.
@@ -512,5 +512,173 @@ export const priceCalculator = () => ({
                 element.style.width = `${this.bars[index].toFixed(2)}%`;
             }
         });
+    },
+});
+
+// Informar resultado (M5a): total adjudicado ao vivo por item, resumo e "Aplicar a todos" com pricing.js (BigInt, mesmas
+// regras e vetores do PHP). Só conveniência: o servidor decide tudo ao salvar (total, posição padrão, campos que não se aplicam).
+// Sem JS o formulário funciona igual (o botão "Aplicar a todos" reenvia a tela). Textos em data-texts (JSON).
+const RESULT_ORDER = ['lost', 'disqualified', 'ineligible', 'challenged'];
+const plural = (parts, count) => (count === 1 ? parts.one : parts.many.replace('2', String(count)));
+
+export const resultForm = () => ({
+    init() {
+        this.refresh();
+    },
+    get texts() {
+        return JSON.parse(this.$root.dataset.texts ?? '{}');
+    },
+    rows() {
+        return Array.from(this.$root.querySelectorAll('[data-row]'));
+    },
+    applyAll() {
+        const value = this.$refs.applyAll?.value ?? '';
+        if (value === '') {
+            this.$refs.applyAll?.focus();
+
+            return;
+        }
+        this.rows().forEach((row) => {
+            const select = row.querySelector('select[data-result]');
+            if (row.dataset.locked !== '1' && select) {
+                select.value = value;
+            }
+        });
+        this.refresh();
+    },
+    refresh() {
+        const texts = this.texts;
+        const counts = {};
+        let totalCents = 0n;
+        const rows = this.rows();
+
+        rows.forEach((row) => {
+            const result = row.querySelector('[data-result]')?.value ?? 'pending';
+            const won = result === 'won';
+            counts[result] = (counts[result] ?? 0) + 1;
+
+            const na = row.querySelector('[data-na]');
+            const field = row.querySelector('[data-won-field]');
+            const total = row.querySelector('[data-total]');
+            if (na) {
+                na.hidden = won;
+            }
+            if (field) {
+                field.hidden = !won;
+            }
+            if (!total) {
+                return;
+            }
+            if (!won) {
+                total.textContent = texts.na ?? '';
+
+                return;
+            }
+            try {
+                const cents = awardedTotal(row.querySelector('[data-price]')?.value ?? '', row.dataset.quantity ?? '');
+                totalCents += cents;
+                total.textContent = formatMoney(cents);
+            } catch {
+                total.textContent = '—';
+            }
+        });
+
+        const won = counts.won ?? 0;
+        const parts = RESULT_ORDER.filter((key) => (counts[key] ?? 0) > 0).map((key) => plural(texts.parts[key], counts[key]));
+        const head = (texts.won_of ?? '').replace(':won', String(won)).replace(':total', String(rows.length));
+        const summary = this.$root.querySelector('[data-summary]');
+        if (summary) {
+            summary.textContent = [head, ...parts, (texts.total ?? '').replace(':value', formatMoney(totalCents))].join(' · ');
+        }
+        const note = this.$root.querySelector('[data-note]');
+        if (note) {
+            note.textContent = won === 0 ? texts.note.zero : won === 1 ? texts.note.one : texts.note.many.replace('2', String(won));
+        }
+    },
+});
+
+// Itens da nota de empenho (M5a): adicionar/remover linhas a partir de um <template> (nomes com __INDEX__), preencher o
+// valor unitário com o adjudicado e mostrar "pode empenhar até X" ao escolher o item, e total por linha e do empenho ao vivo.
+// O servidor recalcula tudo (R2, R3) e confere a quantidade acumulada (R13) ao salvar.
+export const commitmentItems = () => ({
+    count: 0,
+    next: 0,
+    init() {
+        this.count = this.rows().length;
+        this.next = Number(this.$root.dataset.next ?? this.count);
+        this.recalc();
+    },
+    rows() {
+        return Array.from(this.$refs.list.querySelectorAll('[data-line]'));
+    },
+    add() {
+        const index = String(this.next++);
+        const fragment = this.$refs.template.content.cloneNode(true);
+        fragment.querySelectorAll('[name], [id], [for], [aria-describedby]').forEach((el) => {
+            ['name', 'id', 'for', 'aria-describedby'].forEach((attr) => {
+                const value = el.getAttribute(attr);
+                if (value && value.includes('__INDEX__')) {
+                    el.setAttribute(attr, value.replaceAll('__INDEX__', index));
+                }
+            });
+        });
+        this.$refs.list.appendChild(fragment);
+        this.count = this.rows().length;
+        const rows = this.rows();
+        rows[rows.length - 1]?.querySelector('select')?.focus();
+        this.recalc();
+    },
+    remove(event) {
+        const row = event.target.closest('[data-line]');
+        if (!row) {
+            return;
+        }
+        row.remove();
+        this.count = this.rows().length;
+        this.recalc();
+    },
+    pick(event) {
+        const select = event.target;
+        const row = select.closest('[data-line]');
+        const option = select.selectedOptions?.[0];
+        const hint = row?.querySelector('[data-hint]');
+        if (!row || !option) {
+            return;
+        }
+        if (hint) {
+            hint.textContent = option.value === '' ? '' : (option.dataset.hint ?? '');
+        }
+        const price = row.querySelector('[data-price]');
+        if (price && option.value !== '' && (price.value === '' || price.value === price.dataset.auto)) {
+            price.value = option.dataset.price ?? '';
+            price.dataset.auto = price.value;
+        }
+        this.recalc();
+    },
+    recalc() {
+        let sum = 0n;
+        this.rows().forEach((row) => {
+            const out = row.querySelector('[data-total]');
+            let text = '—';
+            try {
+                const cents = awardedTotal(row.querySelector('[data-price]')?.value ?? '', row.querySelector('[data-quantity]')?.value ?? '');
+                sum += cents;
+                text = formatMoney(cents);
+            } catch {
+                text = '—';
+            }
+            if (out) {
+                out.textContent = text;
+            }
+        });
+        if (this.$refs.sum) {
+            this.$refs.sum.textContent = formatMoney(sum);
+        }
+    },
+    get empty() {
+        return this.count === 0;
+    },
+    get filled() {
+        return this.count > 0;
     },
 });

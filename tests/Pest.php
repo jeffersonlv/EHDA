@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TenderItemResult;
 use App\Models\Company;
 use App\Models\Document;
 use App\Models\Product;
@@ -207,4 +208,30 @@ function simulationPayload(array $overrides = []): array
 function answeredQuoteFor(array $world, string $price = '11.20', ?string $freight = '320.00'): Quote
 {
     return Quote::factory()->forSupplier($world['supplier'], $world['contact'])->forTenderItem($world['item'])->answered($price, 10, $freight)->create();
+}
+
+/**
+ * Pós-venda do M5a numa empresa: edital com sessão passada (pendente), item 1 e 2 vencidos
+ * (600 × 46,00 e 1.200 × 17,50, como o PE 112 do protótipo) e item 3 perdido. Sem notas de empenho.
+ * Crie antes do actingAs().
+ *
+ * @return array{tender: Tender, won1: TenderItem, won2: TenderItem, lost: TenderItem, product: Product, publicBody: PublicBody}
+ */
+function postSaleWorldFor(Company $company, string $label = 'A'): array
+{
+    $world = cadastrosFor($company, $label);
+    $tender = Tender::factory()->forPublicBody($world['publicBody'])->pendingSession()->create(['number' => "PE 112{$label}/2026"]);
+    $make = fn (int $number, string $quantity, ?string $price, $result) => TenderItem::factory()->forTender($tender)->result($result)
+        ->create(['number' => $number, 'product_id' => Product::factory()->create(['company_id' => $company->id, 'name' => "Produto {$label}{$number}"])->id, 'quantity' => $quantity, 'unit' => 'Caixa']
+            + ($price === null ? [] : ['awarded_unit_price' => $price, 'awarded_total' => number_format((float) $price * (float) $quantity, 2, '.', '')]));
+    $won = TenderItemResult::Won;
+
+    return [
+        'tender' => $tender,
+        'won1' => $make(1, '600.000', '46.00', $won),
+        'won2' => $make(2, '1200.000', '17.50', $won),
+        'lost' => $make(3, '50.000', null, TenderItemResult::Lost),
+        'product' => $world['product'],
+        'publicBody' => $world['publicBody'],
+    ];
 }
