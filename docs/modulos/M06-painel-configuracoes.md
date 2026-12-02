@@ -415,3 +415,7 @@ Entregue: senha provisória e troca obrigatória, "Minha senha", perfis com matr
 - **REV8-07:** `UserService::update` trava a empresa na primeira instrução da transação e relê o alvo; a consulta da guarda usa `lockForUpdate`. **Repetir o teste de duas requisições simultâneas no MySQL da homologação** (SQLite ignora `FOR UPDATE`; o teste local só fixa a ordem).
 - **REV8-08:** `Company::updating` lança se o CNPJ ficou sujo (imutável por qualquer caminho).
 - **REV8-09 (decisão do diretor):** aceito como está: credencial em flash criptografado; recuperação por "Redefinir senha". Sem código.
+
+## Aceite do M6b e do M6 (02/12/2026)
+
+**M6b aceito pelo diretor de TI.** Revisão: aprovado com correções (0 alta, 2 médias, 7 baixas), REV8-01..08 corrigidas e REV8-09 aceito (ver `M06b-revisao.md`). **M6 concluído** (sem alertas por e-mail e sem CSV novo, pausados por Jef). SPEC atualizada (`users`, `purchases`, roadmap).

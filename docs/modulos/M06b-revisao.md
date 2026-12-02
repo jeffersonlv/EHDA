@@ -67,3 +67,7 @@ A credencial vive como flash criptografado: se a resposta do `store` for entregu
 ## Correções e aceite
 
 Pendente: REV8-01 e REV8-02 (médias) e, de preferência na mesma rodada, REV8-03 a REV8-09. REV8-01 pede decisão do diretor (reemissão pela plataforma x procedimento por comando); REV8-07 pede um teste de duas requisições em MySQL na homologação.
+
+## Correções e aceite (02/12/2026)
+
+REV8-01 a REV8-08 corrigidas pelo dev numa rodada única, com testes em `tests/Feature/Settings/ReviewFixesTest.php`; REV8-09 aceito como está (flash criptografado). Pendente na homologação (MySQL): repetir o teste de concorrência do último Admin (REV8-07), porque o SQLite ignora `FOR UPDATE`. Suíte: 1511 Pest, 131 Vitest. **M6b aceito.**

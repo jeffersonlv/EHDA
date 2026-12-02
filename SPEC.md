@@ -27,7 +27,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | Tabela | Campos principais | Observação |
 |---|---|---|
 | `companies` | id, uuid, name, legal_name, cnpj, settings (JSON: fuso, tributo padrão, dias de alerta) | Tenant |
-| `users` | id, uuid, company_id (nulo = admin da plataforma), role_id (nulo para admin da plataforma), is_platform_admin, name, email, password, active, last_login_at | |
+| `users` | id, uuid, company_id (nulo = admin da plataforma), role_id (nulo para admin da plataforma), is_platform_admin, name, email, password, must_change_password, temporary_password_expires_at, password_changed_at, active, last_login_at | Senha provisória sem e-mail (M6b): mostrada uma vez, 7 dias, troca obrigatória |
 | `roles` | id, uuid, company_id, name, description, is_system_admin | Perfis da empresa; Admin, Gestor, Operador criados por padrão (ADR-0012) |
 | `role_permissions` | role_id, module, action | `action` ∈ view, create, update, delete, export |
 | `user_permission_overrides` | user_id, module, action, effect (`allow`, `deny`) | Ajuste individual sobre o perfil |
@@ -45,7 +45,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `document_tender` | document_id, tender_id, company_id | Documentos gerais anexados a editais (ADR-0006) |
 | `commitment_notes` | id, uuid, company_id, tender_id, number (único por edital), issued_at, amount (soma dos itens, gravada pelo servidor), created_by, updated_by | Nota de empenho (edital com ao menos um item vencido); vários por edital (M5 P5) |
 | `commitment_note_items` | id, uuid, company_id, commitment_note_id, tender_item_id, quantity, unit_price | Só itens `won` do mesmo edital (ADR-0010); soma das quantidades de todos os empenhos ≤ vencida; total do item calculado, não gravado |
-| `purchases` | id, uuid, company_id, commitment_note_item_id (único), supplier_id, quote_id, purchased_at, unit_cost, freight (total), delivery_days, delivery_due_at, estimated_tax_pct, created_by, updated_by | Compra por item de empenho (M5b); produto comprado e margens calculados na leitura, não gravados; só com Margens |
+| `purchases` | id, uuid, company_id, commitment_note_item_id (único), supplier_id, quote_id, purchased_at, unit_cost, freight (total), delivery_days, delivery_due_at, estimated_tax_pct, received_at, received_by, created_by, updated_by | Compra por item de empenho (M5b; recebimento no M6a); produto comprado e margens calculados na leitura, não gravados; só com Margens |
 | `invoices` | id, uuid, company_id, commitment_note_id, number, issued_at, tax_estimated, tax_actual, taxed_margin | **Pausado (02/12/2026):** NF e margem tributada no backlog; o desenho final está em `docs/modulos/M05-pos-venda.md` (2.4) |
 | `audit_logs` | id, user_id, company_id, action, subject_type, subject_id, meta (JSON), ip, created_at | OWASP A09 |
 
@@ -81,6 +81,6 @@ Um módulo por vez, pelo fluxo do ADR-0015. Plano detalhado de cada módulo em `
 | M3 Orçamentos | Solicitar, devolutiva com PDF, comparativo por produto | ADR-0008 | Após M2 |
 | M4 Calculadora | Simulação com a fórmula visível, salvar, partir de orçamento | ADR-0007 | Após M3 |
 | M5 Resultado e pós-venda | **M5a (aceito):** resultado por item, empenho com itens. **M5b (aceito):** compra por item, margens bruta e calculada, consolidado. **Pausado:** NF, margem tributada, CSV | ADR-0010 | M5a e M5b aceitos em 02/12/2026 |
-| M6 Dashboard e configurações | Indicadores, alertas, telas de perfis, usuários e permissões individuais, CRUD de empresas (admin da plataforma) | ADR-0012 | Após M5 |
+| M6 Dashboard e configurações | **M6a (aceito):** painel com 6 cartões e alertas no sistema, entrada numérica brasileira, recebimento da compra. **M6b (aceito):** perfis, usuários com senha provisória, ajustes individuais, empresas da plataforma. **Pausado:** alertas por e-mail | ADR-0012 | Aceito em 02/12/2026 |
 | M7 Identidade visual | Verde no tom do Palmeiras | ADR-0011 | Agendado para depois |
 | M8 Lançamento | Revisão OWASP completa, ZAP baseline, deploy no Hostinger | Todos | — |
