@@ -387,3 +387,19 @@ Entregue: dashboard (6 cartões + lista "Atenção"), "Marcar como recebida", ba
 ## Aceite do M6a (02/12/2026)
 
 **M6a aceito pelo diretor de TI.** Revisão: aprovado com correções (0 alta, 1 média, 6 baixas), todas corrigidas (ver `M06a-revisao.md`). Requisito novo: MySQL 8.0+ / MariaDB 10.2+.
+
+---
+
+## Implementação do M6b
+
+Entregue: senha provisória e troca obrigatória, "Minha senha", perfis com matriz, usuários, ajustes individuais, tela Empresa e administração de empresas pela plataforma. Sem e-mail em nenhum ponto.
+
+**Senha (5.3).** `PasswordManager` (14 caracteres sem `0/O/1/l/I`, `random_int`; só o hash no banco; validade de 7 dias; troca encerra as outras sessões via `SessionTerminator::terminateOthers`). A credencial vai por flash de sessão **criptografado** (`OneTimeCredential`) a uma rota GET própria (`settings.users.credentials`, `admin.companies.credentials`) com `Cache-Control: no-store`; sem flash (recarregar) volta à lista. `EnsurePasswordChanged` está no grupo `web` (cobre também `/admin`): só `password.change`, `password.change.update` e `logout` passam; provisória vencida encerra a sessão e o login mostra a mensagem específica (somente após acertar a senha, sem enumerar e-mails). "Esqueci a senha" também limpa as marcas. Throttles novos: `password-change` (5/min) e `password-reset-admin` (10/min), por usuário.
+
+**Perfis/usuários/ajustes.** Controllers finos; transações em `RoleService`, `UserService` e `OverrideUpdater` (o teste de arquitetura proíbe `DB` em controllers); toda escrita de permissão passa pelo `PermissionManager`. O efeito exibido por célula vem do `PermissionResolver` (`OverrideMatrix`). `LastAdminException` e `ProtectedRoleException` têm render global (volta com mensagem; 422 em JSON), nunca 500. Desativar usuário encerra suas sessões. Extras de segurança: ninguém desativa nem redefine a própria conta pela tela. O e-mail do usuário não é editável (é o login).
+
+**Plataforma.** `CompanyProvisioner` (regras compartilhadas com o comando, `delivery` = `reset_link` ou `temporary_password`), `CompanyManager` (editar nome/razão social; suspender encerra as sessões da empresa em uma consulta). CNPJ imutável; sem rota de exclusão.
+
+**Desvios do plano.** (1) A lista de empresas continua em `admin.dashboard` (não `admin.companies.index`). (2) `settings.index` redireciona para Usuários (primeira aba). (3) Tela Empresa entregue (não foi preciso cortar). (4) Select de ajuste usa o rótulo curto "Herdar". (5) A varredura de isolamento do M1 passou a incluir `{role}`; `{user}` não usa `BelongsToCompany` e é coberto por `tests/Feature/Tenancy/SettingsIsolationTest.php`.
+
+**Verificação.** Pest (1503), Vitest, Pint, `npm run build`, `migrate:fresh --seed` e rollback + migrate da migration `add_password_flags_to_users_table`. Capturas da matriz de perfil e dos ajustes (390 e 1440 px) sem rolagem horizontal; apagadas.

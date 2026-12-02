@@ -23,7 +23,7 @@ return [
     ],
 
     'override' => [
-        'inherit' => 'Herdar do perfil',
+        'inherit' => 'Herdar',
         'allow' => 'Permitir',
         'deny' => 'Negar',
     ],
