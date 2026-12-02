@@ -3,7 +3,11 @@
     use App\Support\Money;
     $itemOf = fn ($line) => $tender->items->firstWhere('id', $line->tender_item_id);
     $productName = fn ($item) => $canSeeProducts ? $item->product->name : __('tenders.hidden.product');
-    $canAct = $canPurchase && $see->financials;
+    $perm = app(\App\Services\Permissions\PermissionResolver::class);
+    $can = fn (\App\Enums\PermissionAction $a) => $see->financials && $perm->allows(auth()->user(), \App\Enums\Module::PostSale, $a);
+    $canCreate = $can(\App\Enums\PermissionAction::Create);
+    $canUpdate = $can(\App\Enums\PermissionAction::Update);
+    $canDelete = $can(\App\Enums\PermissionAction::Delete);
 @endphp
 <section class="card" id="purchases">
     <div class="card-header">
@@ -58,19 +62,25 @@
                     @if ($see->financials)
                         <td data-label="{{ __('post_sale.purchase.gross_margin') }}" class="tabular-nums">{{ $margin === null ? '—' : Money::format($margin->grossMarginCents).' · '.Money::formatPercent($margin->grossMarginBp) }}</td>
                     @endif
-                    <td @if ($canAct) data-label="{{ __('app.actions.row_actions') }}" @else class="max-sm:hidden" @endif>
-                        @if ($canAct)
-                            <div class="flex flex-wrap gap-2">
-                                @if ($purchase === null)
+                    <td @if ($canCreate || $canUpdate || $canDelete) data-label="{{ __('app.actions.row_actions') }}" @else class="max-sm:hidden" @endif>
+                        <div class="flex flex-wrap gap-2">
+                            @if ($purchase === null)
+                                @if ($canCreate && ! $see->suppliers)
+                                    <span class="text-sm text-ink-muted">{{ __('post_sale.purchase.needs_suppliers_short') }}</span>
+                                @elseif ($canCreate)
                                     <a href="{{ route('tenders.purchases.create', [$tender, $line]) }}" class="btn btn-secondary">{{ __('post_sale.purchase.register') }}<span class="sr-only"> {{ $item->number }}</span></a>
-                                @else
+                                @endif
+                            @else
+                                @if ($canUpdate)
                                     <a href="{{ route('tenders.purchases.edit', [$tender, $line]) }}" class="btn btn-secondary">{{ __('post_sale.purchase.edit') }}<span class="sr-only"> {{ $item->number }}</span></a>
+                                @endif
+                                @if ($canDelete)
                                     <x-confirm-form :action="route('tenders.purchases.destroy', [$tender, $line])" method="DELETE" :confirm="__('post_sale.purchase.confirm_delete', ['number' => $item->number])">
                                         <button type="submit" class="btn btn-secondary text-danger-fg">{{ __('post_sale.purchase.delete') }}<span class="sr-only"> {{ $item->number }}</span></button>
                                     </x-confirm-form>
                                 @endif
-                            </div>
-                        @endif
+                            @endif
+                        </div>
                     </td>
                 </tr>
             @endforeach

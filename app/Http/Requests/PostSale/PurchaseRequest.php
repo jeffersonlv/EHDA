@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\PostSale;
 
+use App\Models\Purchase;
 use App\Support\Money;
 use App\Support\PostSale\PostSaleVisibility;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,9 +13,19 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class PurchaseRequest extends FormRequest
 {
+    /**
+     * REV6-03: autoriza antes de validar (403, não 302). Criar: Margens + Fornecedores + ação; editar: Margens + ação.
+     * Compra inexistente na edição segue para o controller (404).
+     */
     public function authorize(): bool
     {
-        return true;
+        if ($this->isMethod('POST')) {
+            return $this->user()->can('create', Purchase::class);
+        }
+
+        $purchase = $this->route('commitmentNoteItem')?->purchase;
+
+        return $purchase === null || $this->user()->can('update', $purchase);
     }
 
     protected function prepareForValidation(): void

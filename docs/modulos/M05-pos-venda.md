@@ -588,3 +588,12 @@ Escopo: o reduzido por Jef (compra, margem bruta e calculada, consolidado, visib
 - Orçamento escolhido na tela recarrega a página por GET (`?quote=`), sem Alpine novo.
 - `RouteArchitectureTest` (24 → 29 rotas), `TendersIsolationTest` e `M01IsolationQaTest` (item de empenho na varredura) ajustados; a exclusão da compra fica fora da varredura de `GuardsDeletion` (sem dependentes).
 - Testes: `PurchaseTest`, `PurchaseIsolationTest` (A×B e A×A'), seed e fixtures.
+
+### Correções da revisão (M5b)
+
+- REV6-01: o rateio do frete protege a multiplicação contra estouro; sem rateio possível o frete fica vazio com aviso (nunca `0,00` silencioso e nunca 500); na gravação o estouro de R4–R8 é erro de validação.
+- REV6-02: sem Ver em Fornecedores o nome do fornecedor não é carregado nem impresso no formulário (seletor e frase do orçamento).
+- REV6-03: `PurchaseRequest::authorize()` checa a ação (Margens + Criar/Editar) antes de validar: 403, não 302.
+- REV6-04: "Registrar compra" só com Fornecedores; sem ele aparece "Requer acesso a Fornecedores". Editar e excluir passaram a seguir a ação própria (Editar/Excluir) em vez de Criar.
+- REV6-05 (decisão do diretor): com orçamento escolhido, o fornecedor da compra deve ser o do orçamento ("O fornecedor da compra deve ser o do orçamento escolhido.").
+- REV6-06: testes acrescentados (estouro, fornecedor oculto, PUT sem permissão, fornecedor × orçamento, arrays forjados). Backlog: `purchases.*` em `audit_logs` grava custo, frete e tributo; a futura tela de auditoria/histórico deve filtrá-los por "Margens" (anotar no M6). Rever a exceção de `purchases.destroy` no `RouteArchitectureTest` quando a NF chegar.

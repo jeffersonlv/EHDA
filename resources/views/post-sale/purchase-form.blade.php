@@ -58,7 +58,7 @@
                             <select id="quote-pick" name="quote" class="input">
                                 <option value="">{{ __('post_sale.purchase.quote_none') }}</option>
                                 @foreach ($quotes as $option)
-                                    <option value="{{ $option->uuid }}" @selected($quote?->uuid === $option->uuid)>{{ $option->code() }} · {{ $option->supplier?->name }} · {{ Money::format(Money::toCents((string) $option->price)) }}</option>
+                                    <option value="{{ $option->uuid }}" @selected($quote?->uuid === $option->uuid)>{{ $option->code() }}@if ($see->suppliers) · {{ $option->supplier?->name }}@endif · {{ Money::format(Money::toCents((string) $option->price)) }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -66,7 +66,7 @@
                     </form>
                 @endif
                 @if ($quote)
-                    <p class="mt-3 text-sm text-ink-muted">{{ __('post_sale.purchase.quote_selected', ['code' => $quote->code(), 'supplier' => $quote->supplier?->name]) }}</p>
+                    <p class="mt-3 text-sm text-ink-muted">{{ __('post_sale.purchase.quote_selected', ['code' => $quote->code(), 'supplier' => $see->suppliers ? $quote->supplier?->name : __('post_sale.purchase.supplier_hidden')]) }}</p>
                 @endif
             </div>
         </section>

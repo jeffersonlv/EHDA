@@ -222,3 +222,65 @@ it('blocks deleting a quote used by a purchase', function () {
     $this->actingAs($this->admin);
     expect(Quote::query()->find($quote->id)->deletionBlockers())->toContain('Usado em 1 compra.');
 });
+
+it('does not return 500 when the freight apportionment overflows: empty freight with a notice (REV6-01)', function () {
+    CommitmentNoteItem::withoutGlobalScopes()->whereKey($this->line1->id)->update(['quantity' => '9999999999.000']);
+    $quote = Quote::factory()->for($this->product1)->forSupplier($this->supplier)->answered('1.00', 5, '99999999.99')->create(['reference_quantity' => '0.001']);
+
+    $html = $this->actingAs($this->admin)->get(route('tenders.purchases.create', [$this->tender, $this->line1]).'?quote='.$quote->uuid)->assertOk()
+        ->assertSee(__('post_sale.purchase.freight_not_apportioned'))->getContent();
+    expect($html)->toContain('name="freight" type="text" value=""');
+
+    // Na gravação, o estouro de R4–R8 é erro de validação, nunca 500.
+    storePurchase($this, $this->line1, purchaseBody($this, ['unit_cost' => '99999999,99']))->assertSessionHasErrors('unit_cost');
+    expect(Purchase::withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('keeps normal freight apportionment unchanged', function () {
+    $quote = Quote::factory()->for($this->product2)->forSupplier($this->supplier)->answered('11.25', 7, '600.00')->create(['reference_quantity' => '1200.000']);
+    expect($this->actingAs($this->admin)->get(route('tenders.purchases.create', [$this->tender, $this->line2]).'?quote='.$quote->uuid)->getContent())->toContain('name="freight" type="text" value="600,00"');
+});
+
+it('never prints the supplier name without Suppliers.view in the purchase form and hides the register action (REV6-02, REV6-04)', function () {
+    $quote = Quote::factory()->for($this->product1)->forSupplier($this->supplier)->answered()->create();
+    PurchaseFactory::new()->forItem($this->line1)->forSupplier($this->supplier)->create(['quote_id' => $quote->id]);
+    $user = userWithPermissions($this->company, ['tenders' => ['view'], 'post_sale' => ['view', 'update', 'create'], 'financials' => ['view'], 'quotes' => ['view']]);
+
+    $this->actingAs($user)->get(route('tenders.purchases.edit', [$this->tender, $this->line1]))->assertOk()->assertDontSee('Brilho Sul');
+    $this->actingAs($user)->get(route('tenders.purchases.edit', [$this->tender, $this->line1]).'?quote='.$quote->uuid)->assertOk()->assertDontSee('Brilho Sul');
+
+    $page = $this->actingAs($user)->get(route('tenders.post-sale.show', $this->tender))->assertOk()->assertDontSee('Brilho Sul');
+    $page->assertDontSee(route('tenders.purchases.create', [$this->tender, $this->line2]))->assertSee(__('post_sale.purchase.needs_suppliers_short'))
+        ->assertSee(route('tenders.purchases.edit', [$this->tender, $this->line1]));
+});
+
+it('answers 403 before validating an invalid PUT without permission (REV6-03)', function () {
+    PurchaseFactory::new()->forItem($this->line1)->forSupplier($this->supplier)->create();
+    $noFinancials = userWithPermissions($this->company, ['tenders' => ['view'], 'post_sale' => ['view', 'update', 'create']]);
+    $noUpdate = userWithPermissions($this->company, ['tenders' => ['view'], 'post_sale' => ['view'], 'financials' => ['view']]);
+
+    foreach ([$noFinancials, $noUpdate] as $user) {
+        $this->actingAs($user)->put(route('tenders.purchases.update', [$this->tender, $this->line1]), ['unit_cost' => 'lixo'])->assertForbidden();
+    }
+});
+
+it('requires the purchase supplier to be the supplier of the chosen quote (REV6-05)', function () {
+    $other = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Outro Fornecedor']);
+    $quote = Quote::factory()->for($this->product1)->forSupplier($other)->answered()->create();
+
+    storePurchase($this, $this->line1, purchaseBody($this, ['quote' => $quote->uuid]))
+        ->assertSessionHasErrors(['supplier' => 'O fornecedor da compra deve ser o do orçamento escolhido.']);
+    expect(Purchase::withoutGlobalScopes()->count())->toBe(0);
+
+    storePurchase($this, $this->line1, purchaseBody($this, ['quote' => $quote->uuid, 'supplier' => $other->uuid]))->assertSessionHasNoErrors();
+    expect(Purchase::withoutGlobalScopes()->firstOrFail()->supplier_id)->toBe($other->id);
+});
+
+it('survives forged array values in every purchase field without a 500 (REV6-06)', function () {
+    foreach (['supplier', 'quote', 'purchased_at', 'unit_cost', 'freight', 'delivery_days', 'estimated_tax_pct'] as $field) {
+        $this->actingAs($this->admin)->from(route('tenders.purchases.create', [$this->tender, $this->line1]))
+            ->post(route('tenders.purchases.store', [$this->tender, $this->line1]), purchaseBody($this, [$field => ['x' => 'y']]))->assertRedirect();
+        $this->actingAs($this->admin)->withSession(['_old_input' => []])->get(route('tenders.purchases.create', [$this->tender, $this->line1]))->assertOk();
+    }
+    expect(Purchase::withoutGlobalScopes()->count())->toBe(0);
+});

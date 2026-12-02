@@ -41,7 +41,7 @@ class PurchaseService
         $quote = null;
 
         if ($see->quotes && $quoteUuid !== null) {
-            $found = Quote::query()->with('supplier:id,uuid,name')->where('uuid', $quoteUuid)->first();
+            $found = Quote::query()->with($see->suppliers ? ['supplier:id,uuid,name'] : [])->where('uuid', $quoteUuid)->first();
             $problem = $found === null ? 'not_found' : $this->quoteProblem($found, $line);
 
             if ($problem !== null) {
@@ -52,7 +52,14 @@ class PurchaseService
                 $values['delivery_days'] = $quote->lead_time_days === null ? '' : (string) $quote->lead_time_days;
 
                 if ($quote->freight !== null) {
-                    $values['freight'] = Money::input(Money::fromCents($this->apportionedFreight($quote, $line) ?? 0));
+                    $freight = $this->apportionedFreight($quote, $line);
+
+                    if ($freight === null) {
+                        // Rateio impossível (estouro ou quantidade de referência inválida): frete vazio, o usuário informa.
+                        $notices[] = __('post_sale.purchase.freight_not_apportioned');
+                    } else {
+                        $values['freight'] = Money::input(Money::fromCents($freight));
+                    }
                 }
             }
         }
@@ -85,11 +92,14 @@ class PurchaseService
             return null;
         }
 
-        try {
-            return Money::roundDiv($total * $quantity, $reference);
-        } catch (\OverflowException) {
+        // A multiplicação é protegida antes (ela estouraria para float); o frete rateado cabe em decimal(14,2) de entrada.
+        if ($quantity > 0 && $total > intdiv(intdiv(PHP_INT_MAX, 2) - $reference, $quantity)) {
             return null;
         }
+
+        $cents = Money::roundDiv($total * $quantity, $reference);
+
+        return $cents > 9_999_999_999 ? null : $cents;
     }
 
     /**
@@ -142,6 +152,13 @@ class PurchaseService
             }
 
             $purchase->quote_id = $quote?->getKey();
+        }
+
+        // REV6-05: com orçamento escolhido, o fornecedor da compra é o do orçamento.
+        $quoteRow = $purchase->quote_id === null ? null : Quote::query()->find($purchase->quote_id);
+
+        if ($quoteRow !== null && (int) $quoteRow->supplier_id !== (int) $purchase->supplier_id) {
+            throw ValidationException::withMessages(['supplier' => __('post_sale.purchase.supplier_not_quote')]);
         }
 
         $days = isset($data['delivery_days']) && $data['delivery_days'] !== '' ? (int) $data['delivery_days'] : null;

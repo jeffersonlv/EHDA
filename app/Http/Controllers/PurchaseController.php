@@ -97,7 +97,7 @@ class PurchaseController extends Controller
             'delivery_days' => $purchase->delivery_days === null ? '' : (string) $purchase->delivery_days,
             'estimated_tax_pct' => Money::inputTrim($purchase->estimated_tax_pct === null ? null : (string) $purchase->estimated_tax_pct),
         ] : $draft['values'];
-        $quote = $draft['quote'] ?? ($purchase->exists && $quoteUuid === null ? $purchase->quote()->with('supplier:id,uuid,name')->first() : null);
+        $quote = $draft['quote'] ?? ($purchase->exists && $quoteUuid === null ? $purchase->quote()->with($see->suppliers ? ['supplier:id,uuid,name'] : [])->first() : null);
         $productId = $line->tenderItem->product_id;
 
         return view('post-sale.purchase-form', [
@@ -113,7 +113,7 @@ class PurchaseController extends Controller
             'quote' => $quote,
             'suppliers' => $see->suppliers ? Supplier::query()->orderBy('name')->pluck('name', 'uuid')->all() : [],
             'quotes' => $see->quotes
-                ? Quote::query()->with('supplier:id,name')->where('product_id', $productId)->where('status', QuoteStatus::Answered->value)->orderByDesc('answered_at')->get()
+                ? Quote::query()->with($see->suppliers ? ['supplier:id,name'] : [])->where('product_id', $productId)->where('status', QuoteStatus::Answered->value)->orderByDesc('answered_at')->get()
                 : collect(),
             'selectedSupplier' => $quote?->supplier?->uuid ?? ($purchase->exists ? $purchase->supplier?->uuid : null),
         ]);
