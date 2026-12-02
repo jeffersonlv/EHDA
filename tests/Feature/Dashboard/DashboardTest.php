@@ -330,3 +330,56 @@ it('applies the day limits of today, +7 and -7 exactly', function () {
         ->and(cardValue($html, 'documents'))->toBe(3)->and(card($html, 'documents'))->toContain('1 já vencida')
         ->and(cardValue($html, 'purchases'))->toBe(1)->and(card($html, 'purchases'))->toContain('2 previstas nos próximos 7 dias');
 });
+
+it('classifies the alerts by date in the company timezone around midnight (REV7-01)', function () {
+    $company = Company::factory()->create();
+    $w = cadastrosFor($company, 'D');
+    // 02/12 00:10 em São Paulo = 03:10 UTC: "hoje" local já é 02/12.
+    $this->travelTo(CarbonImmutable::parse('2026-12-02 00:10:00', 'America/Sao_Paulo'));
+    Document::factory()->create(['company_id' => $company->id, 'name' => 'Vence Hoje', 'valid_until' => '2026-12-02']);
+    Document::factory()->create(['company_id' => $company->id, 'name' => 'Venceu Ontem', 'valid_until' => '2026-12-01']);
+    $tender = Tender::factory()->forPublicBody($w['publicBody'])->scheduled(40)->create(['number' => 'ENT HOJE']);
+    $line = CommitmentNoteItem::factory()->forNote(CommitmentNote::factory()->forTender($tender)->create(['issued_at' => '2026-12-02', 'amount' => '1.00']))->create();
+    Purchase::factory()->forItem($line)->forSupplier($w['supplier'])->create(['delivery_days' => 1, 'delivery_due_at' => '2026-12-02']);
+
+    $html = $this->actingAs(companyAdminFor($company))->get(route('dashboard'))->getContent();
+
+    expect($html)->toContain('Vence hoje')->toContain('Venceu em 01/12/2026')->not->toContain('Venceu em 02/12/2026')
+        ->toContain('Entrega hoje: ENT HOJE')->not->toContain('Entrega atrasada: ENT HOJE')
+        ->and(cardValue($html, 'purchases'))->toBe(0)->and(cardValue($html, 'documents'))->toBe(2);
+});
+
+it('does not let one alert type starve another: at most 3 per type inside the 10 (REV7-07)', function () {
+    $company = Company::factory()->create();
+    $w = cadastrosFor($company, 'K');
+    foreach (range(1, 6) as $i) {
+        Tender::factory()->forPublicBody($w['publicBody'])->pendingSession($i)->create(['number' => "PEND {$i}"]);
+    }
+    foreach (range(1, 4) as $i) {
+        Tender::factory()->forPublicBody($w['publicBody'])->scheduled(2)->create(['number' => "SESS {$i}"]);
+    }
+
+    $html = $this->actingAs(companyAdminFor($company))->get(route('dashboard'))->getContent();
+
+    expect(substr_count($html, 'data-alert="pending"'))->toBe(3)->and(substr_count($html, 'data-alert="session"'))->toBe(3)
+        ->and(cardValue($html, 'pending'))->toBe(6)->and(cardValue($html, 'sessions'))->toBe(4);
+});
+
+it('marks a purchase as received only once and unmarks only a received one (REV7-05)', function () {
+    $company = Company::factory()->create();
+    dashWorld($company, 1);
+    $admin = companyAdminFor($company);
+    $purchase = Purchase::withoutGlobalScopes()->where('company_id', $company->id)->whereNull('received_at')->firstOrFail();
+    $line = CommitmentNoteItem::withoutGlobalScopes()->findOrFail($purchase->commitment_note_item_id);
+    $tender = Tender::withoutGlobalScopes()->findOrFail(CommitmentNote::withoutGlobalScopes()->findOrFail($line->commitment_note_id)->tender_id);
+
+    $this->actingAs($admin)->delete(route('tenders.purchases.unreceived', [$tender, $line]))->assertRedirect();
+    expect(AuditLog::query()->where('action', 'purchases.unreceived')->count())->toBe(0);
+
+    $this->actingAs($admin)->patch(route('tenders.purchases.received', [$tender, $line]));
+    $this->travel(2)->days();
+    $this->actingAs($admin)->patch(route('tenders.purchases.received', [$tender, $line]));
+
+    expect(Purchase::withoutGlobalScopes()->findOrFail($purchase->id)->received_at->toDateString())->toBe('2026-12-02')
+        ->and(AuditLog::query()->where('action', 'purchases.received')->count())->toBe(1);
+});

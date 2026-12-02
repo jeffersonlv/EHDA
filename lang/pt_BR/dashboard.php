@@ -45,7 +45,7 @@ return [
         'pending' => ['tag' => 'Resultado', 'title' => ':number aguarda o resultado'],
         'session' => ['tag' => 'Sessão', 'title' => ':number tem sessão em breve', 'at' => ':date às :time'],
         'quote' => ['tag' => 'Orçamento', 'title' => 'Orçamento :code sem resposta'],
-        'document' => ['tag' => 'Documento', 'expired' => 'Venceu em :date', 'expiring' => 'Vence em :date'],
-        'purchase' => ['tag' => 'Entrega', 'late' => 'Entrega atrasada: :number, item :item', 'upcoming' => 'Entrega prevista: :number, item :item', 'due' => 'Prevista para :date'],
+        'document' => ['tag' => 'Documento', 'expired' => 'Venceu em :date', 'expiring' => 'Vence em :date', 'today' => 'Vence hoje'],
+        'purchase' => ['tag' => 'Entrega', 'late' => 'Entrega atrasada: :number, item :item', 'upcoming' => 'Entrega prevista: :number, item :item', 'today' => 'Entrega hoje: :number, item :item', 'due' => 'Prevista para :date'],
     ],
 ];

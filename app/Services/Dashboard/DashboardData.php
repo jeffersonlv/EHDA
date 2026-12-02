@@ -18,6 +18,7 @@ use App\Support\NavigationBadges;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Dados do painel (M6a, plano 2). Uma consulta por fonte (editais, orçamentos, documentos, empenhos, compras): as
@@ -34,6 +35,9 @@ class DashboardData
     public const QUOTE_STALE_DAYS = 7;
 
     public const ALERT_LIMIT = 10;
+
+    /** REV7-07: nenhum tipo de alerta ocupa mais de 3 das 10 vagas. */
+    public const PER_KIND = 3;
 
     private const ROWS = 5;
 
@@ -79,7 +83,8 @@ class DashboardData
             $alerts = $alerts->concat($rows);
         }
 
-        $alerts = $alerts->sortBy([['rank', 'asc'], ['date', 'asc']])->take(self::ALERT_LIMIT)->values()->all();
+        $alerts = $alerts->sortBy([['rank', 'asc'], ['date', 'asc']])->groupBy('kind')->flatMap(fn ($group) => $group->take(self::PER_KIND))
+            ->sortBy([['rank', 'asc'], ['date', 'asc']])->take(self::ALERT_LIMIT)->values()->all();
 
         return ['today' => $today, 'cards' => $cards, 'alerts' => $alerts];
     }
@@ -99,17 +104,19 @@ class DashboardData
         $scheduled = TenderStatus::Scheduled->value;
         $inWindow = "(status = '{$scheduled}' and session_at >= ? and session_at <= ?)";
 
-        $rows = Tender::query()
+        // REV7-07: até 3 pendentes e 3 sessões na mesma consulta (row_number por tipo), para nenhum tipo esconder o outro.
+        $inner = Tender::query()
             ->select(['uuid', 'number', 'status', 'session_at'])
             ->selectRaw("sum(case when status = '{$pending}' then 1 else 0 end) over () as pending_total")
             ->selectRaw("sum(case when {$inWindow} then 1 else 0 end) over () as sessions_total", [$from, $to])
             ->selectRaw("min(case when {$inWindow} then session_at end) over () as next_session_at", [$from, $to])
+            ->selectRaw("row_number() over (partition by case when status = '{$pending}' then 0 else 1 end order by session_at) as kind_rank")
             ->when($withPublicBodies, fn (Builder $q) => $q->selectSub(
                 fn ($sub) => $sub->from('public_bodies')->select('name')->whereColumn('public_bodies.id', 'tenders.public_body_id'), 'public_body_name'))
-            ->where(fn (Builder $q) => $q->where('status', $pending)->orWhereRaw($inWindow, [$from, $to]))
-            ->orderByRaw("case when status = '{$pending}' then 0 else 1 end")
-            ->orderBy('session_at')
-            ->limit(self::ROWS)
+            ->where(fn (Builder $q) => $q->where('status', $pending)->orWhereRaw($inWindow, [$from, $to]));
+
+        $rows = DB::query()->fromSub($inner, 't')->where('kind_rank', '<=', self::PER_KIND)
+            ->orderByRaw("case when status = '{$pending}' then 0 else 1 end")->orderBy('session_at')
             ->get();
 
         $first = $rows->first();
@@ -129,17 +136,17 @@ class DashboardData
             'href' => route('tenders.index', ['tab' => 'pending']),
         ];
 
-        $alerts = $rows->map(function (Tender $tender) use ($company, $today) {
-            $local = CompanyClock::toLocal($tender->session_at, $company);
-            $organ = $tender->getAttributes()['public_body_name'] ?? null;
+        $alerts = $rows->map(function (object $tender) use ($company, $today) {
+            $local = CompanyClock::toLocal(CarbonImmutable::parse($tender->session_at, 'UTC'), $company);
+            $organ = $tender->public_body_name ?? null;
 
-            if ($tender->status === TenderStatus::Pending) {
+            if ($tender->status === TenderStatus::Pending->value) {
                 $days = max(0, (int) $local->startOfDay()->diffInDays($today));
 
                 return $this->alert(0, $local, 'pending', __('dashboard.alerts.pending.title', ['number' => $tender->number]), $this->join([$organ, $days === 0 ? __('dashboard.when.today') : trans_choice('dashboard.when.days_ago', $days, ['count' => $days])]), route('tenders.show', $tender->uuid), __('dashboard.alerts.pending.tag'), 'warning');
             }
 
-            return $this->alert($local->isSameDay($today) ? 1 : 2, $local, 'session', __('dashboard.alerts.session.title', ['number' => $tender->number]), $this->join([$organ, __('dashboard.alerts.session.at', ['date' => $local->format('d/m'), 'time' => $local->format('H:i')])]), route('tenders.show', $tender->uuid), __('dashboard.alerts.session.tag'), 'neutral');
+            return $this->alert($local->toDateString() === $today->toDateString() ? 1 : 2, $local, 'session', __('dashboard.alerts.session.title', ['number' => $tender->number]), $this->join([$organ, __('dashboard.alerts.session.at', ['date' => $local->format('d/m'), 'time' => $local->format('H:i')])]), route('tenders.show', $tender->uuid), __('dashboard.alerts.session.tag'), 'neutral');
         });
 
         return [$sessionsCard, $pendingCard, $alerts];
@@ -211,10 +218,12 @@ class DashboardData
         ];
 
         $alerts = $rows->map(function (Document $document) use ($today) {
+            // REV7-01: datas comparadas como datas do fuso da empresa (nunca instantes).
             $until = $document->valid_until->toImmutable();
-            $expired = $until->lt($today);
+            $expired = $until->toDateString() < $today->toDateString();
+            $isToday = $until->toDateString() === $today->toDateString();
 
-            return $this->alert($expired ? 0 : ($until->isSameDay($today) ? 1 : 2), $until, 'document', $document->name, __($expired ? 'dashboard.alerts.document.expired' : 'dashboard.alerts.document.expiring', ['date' => $until->format('d/m/Y')]), route('documents.edit', $document->uuid), __('dashboard.alerts.document.tag'), $expired ? 'danger' : 'warning');
+            return $this->alert($expired ? 0 : ($isToday ? 1 : 2), $until, 'document', $document->name, __($expired ? 'dashboard.alerts.document.expired' : ($isToday ? 'dashboard.alerts.document.today' : 'dashboard.alerts.document.expiring'), ['date' => $until->format('d/m/Y')]), route('documents.edit', $document->uuid), __('dashboard.alerts.document.tag'), $expired ? 'danger' : 'warning');
         });
 
         return [$card, $alerts];
@@ -292,9 +301,10 @@ class DashboardData
 
         $alerts = $rows->map(function ($row) use ($today) {
             $due = CarbonImmutable::parse($row->delivery_due_at);
-            $late = $due->lt($today);
+            $late = $due->toDateString() < $today->toDateString();
+            $isToday = $due->toDateString() === $today->toDateString();
 
-            return $this->alert($late ? 0 : ($due->isSameDay($today) ? 1 : 2), $due, 'purchase', __($late ? 'dashboard.alerts.purchase.late' : 'dashboard.alerts.purchase.upcoming', ['number' => $row->tender_number, 'item' => $row->item_number]), __('dashboard.alerts.purchase.due', ['date' => $due->format('d/m/Y')]), route('tenders.post-sale.show', $row->tender_uuid), __('dashboard.alerts.purchase.tag'), $late ? 'danger' : 'neutral');
+            return $this->alert($late ? 0 : ($isToday ? 1 : 2), $due, 'purchase', __($late ? 'dashboard.alerts.purchase.late' : ($isToday ? 'dashboard.alerts.purchase.today' : 'dashboard.alerts.purchase.upcoming'), ['number' => $row->tender_number, 'item' => $row->item_number]), __('dashboard.alerts.purchase.due', ['date' => $due->format('d/m/Y')]), route('tenders.post-sale.show', $row->tender_uuid), __('dashboard.alerts.purchase.tag'), $late ? 'danger' : 'neutral');
         });
 
         return [$card, $alerts];
