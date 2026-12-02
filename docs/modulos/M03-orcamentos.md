@@ -434,3 +434,11 @@ Branch `master`, sobre M0–M2 aceitos.
 - Item 9 do plano: colunas/bloqueios cruzados em outros módulos além dos listados, `SupplierResponseStats` e tempo médio de resposta ficam para depois.
 - Link "Ver histórico" (por produto/fornecedor) não implementado.
 - "Simular" só aparece quando a rota `price-simulations.index` existir (M4).
+
+## Aceite do diretor de TI (02/12/2026)
+
+**Status: Aceito.** Processo enxuto (ADR-0015 rev. 02/12): implementação com Sonnet → revisão única com Sonnet (`M03-revisao.md`, aprovado sem achados alto/médio) → aceite, sem rodada de correção.
+
+- Verificado: 1034 testes verdes, Pint limpo.
+- Backlog: REV3-01 (número ORC reutilizado se o último for excluído — aceito, conforme plano), REV3-02 (comparativo carrega todos os orçamentos do produto — paginar/limitar se o volume crescer), **REV3-03 (quantidade "1.234" lida como 1,234 — convenção do M2; revisar a entrada de números no padrão brasileiro antes do lançamento, M6/M8)**, pendências da seção "Implementação" (estatísticas de resposta, "Ver histórico", `PostTooLargeException`).
+- Nota de processo: mensagens de commit do M3 saíram em português; o padrão do projeto é inglês — reforçado no prompt dos próximos devs.
