@@ -86,7 +86,7 @@ class PriceSimulationService
      *
      * @param  array<string, mixed>  $data  title, cost, freight, tax_pct, margin_pct, reference_price, quantity (texto com ponto decimal)
      */
-    public function save(PriceSimulation $simulation, array $data, User $user, ?Quote $quote = null, ?TenderItem $item = null): PriceSimulation
+    public function save(PriceSimulation $simulation, array $data, User $user, ?Quote $quote = null, ?TenderItem $item = null, ?PriceSimulation $copyOriginsFrom = null): PriceSimulation
     {
         $input = PriceInput::fromStrings(
             (string) $data['cost'], (string) $data['freight'], (string) $data['tax_pct'], (string) $data['margin_pct'],
@@ -94,7 +94,7 @@ class PriceSimulationService
         );
         $result = PriceCalculator::calculate($input);
 
-        return DB::transaction(function () use ($simulation, $data, $user, $quote, $item, $input, $result) {
+        return DB::transaction(function () use ($simulation, $data, $user, $quote, $item, $copyOriginsFrom, $input, $result) {
             $simulation->fill([
                 'title' => isset($data['title']) && trim((string) $data['title']) !== '' ? trim((string) $data['title']) : null,
                 'cost' => Money::fromCents($input->costCents),
@@ -106,7 +106,13 @@ class PriceSimulationService
             ]);
 
             if (! $simulation->exists) {
-                $simulation->forceFill([
+                // REV4-05: copiar o vínculo de uma simulação que o usuário já enxerga não revela dado novo.
+                $simulation->forceFill($copyOriginsFrom !== null ? [
+                    'quote_id' => $copyOriginsFrom->quote_id,
+                    'tender_item_id' => $copyOriginsFrom->tender_item_id,
+                    'product_id' => $copyOriginsFrom->product_id,
+                    'created_by' => $user->getKey(),
+                ] : [
                     'quote_id' => $quote?->getKey(),
                     'tender_item_id' => $item?->getKey(),
                     'product_id' => $quote?->product_id ?? $item?->product_id,

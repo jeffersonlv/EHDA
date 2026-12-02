@@ -128,7 +128,14 @@ class PriceSimulationController extends Controller
     {
         $this->authorize('create', PriceSimulation::class);
 
-        $simulation = $service->save(new PriceSimulation, $request->inputs(), $request->user(), $request->quoteModel(), $request->itemModel());
+        $origin = $request->originSimulation();
+
+        if ($origin !== null) {
+            $this->authorize('view', $origin);
+        }
+
+        // "Salvar como nova" copia as origens da simulação de partida; sem ela valem o orçamento e o item enviados (se visíveis).
+        $simulation = $service->save(new PriceSimulation, $request->inputs(), $request->user(), $origin === null ? $request->quoteModel() : null, $origin === null ? $request->itemModel() : null, $origin);
 
         return redirect()->route('price-simulations.show', $simulation)->with('status', __('price_simulations.saved'));
     }

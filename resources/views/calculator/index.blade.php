@@ -143,7 +143,8 @@
                         <button type="submit" class="btn btn-primary" x-bind:disabled="blocked">{{ __('price_simulations.save_changes') }}</button>
                     @endcan
                     @can('create', PriceSimulation::class)
-                        <button type="submit" name="_method" value="POST" formaction="{{ route('price-simulations.store') }}" class="btn btn-secondary" x-bind:disabled="blocked">{{ __('price_simulations.save_as_new') }}</button>
+                        {{-- REV4-05: a origem vem da simulação aberta (servidor), não dos campos ocultos, que dependem do que o usuário vê. --}}
+                        <button type="submit" name="_method" value="POST" formaction="{{ route('price-simulations.store', ['from' => $simulation->uuid]) }}" class="btn btn-secondary" x-bind:disabled="blocked">{{ __('price_simulations.save_as_new') }}</button>
                     @endcan
                     @can('delete', $simulation)
                         <button type="submit" form="delete-simulation" class="btn btn-secondary text-danger-fg">{{ __('price_simulations.delete') }}</button>

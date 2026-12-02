@@ -4,6 +4,7 @@ namespace App\Http\Requests\Calculator;
 
 use App\Enums\QuoteStatus;
 use App\Http\Requests\Concerns\ForgetsInput;
+use App\Models\PriceSimulation;
 use App\Models\Quote;
 use App\Models\TenderItem;
 use App\Support\BrazilianNumber;
@@ -59,6 +60,11 @@ class PriceSimulationRequest extends FormRequest
             if (is_string($this->input($field)) && trim($this->input($field)) === '') {
                 $data[$field] = null;
             }
+        }
+
+        // REV4-05: "from" (simulação de origem de "Salvar como nova") só vale em store, e é só texto.
+        if (! is_string($this->input('from')) || ! $this->isMethod('POST')) {
+            $this->forgetInput('from');
         }
 
         $this->forgetInput('final_price', 'net_margin', 'worth_it', 'company_id', 'product_id', 'calculation_version', 'created_by');
@@ -147,6 +153,17 @@ class PriceSimulationRequest extends FormRequest
     public function inputs(): array
     {
         return $this->safe()->only(['title', 'cost', 'freight', 'tax_pct', 'margin_pct', 'reference_price', 'quantity']);
+    }
+
+    /**
+     * REV4-05: simulação de origem de "Salvar como nova", resolvida no escopo da empresa (outra empresa ou inexistente:
+     * 404). A cópia mantém produto, orçamento e item da original no servidor, sem depender do que o usuário vê.
+     */
+    public function originSimulation(): ?PriceSimulation
+    {
+        $from = $this->input('from');
+
+        return is_string($from) && $from !== '' ? PriceSimulation::query()->where('uuid', $from)->firstOrFail() : null;
     }
 
     public function result(): PriceResult
