@@ -343,3 +343,15 @@ Regra do `CLAUDE.md`: só tarefas **mecânicas, autocontidas e bem especificadas
 | `ehda-m6-views-credential-07` | Markup estático Blade/Tailwind da `credential-box` (sem lógica) | classes dos componentes existentes | CSP, alvos 44 px, `{{ }}` |
 
 **NÃO vai para o Ollama:** `BrazilianNumber` e o espelho JS, qualquer regra da tabela 3.2 e valores esperados da fixture; `DashboardData` e as consultas; policies, Form Requests, `PermissionManager`/`CompanyProvisioner`/senha provisória, `EnsurePasswordChanged`, `SessionTerminator`; rotas e `scopeBindings`; auditoria; testes de isolamento, permissões, segurança e de contagem de consultas.
+
+
+## Respostas do diretor de TI (02/12/2026)
+
+Jef aprovou M5b → M6 → M7 (sem e-mail, sem CSV novo). Respostas com os padrões recomendados:
+
+- **P1 — Divisão:** sim. **M6a** (painel + backlog + `received_at`) e, em seguida, **M6b** (perfis, usuários, ajustes, senha provisória, empresas), cada um com sua revisão. Ambos dentro do intervalo já aprovado por Jef.
+- **P2 — `received_at` e "Marcar como recebida":** sim (Editar em pós-venda, sem Margens). Migration pronta: `2026_12_05_000001_add_received_at_to_purchases_table.php`.
+- **P3 a P9, P11:** padrões recomendados do plano (documentos só gerais; janelas de 7 dias; senha provisória válida 7 dias; sem tela de auditoria no M6; 3 empenhos mais recentes; sem tributo padrão; ocultar contagens sem Ver; só o Admin da empresa gerencia a equipe — já decidido por Jef no ADR-0012).
+- **P10 — "1.234" = mil duzentos e trinta e quatro:** sim (convenção brasileira), com a dica e a prévia "Lido como" do plano.
+- **Exigência adicional do diretor (risco R1b):** todo formulário que **reexibe** um valor gravado (edição de item do edital, orçamento, simulação, resultado, empenho, compra) deve mostrá-lo **formatado em pt-BR** ("1,5", "1.234,567", "11,20"), nunca o decimal canônico do banco ("1.500"). Sem isso, salvar sem alterar multiplicaria a quantidade por 1000. Teste obrigatório: abrir cada formulário de edição com quantidade 1,5 e preço 1.234,56, reenviar sem mudar nada e conferir que o banco não mudou.
+- **Fixture:** `tests/Fixtures/br-number-cases.json` (50 casos; `expected: null` = inválido, o parser devolve o texto como veio), gerada pelo diretor.
