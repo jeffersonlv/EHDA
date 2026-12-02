@@ -117,7 +117,7 @@
                         <h2 class="field-label">{{ __('quotes.compare.answers') }}</h2>
                         <p class="text-xl font-semibold tabular-nums">{{ __('quotes.compare.answers_of', ['answered' => $result['answered'], 'total' => $result['total']]) }}</p>
                         @if ($result['waiting'] > 0)
-                            <p class="text-sm text-ink-soft">{{ __('quotes.compare.waiting_since', ['days' => $result['oldest_waiting_days']]) }}</p>
+                            <p class="text-sm text-ink-soft">{{ trans_choice('quotes.compare.waiting_since', (int) $result['oldest_waiting_days'], ['days' => $result['oldest_waiting_days']]) }}</p>
                         @endif
                     </section>
                 </div>

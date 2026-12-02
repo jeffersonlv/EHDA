@@ -80,7 +80,7 @@ class QuoteAnswerService
             }
 
             $quote->setRawAttributes($locked->getAttributes(), true);
-        });
+        }, DocumentStorage::QUOTES, fn () => (int) Quote::query()->whereKey($quote->getKey())->value('datasheet_size'));
 
         if ($first) {
             $this->audit->log('quotes.answered', $quote, ['response_days' => $quote->response_days]);

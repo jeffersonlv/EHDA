@@ -216,10 +216,10 @@ class Quote extends Model implements GuardsDeletion
                 return;
             case 'custom':
                 if (! empty($filters['from'])) {
-                    $query->where($column, '>=', $filters['from']);
+                    $query->whereDate($column, '>=', $filters['from']);
                 }
                 if (! empty($filters['to'])) {
-                    $query->where($column, '<=', $filters['to']);
+                    $query->whereDate($column, '<=', $filters['to']);
                 }
 
                 return;

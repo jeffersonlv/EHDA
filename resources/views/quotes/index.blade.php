@@ -105,7 +105,7 @@
                 </x-empty-state>
             @endif
         @else
-            <table class="rtable rtable-wide">
+            <table class="rtable rtable-wide rtable-tight">
                 <thead>
                     <tr>
                         <th scope="col">{{ __('quotes.columns.product') }}</th>

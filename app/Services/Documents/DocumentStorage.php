@@ -57,29 +57,30 @@ class DocumentStorage
      * de orçamento (M3, $folder = 'quotes'; a cota é uma só por empresa). $persist recebe o que
      * store() devolveu (null se não veio arquivo), roda dentro da transação e devolve o resultado;
      * se a transação falhar, o arquivo novo é apagado. Quem troca um arquivo chama ensureQuota()
-     * dentro do $persist com o tamanho liberado, já com a linha travada.
+     * dentro do $persist com o tamanho liberado, já com a linha travada; $freedBytes devolve o tamanho
+     * do arquivo que será substituído (a troca que cabe só porque o antigo sai não é recusada).
      *
      * @template T
      *
      * @param  callable(?array{path: string, original_name: string, size: int}): T  $persist
      * @return T
      */
-    public function createWithQuota(Company $company, ?UploadedFile $file, callable $persist, string $folder = self::DOCUMENTS)
+    public function createWithQuota(Company $company, ?UploadedFile $file, callable $persist, string $folder = self::DOCUMENTS, ?callable $freedBytes = null)
     {
         $stored = null;
 
         if ($file !== null) {
             // Conferência rápida antes de gravar o arquivo; a que vale é a de dentro da transação (S-01).
-            $this->ensureQuota($company, (int) $file->getSize());
+            $this->ensureQuota($company, (int) $file->getSize(), $freedBytes === null ? 0 : (int) $freedBytes());
             $stored = $this->store($file, $company, $folder);
         }
 
         try {
-            return DB::transaction(function () use ($company, $stored, $persist) {
+            return DB::transaction(function () use ($company, $stored, $persist, $freedBytes) {
                 $this->lockCompany($company);
 
                 if ($stored !== null) {
-                    $this->ensureQuota($company, $stored['size']);
+                    $this->ensureQuota($company, $stored['size'], $freedBytes === null ? 0 : (int) $freedBytes());
                 }
 
                 return $persist($stored);

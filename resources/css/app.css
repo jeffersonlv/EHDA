@@ -91,6 +91,9 @@
 
     /* Linha da fila com sessão encerrada aguardando resultado (Editais). */
     .row-pending td { @apply bg-warning-bg/40; }
+    @media (min-width: 1024px) { .rtable.rtable-tight th, .rtable.rtable-tight td { @apply px-3; } }
+    /* Botões de ação na linha: compactos para a tabela larga caber no cartão em 1024-1440px. */
+    @media (min-width: 1024px) { .rtable-wide .cell-actions .btn { @apply px-3 py-1.5 text-sm; } }
     @media (max-width: 1023px) { .rtable-wide tr.row-pending { @apply bg-warning-bg/40; } .rtable-wide tr.row-pending td { @apply bg-transparent; } }
     @media (max-width: 599px) { .rtable tr.row-pending { @apply bg-warning-bg/40; } .rtable tr.row-pending td { @apply bg-transparent; } }
 

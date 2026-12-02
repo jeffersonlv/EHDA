@@ -405,3 +405,32 @@ Todos os padrões propostos (P1–P10) aprovados como estão. Observações:
 - P3: registro interno + `mailto:`; e-mail automático vai para o backlog pós-MVP.
 - P5: SPEC 4 atualizada pelo diretor no aceite do plano.
 - P7: status "Sem resposta/Cancelado" vai para o backlog; reavaliar com o uso real.
+
+## Implementação (02/12/2026, agentes `dev-backend` + `dev-frontend`)
+
+Branch `master`, sobre M0–M2 aceitos.
+
+### O que foi feito
+
+- **Banco:** migration `2026_11_30_000001_create_quotes_table` (FKs `restrictOnDelete` para produto, fornecedor, contato e item de edital; único `(company_id, number)`), reversível (`migrate:rollback --step=1` testado).
+- **Domínio:** `Quote` (`BelongsToCompany`, `HasPublicUuid`, `Auditable`, `GuardsDeletion`), `QuoteStatus`, `Money` (centavos inteiros, sem float), `QuoteNumberer` (ORC-NNNN por empresa, com lock), `QuoteRequestService`, `QuoteAnswerService`, `QuoteComparison`, `QuotePolicy`, `QuoteVisibility` (ponto único do "Negar Ver" entre módulos).
+- **Rotas (10, `routes/quotes.php`):** lista, exportação CSV, solicitar, registrar devolutiva, anexo (download/pré-visualização no servidor), comparativo (+CSV), exclusão. Limiters nomeados `exports`, `document-uploads`, `downloads`; `scopeBindings()` nas rotas aninhadas.
+- **Telas:** lista, solicitar, detalhe/devolutiva e comparativo (mobile em cartões, menor custo/prazo em destaque). Selo de pendentes no menu.
+- **Regras de exclusão (tabela 2.7):** fornecedor, contato, produto, item e edital com orçamento são bloqueados; contato removido pela edição do fornecedor também (auditado `supplier_contacts.delete_blocked`).
+- **PDF:** `DocumentStorage` generalizado por pasta (`DOCUMENTS`/`QUOTES`) e `createWithQuota()` com `$freedBytes` para substituição; cota única da empresa.
+- **Seed:** `QuotesSeeder` (A: 11 orçamentos, 4 aguardando, 3 PDFs no total com B; empate de preço no Desinfetante; B: 2), idempotente.
+- **Testes:** isolamento A×B, permissões e "Negar Ver", IDs de outra empresa, upload/cota/segurança do PDF, CSV com neutralização de fórmulas, comparativo (empates, frete nulo, menos de 2 respostas), bloqueios de exclusão, arquitetura e seed. Suíte: 1034 passando; Pint e `npm run build` limpos; `migrate:fresh --seed` e rollback OK.
+- **QA visual:** 4 telas em 390 e 1440 px sem rolagem horizontal (ajustados botões e espaçamento da tabela da lista em 1024–1440 px; corrigido plural de "aguardando há N dias" no comparativo).
+
+### Desvios
+
+- Seed usa a Hidroclean (e não a Papel & Cia) como fornecedora do caso do protótipo, por conflito de contato já existente no seed do M1.
+- Filtro de período personalizado usa `whereDate` (comparação por string falhava no mesmo dia em SQLite).
+- Testes do M1/M2 ajustados por causa do novo módulo: varredura de isolamento, navegação, contagem de arquivos do seed, `DocumentTest` e `TendersCrossModuleTest` (assinatura do `DocumentStorage`).
+
+### Pendências
+
+- Mapeamento de `PostTooLargeException` para mensagem amigável (a validação de tamanho cobre o caso normal).
+- Item 9 do plano: colunas/bloqueios cruzados em outros módulos além dos listados, `SupplierResponseStats` e tempo médio de resposta ficam para depois.
+- Link "Ver histórico" (por produto/fornecedor) não implementado.
+- "Simular" só aparece quando a rota `price-simulations.index` existir (M4).

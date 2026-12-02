@@ -95,7 +95,7 @@ class QuoteController extends Controller
         $query = request()->query();
 
         $item = $see->tenders && is_string($query['tender_item'] ?? null)
-            ? TenderItem::query()->with(['tender:id,uuid,number', 'product:id,uuid,name,unit'])->where('uuid', $query['tender_item'])->first()
+            ? TenderItem::query()->with(['tender:id,uuid,number', 'product'])->where('uuid', $query['tender_item'])->first()
             : null;
         $product = $item?->product ?? (is_string($query['product'] ?? null) ? Product::query()->where('uuid', $query['product'])->first() : null);
         $preselected = is_string($query['supplier'] ?? null) ? Supplier::query()->where('uuid', $query['supplier'])->first() : null;
