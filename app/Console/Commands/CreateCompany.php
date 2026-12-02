@@ -2,17 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Models\AuditLog;
-use App\Models\Company;
-use App\Models\User;
-use App\Rules\Cnpj;
-use App\Services\Permissions\DefaultRoles;
+use App\Services\Platform\CompanyProvisioner;
 use App\Support\Cnpj as CnpjValue;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 
 /**
  * Cria uma empresa com os perfis padrão (Admin, Gestor, Operador) e o primeiro
@@ -30,7 +23,7 @@ class CreateCompany extends Command
 
     protected $description = 'Cria uma empresa, os perfis padrão e o primeiro usuário Admin';
 
-    public function handle(DefaultRoles $defaultRoles): int
+    public function handle(CompanyProvisioner $provisioner): int
     {
         $data = [
             'name' => $this->option('name') ?? $this->ask('Nome fantasia'),
@@ -40,13 +33,7 @@ class CreateCompany extends Command
             'admin_name' => $this->option('admin-name') ?? $this->ask('Nome do primeiro usuário'),
         ];
 
-        $validator = Validator::make($data, [
-            'name' => ['required', 'string', 'max:120'],
-            'legal_name' => ['required', 'string', 'max:190'],
-            'cnpj' => ['required', 'string', new Cnpj, 'unique:companies,cnpj'],
-            'admin_email' => ['required', 'email', 'max:190', 'unique:users,email'],
-            'admin_name' => ['required', 'string', 'max:120'],
-        ]);
+        $validator = Validator::make($data, CompanyProvisioner::rules());
 
         if ($validator->fails()) {
             foreach ($validator->errors()->all() as $message) {
@@ -56,33 +43,7 @@ class CreateCompany extends Command
             return self::FAILURE;
         }
 
-        [$company, $user] = DB::transaction(function () use ($data, $defaultRoles) {
-            $company = Company::query()->create([
-                'name' => $data['name'],
-                'legal_name' => $data['legal_name'],
-                'cnpj' => $data['cnpj'],
-            ]);
-            $company->updateSettings(['timezone' => config('ehda.default_timezone')]);
-
-            $admin = $defaultRoles->ensureFor($company);
-
-            $user = new User([
-                'name' => $data['admin_name'],
-                'email' => $data['admin_email'],
-                'password' => Str::password(40),
-            ]);
-            $user->company_id = $company->getKey();
-            $user->role_id = $admin->getKey();
-            $user->active = true;
-            $user->email_verified_at = now();
-            $user->save();
-
-            AuditLog::record('platform.company_created', $company, ['first_user_id' => $user->getKey()]);
-
-            return [$company, $user];
-        });
-
-        Password::sendResetLink(['email' => $user->email]);
+        ['company' => $company, 'user' => $user] = $provisioner->provision($data, CompanyProvisioner::DELIVERY_RESET_LINK);
 
         $this->info("Empresa criada: {$company->name} ({$company->formattedCnpj()}).");
         $this->info("Link para definir a senha enviado a {$user->email} (fila).");

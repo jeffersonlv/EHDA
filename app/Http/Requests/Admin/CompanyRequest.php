@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Requests\Admin;
+
+use App\Models\Company;
+use App\Services\Platform\CompanyProvisioner;
+use App\Support\Cnpj;
+use Illuminate\Foundation\Http\FormRequest;
+
+/**
+ * Criar/editar empresa (plataforma). Na edição só nome e razão social: o CNPJ não é editável (D9) e,
+ * mesmo enviado, é ignorado (o controller só lê name e legal_name).
+ */
+class CompanyRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('cnpj')) {
+            $this->merge(['cnpj' => Cnpj::normalize((string) $this->input('cnpj'))]);
+        }
+
+        if ($this->has('admin_email')) {
+            $this->merge(['admin_email' => mb_strtolower(trim((string) $this->input('admin_email')))]);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        $rules = CompanyProvisioner::rules();
+
+        if ($this->route('company') instanceof Company) {
+            return ['name' => $rules['name'], 'legal_name' => $rules['legal_name']];
+        }
+
+        return $rules;
+    }
+}

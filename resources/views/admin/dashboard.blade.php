@@ -1,15 +1,43 @@
 <x-layouts.admin :title="__('admin.companies.title')">
-    <x-page-header :title="__('admin.companies.title')" :subtitle="__('admin.companies.subtitle')" />
+    <x-page-header :title="__('admin.companies.title')" :subtitle="__('admin.companies.subtitle')">
+        <x-slot:actions>
+            <a href="{{ route('admin.companies.create') }}" class="btn btn-primary">{{ __('admin.companies.new') }}</a>
+        </x-slot:actions>
+    </x-page-header>
 
     <section class="card">
+        <form method="GET" action="{{ route('admin.dashboard') }}" class="filter-bar" role="search">
+            <div class="filter-grow">
+                <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
+                <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __('admin.companies.search_placeholder') }}">
+            </div>
+            <div class="filter-field">
+                <label for="status" class="field-label">{{ __('admin.companies.status') }}</label>
+                <select id="status" name="status" class="input">
+                    <option value="">{{ __('admin.companies.all_status') }}</option>
+                    @foreach (\App\Enums\CompanyStatus::cases() as $status)
+                        <option value="{{ $status->value }}" @selected(($filters['status'] ?? null) === $status->value)>{{ $status->label() }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
+            @if ($filters !== [])
+                <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.clear') }}</a>
+            @endif
+        </form>
+
         <div class="card-header">
             <h2 class="section-title">{{ trans_choice('admin.companies.count', $companies->total(), ['count' => $companies->total()]) }}</h2>
         </div>
 
         @if ($companies->isEmpty())
             <div class="flex flex-col items-center gap-2 px-4 py-12 text-center">
-                <p class="font-semibold">{{ __('admin.companies.empty_title') }}</p>
-                <p class="text-sm text-ink-muted">{{ __('admin.companies.empty_text') }}</p>
+                @if ($filters !== [])
+                    <p class="font-semibold">{{ __('admin.companies.empty_search') }}</p>
+                @else
+                    <p class="font-semibold">{{ __('admin.companies.empty_title') }}</p>
+                    <p class="text-sm text-ink-muted">{{ __('admin.companies.empty_text') }}</p>
+                @endif
             </div>
         @else
             <table class="rtable">
@@ -20,6 +48,7 @@
                         <th scope="col">{{ __('admin.companies.users') }}</th>
                         <th scope="col">{{ __('admin.companies.status') }}</th>
                         <th scope="col">{{ __('admin.companies.created_at') }}</th>
+                        <th scope="col" class="cell-actions"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -37,6 +66,21 @@
                                 <span @class(['badge justify-self-start', 'badge-success' => $company->isActive(), 'badge-warning' => ! $company->isActive()])>{{ $company->status->label() }}</span>
                             </td>
                             <td data-label="{{ __('admin.companies.created_at') }}" class="whitespace-nowrap tabular-nums">{{ $company->created_at->timezone($timezone)->format(__('app.formats.date')) }}</td>
+                            <td class="cell-actions">
+                                <x-row-actions :edit-url="route('admin.companies.edit', $company)" :name="$company->name">
+                                    @if ($company->isActive())
+                                        <x-confirm-form :action="route('admin.companies.status', $company)" method="PATCH" :confirm="__('admin.companies.confirm_suspend', ['name' => $company->name])">
+                                            <input type="hidden" name="status" value="suspended">
+                                            <button type="submit" class="btn btn-secondary text-danger-fg">{{ __('admin.companies.suspend') }}<span class="sr-only"> {{ $company->name }}</span></button>
+                                        </x-confirm-form>
+                                    @else
+                                        <x-confirm-form :action="route('admin.companies.status', $company)" method="PATCH" :confirm="__('admin.companies.confirm_reactivate', ['name' => $company->name])">
+                                            <input type="hidden" name="status" value="active">
+                                            <button type="submit" class="btn btn-secondary">{{ __('admin.companies.reactivate') }}<span class="sr-only"> {{ $company->name }}</span></button>
+                                        </x-confirm-form>
+                                    @endif
+                                </x-row-actions>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
