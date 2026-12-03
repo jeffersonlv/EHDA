@@ -49,3 +49,9 @@ Testes: (a) o teste de arquitetura casa `<select\b[^>]*>`: um `>` dentro do atri
 ## Contagem
 
 Alta 0 · Média 2 (REV11-01, 02) · Baixa 5 (REV11-03 a 07). **Aprovado com correções**: tratar REV11-01 e 02 antes da homologação.
+
+## Correções e aceite (03/12/2026)
+
+REV11-01 a REV11-07 corrigidas pelo dev numa rodada única, com testes. Decisão do diretor em REV11-02: a composição mostra a margem como **resto** (total − custo − frete − tributo), de modo que as partes exibidas sempre somam o total; só exibição, os valores gravados não mudam.
+
+**Teste intermitente achado pelo diretor na suíte completa:** `M01RulesQaTest` ("% _ ! \\ e aspas") falhava de vez em quando porque a razão social do fornecedor, o nome do arquivo do documento e o nome do segmento vinham do faker e podiam conter o caractere buscado (apóstrofo, por exemplo). Esses campos passaram a ser fixos no teste. Suíte: 1598 Pest, 192 Vitest. **A02 aceito.**

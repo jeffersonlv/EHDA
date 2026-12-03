@@ -227,12 +227,14 @@ it('treats % _ ! \\ and quotes as literal characters in every list search', func
 
     PublicBody::query()->getModel()::unguarded(function () use ($names) {
         foreach ($names as $i => $name) {
+            // Os demais campos pesquisáveis são fixos: um valor sorteado pelo faker (ex.: razão social com
+            // apóstrofo) casaria com o termo e tornaria o teste intermitente.
             PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
-            Supplier::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
-            Document::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
+            Supplier::factory()->create(['company_id' => $this->company->id, 'name' => $name, 'legal_name' => 'Fornecedor '.$i.' Ltda']);
+            Document::factory()->create(['company_id' => $this->company->id, 'name' => $name, 'original_name' => 'arquivo-'.$i.'.pdf']);
         }
     });
-    $segment = Segment::factory()->create(['company_id' => $this->company->id]);
+    $segment = Segment::factory()->create(['company_id' => $this->company->id, 'name' => 'Segmento de teste']);
     foreach ($names as $name) {
         Product::factory()->inSegment($segment)->create(['name' => $name]);
     }
@@ -280,7 +282,7 @@ it('never answers 500 for odd list parameters', function (array $query) {
 ]);
 
 it('paginates 20 per page in every list and keeps the filters on the next link', function () {
-    $segment = Segment::factory()->create(['company_id' => $this->company->id]);
+    $segment = Segment::factory()->create(['company_id' => $this->company->id, 'name' => 'Segmento de teste']);
     for ($i = 1; $i <= 21; $i++) {
         $name = sprintf('Filtro %02d', $i);
         PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
