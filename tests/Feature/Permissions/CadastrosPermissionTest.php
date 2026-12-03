@@ -109,8 +109,8 @@ it('applies individual deny and allow overrides', function () {
 it('lets the default Operator create and edit but not delete or export, and hides those buttons', function () {
     $operator = memberFor($this->company, 'operator');
 
-    $this->actingAs($operator)->post(route('public-bodies.store'), ['name' => 'Órgão', 'buying_unit' => 'Compras', 'uasg' => '123123'])->assertRedirect(route('public-bodies.index'));
-    $this->actingAs($operator)->put(route('public-bodies.update', $this->records['publicBody']), ['name' => 'Novo nome', 'buying_unit' => 'Compras', 'uasg' => '123124'])->assertRedirect();
+    $this->actingAs($operator)->post(route('public-bodies.store'), ['name' => 'Órgão'])->assertRedirect(route('public-bodies.index'));
+    $this->actingAs($operator)->put(route('public-bodies.update', $this->records['publicBody']), ['name' => 'Novo nome'])->assertRedirect();
     $this->actingAs($operator)->delete(route('public-bodies.destroy', $this->records['publicBody']))->assertForbidden();
     $this->actingAs($operator)->get(route('suppliers.export'))->assertForbidden();
 

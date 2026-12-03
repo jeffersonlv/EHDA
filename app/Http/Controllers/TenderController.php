@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Regras no TenderService/TenderStatusUpdater; aqui só autoriza, valida e redireciona.
  *
  * Regra do M1 (SEC1-01): dado de outro módulo depende do "Ver" daquele módulo — sem Ver em
- * Órgãos não aparecem nome/UASG do órgão (lista, detalhe, CSV, filtro, busca, formulário);
+ * Órgãos não aparece o nome do órgão (lista, detalhe, CSV, filtro, busca, formulário);
  * sem Ver em Produtos não aparecem os produtos dos itens.
  */
 class TenderController extends Controller
@@ -53,7 +53,7 @@ class TenderController extends Controller
                 'challenged' => Tender::query()->challenged()->count(),
             ],
             'canSeePublicBodies' => $canSeePublicBodies,
-            'publicBodies' => $canSeePublicBodies ? PublicBody::query()->orderBy('name')->orderBy('uasg')->get(['id', 'uuid', 'name', 'uasg']) : collect(),
+            'publicBodies' => $canSeePublicBodies ? PublicBody::query()->orderBy('name')->get(['id', 'uuid', 'name']) : collect(),
         ]);
     }
 
@@ -70,10 +70,10 @@ class TenderController extends Controller
 
         $query->with([...($canSeePublicBodies ? ['publicBody'] : []), 'creator:id,name', 'documents:id,tender_id,valid_until', 'generalDocuments:id,valid_until'])->withResultCounts();
         $timezone = $company->timezone();
-        $columns = ['number', 'public_body', 'uasg', 'object', 'portal', 'session', 'timezone', 'status', 'items', 'informed', 'won', 'documents', 'documents_alert', 'created_by', 'created_at'];
+        $columns = ['number', 'uasg', 'public_body', 'object', 'portal', 'session', 'timezone', 'status', 'items', 'informed', 'won', 'documents', 'documents_alert', 'created_by', 'created_at'];
 
         if (! $canSeePublicBodies) {
-            $columns = array_values(array_diff($columns, ['public_body', 'uasg']));
+            $columns = array_values(array_diff($columns, ['public_body']));
         }
 
         return CsvExporter::download(
@@ -82,8 +82,8 @@ class TenderController extends Controller
             $query,
             fn (Tender $t) => array_values(array_filter([
                 $t->number,
+                $t->uasg,
                 $canSeePublicBodies ? $t->publicBody->name : false,
-                $canSeePublicBodies ? $t->publicBody->uasg : false,
                 $t->object,
                 $t->portal,
                 $t->localSessionAt($company)->format(__('app.formats.datetime')),
@@ -214,7 +214,7 @@ class TenderController extends Controller
             'company' => $company,
             'canSeePublicBodies' => $see['publicBodies'],
             'canSeeProducts' => $see['products'],
-            'publicBodies' => $see['publicBodies'] ? PublicBody::query()->orderBy('name')->orderBy('uasg')->get(['id', 'uuid', 'name', 'buying_unit', 'uasg']) : collect(),
+            'publicBodies' => $see['publicBodies'] ? PublicBody::query()->orderBy('name')->get(['id', 'uuid', 'name']) : collect(),
             'products' => $see['products'] ? Product::query()->orderBy('name')->get(['id', 'uuid', 'name', 'unit', 'type']) : collect(),
             'canCreatePublicBody' => $resolver->allows($user, Module::PublicBodies, 'create'),
             'canCreateProduct' => $resolver->allows($user, Module::Products, 'create'),

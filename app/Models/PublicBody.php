@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Órgão público: uma linha por UASG (ADR-0013).
+ * Órgão público: só o nome (A01: a UASG agora é do edital).
  */
 class PublicBody extends Model implements GuardsDeletion
 {
@@ -24,7 +24,7 @@ class PublicBody extends Model implements GuardsDeletion
     /**
      * @var list<string>
      */
-    protected $fillable = ['name', 'buying_unit', 'uasg'];
+    protected $fillable = ['name'];
 
     public function tenders(): HasMany
     {
@@ -46,6 +46,6 @@ class PublicBody extends Model implements GuardsDeletion
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        return Search::apply($query, ['name', 'buying_unit', 'uasg'], $filters['q'] ?? null);
+        return Search::apply($query, ['name'], $filters['q'] ?? null);
     }
 }

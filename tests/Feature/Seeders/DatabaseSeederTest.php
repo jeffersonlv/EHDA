@@ -106,7 +106,7 @@ it('seeds M1 registrations for both companies, with distinct names and PDFs in e
     $b = Company::where('cnpj', DatabaseSeeder::COMPANY_B_CNPJ)->firstOrFail();
     $count = fn (string $class, Company $company) => $class::withoutGlobalScopes()->where('company_id', $company->id)->count();
 
-    expect($count(PublicBody::class, $a))->toBe(6)
+    expect($count(PublicBody::class, $a))->toBe(5)
         ->and($count(Segment::class, $a))->toBe(6)
         ->and($count(Product::class, $a))->toBeGreaterThanOrEqual(10)
         ->and($count(Supplier::class, $a))->toBe(6)

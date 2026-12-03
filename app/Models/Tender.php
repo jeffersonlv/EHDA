@@ -41,7 +41,7 @@ class Tender extends Model implements GuardsDeletion
     /**
      * @var list<string>
      */
-    protected $fillable = ['number', 'object', 'portal', 'clarification'];
+    protected $fillable = ['number', 'uasg', 'object', 'portal', 'clarification'];
 
     /**
      * @var list<string>
@@ -245,11 +245,11 @@ class Tender extends Model implements GuardsDeletion
 
         if ($term !== '') {
             $query->where(function (Builder $inner) use ($term, $withPublicBodies) {
-                Search::apply($inner, ['number', 'object'], $term);
+                Search::apply($inner, ['number', 'uasg', 'object'], $term);
 
-                // Sem "Ver" em Órgãos a busca não alcança nome/UASG do órgão (não vira oráculo).
+                // Sem "Ver" em Órgãos a busca não alcança nome do órgão (não vira oráculo).
                 if ($withPublicBodies) {
-                    $inner->orWhereIn('public_body_id', Search::apply(PublicBody::query()->select('id'), ['name', 'uasg', 'buying_unit'], $term));
+                    $inner->orWhereIn('public_body_id', Search::apply(PublicBody::query()->select('id'), ['name'], $term));
                 }
             });
         }

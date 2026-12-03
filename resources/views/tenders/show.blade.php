@@ -15,12 +15,11 @@
                 <dl class="card-body data-list">
                     @if ($canSeePublicBodies)
                         <div><dt>{{ __('tenders.show.public_body') }}</dt><dd>{{ $tender->publicBody->name }}</dd></div>
-                        <div><dt>{{ __('tenders.show.uasg') }}</dt><dd class="tabular-nums">{{ $tender->publicBody->uasg }}</dd></div>
-                        <div><dt>{{ __('tenders.show.buying_unit') }}</dt><dd>{{ $tender->publicBody->buying_unit }}</dd></div>
                     @else
                         <div><dt>{{ __('tenders.show.public_body') }}</dt><dd class="text-ink-muted">{{ __('tenders.hidden.public_body') }}</dd></div>
                     @endif
                     <div><dt>{{ __('tenders.show.number') }}</dt><dd>{{ $tender->number }}</dd></div>
+                    <div><dt>{{ __('tenders.show.uasg') }}</dt><dd class="tabular-nums">{{ $tender->uasg }}</dd></div>
                     <div><dt>{{ __('tenders.show.session') }}</dt><dd class="tabular-nums">{{ __('tenders.show.session_value', ['date' => $local->format(__('app.formats.date')), 'time' => $local->format('H:i')]) }}</dd></div>
                     <div><dt>{{ __('tenders.show.portal') }}</dt><dd>{{ $tender->portal ?? __('app.common.none') }}</dd></div>
                     <div><dt>{{ __('tenders.show.result') }}</dt><dd>{{ __('tenders.summary.informed_short', ['informed' => $informed, 'total' => $total]) }}</dd></div>

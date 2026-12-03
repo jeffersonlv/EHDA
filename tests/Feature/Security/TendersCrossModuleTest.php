@@ -31,11 +31,11 @@ use Illuminate\Testing\TestResponse;
 beforeEach(function () {
     Storage::fake('local');
     $this->company = Company::factory()->create();
-    $this->body = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Prefeitura Sigilosa', 'uasg' => '987654']);
-    $this->otherBody = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Câmara Aberta', 'uasg' => '123456']);
+    $this->body = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Prefeitura Sigilosa']);
+    $this->otherBody = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Câmara Aberta']);
     $this->product = Product::factory()->create(['company_id' => $this->company->id, 'name' => 'Papel Reservado', 'unit' => 'cx']);
     $this->otherProduct = Product::factory()->create(['company_id' => $this->company->id, 'name' => 'Caneta Trocada', 'unit' => 'un']);
-    $this->tender = Tender::factory()->forPublicBody($this->body)->create(['number' => 'PE 777/2026', 'object' => 'Objeto visível']);
+    $this->tender = Tender::factory()->forPublicBody($this->body)->create(['number' => 'PE 777/2026', 'uasg' => '987654', 'object' => 'Objeto visível']);
     $this->item = TenderItem::factory()->forTender($this->tender)->create(['number' => 1, 'product_id' => $this->product->id, 'quantity' => '10', 'unit' => 'cx']);
     $this->other = Tender::factory()->forPublicBody($this->otherBody)->create(['number' => 'PE 888/2026']);
 });
@@ -68,16 +68,16 @@ function m2DenyView(Company $company, Module ...$modules)
     return $user;
 }
 
-it('hides public body name and UASG on the list, detail, documents and clarifications without View on public bodies', function () {
+it('hides the public body name (the UASG belongs to the tender and stays) on the list, detail, documents and clarifications without View on public bodies', function () {
     $user = m2DenyView($this->company, Module::PublicBodies);
     $this->actingAs($user);
 
     foreach ([route('tenders.index'), route('tenders.show', $this->tender), route('tenders.documents.index', $this->tender), route('tenders.clarifications', $this->tender), route('tenders.edit', $this->tender)] as $url) {
-        $this->get($url)->assertOk()->assertDontSee('Prefeitura Sigilosa')->assertDontSee('987654')->assertDontSee('Câmara Aberta');
+        $this->get($url)->assertOk()->assertDontSee('Prefeitura Sigilosa')->assertDontSee('Câmara Aberta');
     }
 
     $this->get(route('tenders.index'))->assertSee('PE 777/2026')->assertDontSee('id="public_body"', false);
-    $this->get(route('tenders.show', $this->tender))->assertSee('Órgão oculto');
+    $this->get(route('tenders.show', $this->tender))->assertSee('Órgão oculto')->assertSee('UASG 987654');
 });
 
 it('shows the public body with View on public bodies', function () {
@@ -109,13 +109,13 @@ it('applies the public body filter and search with View on public bodies', funct
     $this->get(route('tenders.index', ['q' => 'Sigilosa']))->assertSee('PE 777/2026')->assertDontSee('PE 888/2026');
 });
 
-it('drops the public body columns from the CSV without View on public bodies', function () {
+it('drops the public body column (not the UASG) from the CSV without View on public bodies', function () {
     $hidden = m2DenyView($this->company, Module::PublicBodies);
     $csv = $this->actingAs($hidden)->get(route('tenders.export'))->streamedContent();
     $header = str_getcsv(strtok(ltrim($csv, "\u{FEFF}"), "\n"), ';');
 
-    expect($csv)->not->toContain('Prefeitura Sigilosa')->not->toContain('987654')
-        ->and($header)->not->toContain('Órgão')->not->toContain('UASG')
+    expect($csv)->not->toContain('Prefeitura Sigilosa')->toContain('987654')
+        ->and($header)->not->toContain('Órgão')->toContain('UASG')
         ->and(count(str_getcsv(explode("\n", trim($csv))[1], ';')))->toBe(count($header));
 
     $full = $this->actingAs(memberFor($this->company, 'manager'))->get(route('tenders.export'))->streamedContent();

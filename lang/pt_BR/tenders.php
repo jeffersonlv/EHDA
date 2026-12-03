@@ -7,7 +7,7 @@ return [
     'edit_title' => 'Editar :number',
     'count' => '{0} Nenhum edital|{1} 1 edital|[2,*] :count editais',
     'showing' => 'Mostrando :shown de :total editais · pendentes primeiro, depois por data da sessão',
-    'search_placeholder' => 'Número, objeto, órgão ou UASG',
+    'search_placeholder' => 'Número, UASG, objeto ou órgão',
     'search_placeholder_no_public_body' => 'Número ou objeto',
     'empty_title' => 'Nenhum edital cadastrado',
     'empty_text' => 'Cadastre o edital com o órgão, a data da sessão e os itens. Na data e hora da sessão ele passa a “Pendente” automaticamente.',
@@ -99,8 +99,9 @@ return [
     ],
 
     'fields' => [
-        'public_body' => 'Órgão / unidade compradora (UASG)',
-        'public_body_option' => ':name — :unit (UASG :uasg)',
+        'public_body' => 'Órgão',
+        'uasg' => 'UASG',
+        'uasg_hint' => '6 dígitos, como no portal de compras.',
         'public_body_placeholder' => 'Selecione o órgão',
         'public_body_missing' => 'Não encontrou?',
         'public_body_create' => 'Cadastrar órgão',
@@ -163,7 +164,6 @@ return [
         'data' => 'Dados do edital',
         'public_body' => 'Órgão',
         'uasg' => 'UASG',
-        'buying_unit' => 'Unidade compradora',
         'number' => 'Número',
         'session' => 'Sessão',
         'session_value' => ':date · :time',
@@ -180,6 +180,7 @@ return [
     ],
 
     'header' => [
+        'title' => ':number · UASG :uasg',
         'pending_title' => 'A sessão ocorreu em :date às :time.',
         'pending_text' => 'Informe o resultado de cada item (venceu, perdeu, desclassificado, inabilitado ou impugnado).',
         'inform_result' => 'Informar resultado',
@@ -258,6 +259,7 @@ return [
     ],
 
     'validation' => [
+        'uasg_digits' => 'A UASG deve ter 6 dígitos.',
         'past_session' => 'A data da sessão já passou; o edital entra como pendente de resultado. Marque a confirmação para salvar.',
         'nonexistent_time' => 'Esse horário não existe no fuso da empresa (mudança de horário de verão).',
         'quantity_positive' => 'A quantidade deve ser maior que zero.',

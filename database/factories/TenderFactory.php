@@ -23,6 +23,7 @@ class TenderFactory extends Factory
             'company_id' => Company::factory(),
             'public_body_id' => fn (array $attributes) => PublicBody::factory()->create(['company_id' => $attributes['company_id']])->getKey(),
             'number' => 'PE '.fake()->unique()->numerify('###/2026'),
+            'uasg' => fake()->numerify('######'),
             'object' => 'Aquisição de '.fake()->words(3, true),
             'portal' => 'Compras públicas (eletrônico)',
             'session_at' => now('UTC')->addDays(10)->startOfHour(),

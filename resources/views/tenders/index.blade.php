@@ -62,7 +62,7 @@
                     <select id="public_body" name="public_body" class="input">
                         <option value="">{{ __('tenders.filters.all_public_bodies') }}</option>
                         @foreach ($publicBodies as $body)
-                            <option value="{{ $body->uuid }}" @selected(($filters['public_body'] ?? null) === $body->uuid)>{{ $body->name }} ({{ $body->uasg }})</option>
+                            <option value="{{ $body->uuid }}" @selected(($filters['public_body'] ?? null) === $body->uuid)>{{ $body->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -126,14 +126,14 @@
                         @endphp
                         <tr @class(['row-pending' => $tender->status === TenderStatus::Pending])>
                             <td data-label="{{ __('tenders.columns.number') }}">
-                                <a href="{{ route('tenders.show', $tender) }}" class="link link-touch whitespace-nowrap">{{ $tender->number }}</a>
+                                <span class="flex min-w-0 flex-col items-start">
+                                    <a href="{{ route('tenders.show', $tender) }}" class="link link-touch whitespace-nowrap">{{ $tender->number }}</a>
+                                    <span class="text-xs tabular-nums text-ink-muted">{{ __('tenders.show.uasg') }} {{ $tender->uasg }}</span>
+                                </span>
                             </td>
                             @if ($canSeePublicBodies)
                                 <td data-label="{{ __('tenders.columns.public_body') }}">
-                                    <span class="flex min-w-0 flex-col">
-                                        <span class="font-medium">{{ $tender->publicBody->name }}</span>
-                                        <span class="text-xs text-ink-muted">{{ __('tenders.show.uasg') }} {{ $tender->publicBody->uasg }}</span>
-                                    </span>
+                                    <span class="font-medium">{{ $tender->publicBody->name }}</span>
                                 </td>
                             @endif
                             <td data-label="{{ __('tenders.columns.session') }}" class="whitespace-nowrap tabular-nums">{{ $local->format(__('app.formats.datetime')) }}</td>

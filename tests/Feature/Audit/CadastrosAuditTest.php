@@ -21,9 +21,9 @@ beforeEach(function () {
 });
 
 it('audits create, update and delete of a public body with changes', function () {
-    $this->actingAs($this->admin)->post(route('public-bodies.store'), ['name' => 'Órgão', 'buying_unit' => 'Compras', 'uasg' => '111111']);
+    $this->actingAs($this->admin)->post(route('public-bodies.store'), ['name' => 'Órgão']);
     $body = PublicBody::query()->firstOrFail();
-    $this->actingAs($this->admin)->put(route('public-bodies.update', $body), ['name' => 'Órgão novo', 'buying_unit' => 'Compras', 'uasg' => '111111']);
+    $this->actingAs($this->admin)->put(route('public-bodies.update', $body), ['name' => 'Órgão novo']);
     $this->actingAs($this->admin)->delete(route('public-bodies.destroy', $body));
 
     $logs = AuditLog::query()->where('subject_type', PublicBody::class)->orderBy('id')->get();
@@ -31,7 +31,7 @@ it('audits create, update and delete of a public body with changes', function ()
     expect($logs->pluck('action')->all())->toBe(['public_bodies.created', 'public_bodies.updated', 'public_bodies.deleted'])
         ->and($logs->pluck('company_id')->unique()->all())->toBe([$this->company->id])
         ->and($logs->pluck('user_id')->unique()->all())->toBe([$this->admin->id])
-        ->and($logs[0]->meta['attributes']['uasg'])->toBe('111111')
+        ->and($logs[0]->meta['attributes']['name'])->toBe('Órgão')
         ->and($logs[1]->meta['changes'])->toBe(['name' => ['Órgão', 'Órgão novo']]);
 });
 

@@ -37,8 +37,8 @@ function csvRows(string $content): array
 }
 
 it('exports public bodies with headers, filters, company scope and audit', function () {
-    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Hospital Regional', 'buying_unit' => 'Diretoria', 'uasg' => '925590']);
-    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Câmara Municipal', 'uasg' => '927405']);
+    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Hospital Regional']);
+    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Câmara Municipal']);
 
     $response = $this->actingAs($this->admin)->get(route('public-bodies.export', ['q' => 'hospital']))->assertOk();
 
@@ -46,7 +46,7 @@ it('exports public bodies with headers, filters, company scope and audit', funct
         ->and($response->headers->get('Content-Disposition'))->toStartWith('attachment;');
 
     $rows = csvRows($response->streamedContent());
-    expect($rows)->toBe([['Órgão', 'Unidade compradora', 'UASG'], ['Hospital Regional', 'Diretoria', '925590']]);
+    expect($rows)->toBe([['Órgão'], ['Hospital Regional']]);
 
     $log = AuditLog::query()->where('action', 'public_bodies.exported')->firstOrFail();
     expect($log->meta)->toBe(['filters' => ['q' => 'hospital'], 'rows' => 1])
@@ -82,7 +82,7 @@ it('exports products, suppliers and documents with the planned columns', functio
 
 it('neutralizes formulas and escapes separators, quotes and line breaks', function () {
     foreach (['=HYPERLINK("http://x","y")', '+1+1', '-2', '@SUM(A1)', "\t=1", '  =1', "a;b \"c\"\nd"] as $i => $name) {
-        PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $name, 'uasg' => sprintf('%06d', $i)]);
+        PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
     }
 
     $content = $this->actingAs($this->admin)->get(route('public-bodies.export'))->streamedContent();

@@ -117,6 +117,7 @@ function tenderPayload(PublicBody $publicBody, array $items, array $overrides = 
     return array_merge([
         'public_body' => $publicBody->uuid,
         'number' => 'PE 045/2026',
+        'uasg' => '985214',
         'session_date' => now('America/Sao_Paulo')->addDays(10)->format('Y-m-d'),
         'session_time' => '09:00',
         'portal' => 'Compras públicas (eletrônico)',

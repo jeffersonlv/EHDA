@@ -40,8 +40,6 @@
                 <thead>
                     <tr>
                         <th scope="col">{{ __('public_bodies.fields.name') }}</th>
-                        <th scope="col">{{ __('public_bodies.fields.buying_unit') }}</th>
-                        <th scope="col">{{ __('public_bodies.fields.uasg') }}</th>
                         @if ($canSeeTenders)
                             <th scope="col">{{ __('tenders.public_bodies.tenders') }}</th>
                             <th scope="col">{{ __('tenders.public_bodies.last_tender') }}</th>
@@ -53,8 +51,6 @@
                     @foreach ($publicBodies as $body)
                         <tr>
                             <td data-label="{{ __('public_bodies.fields.name') }}" class="cell-main"><strong class="font-semibold">{{ $body->name }}</strong></td>
-                            <td data-label="{{ __('public_bodies.fields.buying_unit') }}">{{ $body->buying_unit }}</td>
-                            <td data-label="{{ __('public_bodies.fields.uasg') }}" class="whitespace-nowrap tabular-nums">{{ $body->uasg }}</td>
                             @if ($canSeeTenders)
                                 <td data-label="{{ __('tenders.public_bodies.tenders') }}" class="tabular-nums">{{ $body->tenders_count }}</td>
                                 <td data-label="{{ __('tenders.public_bodies.last_tender') }}" class="whitespace-nowrap tabular-nums">{{ $body->tenders_max_session_at ? \Carbon\CarbonImmutable::parse($body->tenders_max_session_at, 'UTC')->setTimezone($timezone)->format(__('app.formats.date')) : __('app.common.none') }}</td>
@@ -64,8 +60,8 @@
                                     :edit-url="route('public-bodies.edit', $body)"
                                     :edit-label="auth()->user()->can('public_bodies.update') ? __('app.actions.edit') : __('app.actions.view')"
                                     :delete-url="auth()->user()->can('public_bodies.delete') ? route('public-bodies.destroy', $body) : null"
-                                    :confirm="__('public_bodies.confirm_delete', ['name' => $body->name.' ('.$body->uasg.')'])"
-                                    :name="$body->name.' '.$body->uasg" />
+                                    :confirm="__('public_bodies.confirm_delete', ['name' => $body->name])"
+                                    :name="$body->name" />
                             </td>
                         </tr>
                     @endforeach

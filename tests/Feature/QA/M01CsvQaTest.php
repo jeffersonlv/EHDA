@@ -74,8 +74,8 @@ it('exports exactly the rows the screen shows for the same filters (every list, 
     $s1->products()->sync([$p1->id, $p2->id]);
     $s2->products()->sync([$p3->id]);
 
-    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Prefeitura de Campinas', 'uasg' => '980001']);
-    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Hospital Federal', 'uasg' => '980002']);
+    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Prefeitura de Campinas']);
+    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Hospital Federal']);
 
     Document::factory()->create(['company_id' => $this->company->id, 'name' => 'CND vencida', 'valid_until' => '2026-11-01', 'type' => 'tax_certificate']);
     Document::factory()->create(['company_id' => $this->company->id, 'name' => 'FGTS vencendo', 'valid_until' => '2026-12-05', 'type' => 'tax_certificate']);
@@ -123,7 +123,7 @@ it('never lets a cell start with a formula character, in any text column of any 
     $segment = Segment::factory()->create(['company_id' => $this->company->id, 'name' => '=Segmento']);
 
     foreach ($evil as $i => $value) {
-        PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $value, 'buying_unit' => $value, 'uasg' => sprintf('%06d', $i + 1)]);
+        PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $value]);
         $product = Product::factory()->inSegment($segment)->create(['name' => $value.$i, 'unit' => mb_substr($value, 0, 30), 'description' => $value, 'specification' => $value]);
         $supplier = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => $value, 'legal_name' => $value]);
         SupplierContact::factory()->primary()->create(['supplier_id' => $supplier->id, 'name' => $value, 'phone' => '-1', 'mobile' => '+1', 'email' => null]);
@@ -147,13 +147,13 @@ it('never lets a cell start with a formula character, in any text column of any 
 });
 
 it('keeps separators, quotes and line breaks inside one cell', function () {
-    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => "Secretaria; de \"Obras\"\nAnexo", 'uasg' => '123456']);
+    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => "Secretaria; de \"Obras\"\nAnexo"]);
 
     $rows = m1qaParseCsv($this->actingAs($this->admin)->get(route('public-bodies.export'))->streamedContent());
 
     expect($rows)->toHaveCount(2)
         ->and($rows[1][0])->toBe("Secretaria; de \"Obras\"\nAnexo")
-        ->and($rows[1])->toHaveCount(3);
+        ->and($rows[1])->toHaveCount(1);
 });
 
 it('documents the remaining CSV edge: a cell starting with a line feed is left as is', function () {

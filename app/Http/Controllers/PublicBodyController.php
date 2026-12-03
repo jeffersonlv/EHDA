@@ -33,7 +33,7 @@ class PublicBodyController extends Controller
         }
 
         return view('public-bodies.index', [
-            'publicBodies' => $query->orderBy('name')->orderBy('uasg')->paginate(20)->withQueryString(),
+            'publicBodies' => $query->orderBy('name')->paginate(20)->withQueryString(),
             'canSeeTenders' => $canSeeTenders,
             'filters' => $filters,
             'timezone' => $request->user()->company->timezone(),
@@ -45,15 +45,15 @@ class PublicBodyController extends Controller
         $this->authorize('export', PublicBody::class);
 
         $filters = $request->filters();
-        $query = PublicBody::query()->filter($filters)->orderBy('name')->orderBy('uasg');
+        $query = PublicBody::query()->filter($filters)->orderBy('name');
 
         $audit->log('public_bodies.exported', null, ['filters' => $filters, 'rows' => (clone $query)->count()]);
 
         return CsvExporter::download(
             'orgaos-publicos-'.now()->format('Y-m-d').'.csv',
-            [__('public_bodies.fields.name'), __('public_bodies.fields.buying_unit'), __('public_bodies.fields.uasg')],
+            [__('public_bodies.fields.name')],
             $query,
-            fn (PublicBody $body) => [$body->name, $body->buying_unit, $body->uasg],
+            fn (PublicBody $body) => [$body->name],
         );
     }
 

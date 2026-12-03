@@ -18,8 +18,6 @@
         <section class="card">
             <div class="card-body form-grid">
                 <x-form.input name="name" class="span-full" :label="__('public_bodies.fields.name_label')" :value="old('name', $publicBody->name)" required maxlength="190" :disabled="! $canSave" />
-                <x-form.input name="buying_unit" :label="__('public_bodies.fields.buying_unit')" :value="old('buying_unit', $publicBody->buying_unit)" required maxlength="190" :disabled="! $canSave" />
-                <x-form.input name="uasg" :label="__('public_bodies.fields.uasg')" :value="old('uasg', $publicBody->uasg)" required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" :disabled="! $canSave" :hint="__('public_bodies.help_uasg')" />
             </div>
         </section>
 

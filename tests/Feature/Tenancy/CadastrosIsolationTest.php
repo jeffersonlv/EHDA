@@ -95,7 +95,7 @@ it('answers 404 for a record of company B on every parameterized route and keeps
     [$method, $param] = m1RouteInventory()[$name];
     $recordB = $this->b[$param];
 
-    $this->actingAs($this->adminA)->call($method, route($name, $recordB), ['name' => 'Invadido', 'uasg' => '123456'])->assertNotFound();
+    $this->actingAs($this->adminA)->call($method, route($name, $recordB), ['name' => 'Invadido'])->assertNotFound();
 
     $fresh = $recordB::withoutGlobalScopes()->findOrFail($recordB->id);
     expect($fresh->name)->toBe($recordB->name);
@@ -113,7 +113,7 @@ it('answers 404 to the platform admin on every M1 route', function (string $name
 })->with(fn () => array_keys(m1RouteInventory()));
 
 it('never shows company B data in the lists and exports of company A, with search and filters', function () {
-    $needles = ['Bravo', $this->b['supplier']->cnpj, $this->b['supplier']->formattedCnpj(), $this->b['publicBody']->uasg, $this->b['supplier']->uuid];
+    $needles = ['Bravo', $this->b['supplier']->cnpj, $this->b['supplier']->formattedCnpj(), $this->b['supplier']->uuid];
     $uris = [];
 
     foreach (['public-bodies', 'products', 'suppliers', 'documents'] as $prefix) {
@@ -178,20 +178,13 @@ it('rejects UUIDs of company B in segment, supplier_uuids, product_uuids and con
 
 it('ignores company_id sent in the body', function () {
     $this->actingAs($this->adminA)->post(route('public-bodies.store'), [
-        'name' => 'Órgão novo', 'buying_unit' => 'Compras', 'uasg' => '700001', 'company_id' => $this->companyB->id,
+        'name' => 'Órgão novo', 'company_id' => $this->companyB->id,
     ])->assertRedirect();
 
-    expect(PublicBody::withoutGlobalScopes()->where('uasg', '700001')->value('company_id'))->toBe($this->companyA->id);
+    expect(PublicBody::withoutGlobalScopes()->where('name', 'Órgão novo')->value('company_id'))->toBe($this->companyA->id);
 });
 
-it('allows the same UASG and CNPJ in different companies but not twice in the same company', function () {
-    $this->actingAs($this->adminA)->post(route('public-bodies.store'), [
-        'name' => 'Órgão A', 'buying_unit' => 'Compras', 'uasg' => $this->b['publicBody']->uasg,
-    ])->assertSessionHasNoErrors();
-
-    $this->actingAs($this->adminA)->post(route('public-bodies.store'), [
-        'name' => 'Órgão A2', 'buying_unit' => 'Compras', 'uasg' => $this->b['publicBody']->uasg,
-    ])->assertSessionHasErrors('uasg');
+it('allows the same CNPJ in different companies but not twice in the same company', function () {
 
     $this->actingAs($this->adminA)->post(route('suppliers.store'), [
         'name' => 'Mesmo CNPJ', 'legal_name' => 'Mesmo CNPJ Ltda', 'cnpj' => $this->b['supplier']->formattedCnpj(),

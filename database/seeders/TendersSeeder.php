@@ -123,13 +123,23 @@ class TendersSeeder
         $this->attach($company, $future, ['Estatuto social']);
     }
 
+    /**
+     * UASG de demonstração → órgão (A01: a UASG é do edital; o órgão guarda só o nome).
+     */
+    private const BODY_BY_UASG = [
+        '985214' => 'Prefeitura de Nova Aurora do Sul', '985230' => 'Prefeitura de Nova Aurora do Sul',
+        '925590' => 'Hospital Regional de Lagoa Serena', '158731' => 'Instituto Federal do Cerrado Norte',
+        '466120' => 'Universidade Estadual do Planalto Leste', '927405' => 'Câmara Municipal de Pedra Clara',
+        '330041' => 'Secretaria Estadual de Educação do Vale Alto', '330077' => 'Consórcio Intermunicipal Rio Manso',
+    ];
+
     private function tender(Company $company, User $creator, string $uasg, string $number, int $days, string $time, string $object, ?string $clarification): Tender
     {
-        $publicBody = PublicBody::query()->forCompany($company)->where('uasg', $uasg)->firstOrFail();
+        $publicBody = PublicBody::query()->forCompany($company)->where('name', self::BODY_BY_UASG[$uasg])->firstOrFail();
         $date = $company->today()->addDays($days)->toDateString();
 
         $tender = Tender::query()->forCompany($company)->where('public_body_id', $publicBody->getKey())->where('number', $number)->first() ?? new Tender;
-        $tender->fill(['number' => $number, 'object' => $object, 'portal' => 'Compras públicas (eletrônico)', 'clarification' => $clarification]);
+        $tender->fill(['number' => $number, 'uasg' => $uasg, 'object' => $object, 'portal' => 'Compras públicas (eletrônico)', 'clarification' => $clarification]);
         $tender->forceFill([
             'company_id' => $company->getKey(),
             'public_body_id' => $publicBody->getKey(),

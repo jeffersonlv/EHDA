@@ -31,7 +31,7 @@
         $canSeePublicBodies ? null : __('tenders.hidden.modules_public_bodies'),
         $canSeeProducts ? null : __('tenders.hidden.modules_products'),
     ]));
-    $publicBodyOptions = $publicBodies->mapWithKeys(fn ($b) => [$b->uuid => __('tenders.fields.public_body_option', ['name' => $b->name, 'unit' => $b->buying_unit, 'uasg' => $b->uasg])])->all();
+    $publicBodyOptions = $publicBodies->mapWithKeys(fn ($b) => [$b->uuid => $b->name])->all();
     $savedSession = $local?->format('Y-m-d\TH:i') ?? '';
     $sessionDate = old('session_date', $local?->format('Y-m-d'));
     $sessionTime = old('session_time', $local?->format('H:i'));
@@ -99,6 +99,7 @@
                 </div>
 
                 <x-form.input name="number" :label="__('tenders.fields.number')" :value="old('number', $tender->number)" required maxlength="40" autocomplete="off" :placeholder="__('tenders.fields.number_placeholder')" />
+                <x-form.input name="uasg" :label="__('tenders.fields.uasg')" :value="old('uasg', $tender->uasg)" required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" :hint="__('tenders.fields.uasg_hint')" />
                 <x-form.input name="portal" :label="__('tenders.fields.portal')" :value="old('portal', $tender->portal)" maxlength="190" :placeholder="__('tenders.fields.portal_placeholder')" />
 
                 <div class="span-full grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5" x-data="sessionWarning" data-now="{{ $nowLocal }}" data-saved="{{ $savedSession }}">

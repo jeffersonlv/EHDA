@@ -11,7 +11,7 @@ use App\Models\SupplierContact;
 use Illuminate\Support\Facades\Storage;
 
 /*
-| QA (M1): exclusão bloqueada, contato principal único, validações (CNPJ, UASG),
+| QA (M1): exclusão bloqueada, contato principal único, validações (CNPJ),
 | busca com caracteres especiais e paginação com parâmetros estranhos.
 */
 
@@ -220,38 +220,6 @@ it('allows the same alphanumeric CNPJ in two companies but not twice (masked/unm
     expect(Supplier::withoutGlobalScopes()->where('cnpj', '12ABC34501DE35')->count())->toBe(2);
 });
 
-it('validates the UASG and keeps it unique per company only', function (string $uasg, bool $ok) {
-    $other = Company::factory()->create();
-    PublicBody::factory()->create(['company_id' => $other->id, 'uasg' => '160001']);
-
-    $response = $this->actingAs($this->admin)->post(route('public-bodies.store'), ['name' => 'Órgão', 'buying_unit' => 'Unidade', 'uasg' => $uasg]);
-
-    $ok ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('uasg');
-})->with([
-    'same as other company' => ['160001', true],
-    'surrounding spaces (trimmed)' => ['  160002 ', true],
-    'with trailing newline' => ["160003\n", true],
-    'five digits' => ['12345', false],
-    'seven digits' => ['1234567', false],
-    'letters' => ['12345A', false],
-    'internal space' => ['123 456', false],
-    'unicode digits' => ['١٢٣٤٥٦', false],
-    'empty' => ['', false],
-]);
-
-it('stores the trimmed UASG and refuses a duplicate that differs only by spaces', function () {
-    $this->actingAs($this->admin)->post(route('public-bodies.store'), ['name' => 'A', 'buying_unit' => 'U', 'uasg' => ' 160010 ']);
-    $this->actingAs($this->admin)->post(route('public-bodies.store'), ['name' => 'B', 'buying_unit' => 'U', 'uasg' => '160010'])
-        ->assertSessionHasErrors('uasg');
-
-    expect(PublicBody::query()->pluck('uasg')->all())->toBe(['160010']);
-});
-
-it('refuses a UASG sent as an array without a 500', function () {
-    $this->actingAs($this->admin)->post(route('public-bodies.store'), ['name' => 'A', 'buying_unit' => 'U', 'uasg' => ['160010']])
-        ->assertSessionHasErrors('uasg');
-});
-
 // --- Busca com caracteres especiais ---
 
 it('treats % _ ! \\ and quotes as literal characters in every list search', function (string $term, string $hit) {
@@ -259,7 +227,7 @@ it('treats % _ ! \\ and quotes as literal characters in every list search', func
 
     PublicBody::query()->getModel()::unguarded(function () use ($names) {
         foreach ($names as $i => $name) {
-            PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $name, 'uasg' => sprintf('%06d', 100 + $i)]);
+            PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
             Supplier::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
             Document::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
         }
@@ -315,7 +283,7 @@ it('paginates 20 per page in every list and keeps the filters on the next link',
     $segment = Segment::factory()->create(['company_id' => $this->company->id]);
     for ($i = 1; $i <= 21; $i++) {
         $name = sprintf('Filtro %02d', $i);
-        PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $name, 'uasg' => sprintf('%06d', $i)]);
+        PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
         Supplier::factory()->create(['company_id' => $this->company->id, 'name' => $name]);
         Document::factory()->create(['company_id' => $this->company->id, 'name' => $name, 'valid_until' => null]);
         Product::factory()->inSegment($segment)->create(['name' => $name]);

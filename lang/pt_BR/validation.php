@@ -66,7 +66,6 @@ return [
         'remember' => 'manter conectado',
         'timezone' => 'fuso horário',
         'uasg' => 'UASG',
-        'buying_unit' => 'unidade compradora',
         'segment' => 'segmento',
         'type' => 'tipo',
         'unit' => 'unidade',

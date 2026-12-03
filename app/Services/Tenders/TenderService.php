@@ -34,7 +34,7 @@ class TenderService
     ) {}
 
     /**
-     * @param  array{public_body: string, number: string, object: ?string, portal: ?string, clarification: ?string, session_at: CarbonImmutable, items: list<array<string, mixed>>}  $data
+     * @param  array{public_body: string, number: string, uasg: string, object: ?string, portal: ?string, clarification: ?string, session_at: CarbonImmutable, items: list<array<string, mixed>>}  $data
      */
     public function save(Tender $tender, array $data, User $user): Tender
     {
@@ -48,6 +48,7 @@ class TenderService
 
             $tender->fill([
                 'number' => $data['number'],
+                'uasg' => $data['uasg'],
                 'object' => $data['object'] ?? null,
                 'portal' => $data['portal'] ?? null,
                 'clarification' => $data['clarification'] ?? null,

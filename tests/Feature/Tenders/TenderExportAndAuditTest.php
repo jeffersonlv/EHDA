@@ -14,7 +14,7 @@ use App\Models\TenderItem;
 beforeEach(function () {
     $this->company = Company::factory()->create();
     $this->company->updateSettings(['timezone' => 'America/Sao_Paulo']);
-    $this->publicBody = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Prefeitura X', 'uasg' => '985214']);
+    $this->publicBody = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Prefeitura X']);
     $this->admin = companyAdminFor($this->company);
 });
 
@@ -26,7 +26,7 @@ it('exports the filtered list as CSV for Excel pt-BR with formulas neutralized a
     $csv = $response->streamedContent();
 
     expect($response->headers->get('Content-Type'))->toContain('text/csv')
-        ->and($csv)->toStartWith("\xEF\xBB\xBF".'Número;Órgão;UASG;Objeto;Portal/local;Sessão;Fuso;Situação;Itens')
+        ->and($csv)->toStartWith("\xEF\xBB\xBF".'Número;UASG;Órgão;Objeto;Portal/local;Sessão;Fuso;Situação;Itens')
         ->and($csv)->toContain("'=HYPERLINK")
         ->and($csv)->toContain("'+cmd")
         ->and($csv)->toContain('"09/12/2026 23:30";America/Sao_Paulo;Agendado;2;0;0')

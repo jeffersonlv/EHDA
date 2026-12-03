@@ -69,11 +69,11 @@ class PostSaleSeeder
 
     private function companyB(Company $company, User $user): void
     {
-        $publicBody = PublicBody::query()->forCompany($company)->where('uasg', '330041')->firstOrFail();
+        $publicBody = PublicBody::query()->forCompany($company)->where('name', 'Secretaria Estadual de Educação do Vale Alto')->firstOrFail();
         $chair = Product::query()->forCompany($company)->where('name', 'Cadeira giratória com braços')->firstOrFail();
 
         $tender = Tender::query()->forCompany($company)->where('public_body_id', $publicBody->getKey())->where('number', 'PE 188/2026')->first() ?? new Tender;
-        $tender->fill(['number' => 'PE 188/2026', 'object' => 'Cadeiras para as secretarias', 'portal' => 'Compras públicas (eletrônico)', 'clarification' => null]);
+        $tender->fill(['number' => 'PE 188/2026', 'uasg' => '330041', 'object' => 'Cadeiras para as secretarias', 'portal' => 'Compras públicas (eletrônico)', 'clarification' => null]);
         $tender->forceFill([
             'company_id' => $company->getKey(),
             'public_body_id' => $publicBody->getKey(),

@@ -46,7 +46,7 @@ function m2RouteInventory(): array
  */
 function tenderWorld(Company $company, string $label): array
 {
-    $publicBody = PublicBody::factory()->create(['company_id' => $company->id, 'name' => "Órgão {$label}", 'uasg' => $label === 'Alfa' ? '111111' : '222222']);
+    $publicBody = PublicBody::factory()->create(['company_id' => $company->id, 'name' => "Órgão {$label}"]);
     $product = Product::factory()->create(['company_id' => $company->id, 'name' => "Produto {$label}"]);
     $tender = Tender::factory()->forPublicBody($publicBody)->create(['number' => "PE {$label}/2026", 'object' => "Objeto {$label}"]);
     $item = TenderItem::factory()->forTender($tender)->create(['number' => 1, 'product_id' => $product->id]);
@@ -179,7 +179,7 @@ it('ignores company_id, status, status_pending, created_by and result sent in th
 });
 
 it('allows the same number and the same UASG in companies A and B', function () {
-    $sameBody = PublicBody::factory()->create(['company_id' => $this->companyA->id, 'uasg' => '222222']);
+    $sameBody = PublicBody::factory()->create(['company_id' => $this->companyA->id]);
 
     $this->actingAs($this->adminA)->post(route('tenders.store'), tenderPayload($sameBody, [$this->a['product']], ['number' => 'PE Bravo/2026']))
         ->assertSessionHasNoErrors();

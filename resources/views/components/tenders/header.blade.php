@@ -9,7 +9,6 @@
     $canSeePublicBody = app(PermissionResolver::class)->allows(auth()->user(), Module::PublicBodies);
     $subtitle = array_filter([
         $canSeePublicBody ? $tender->publicBody->name : null,
-        $canSeePublicBody ? __('tenders.show.uasg').' '.$tender->publicBody->uasg : null,
         $tender->object,
     ]);
     $itemsCount = $tender->items->count();
@@ -26,7 +25,7 @@
 <div class="flex flex-wrap items-start justify-between gap-4">
     <div class="flex min-w-0 flex-col gap-1.5">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 class="page-title">{{ $tender->number }}</h1>
+            <h1 class="page-title">{{ __('tenders.header.title', ['number' => $tender->number, 'uasg' => $tender->uasg]) }}</h1>
             <x-tenders.status-badge :tender="$tender" />
             <span class="text-sm text-ink-muted">{{ __('tenders.summary.informed_of', ['informed' => $informed, 'total' => $itemsCount]) }}</span>
         </div>

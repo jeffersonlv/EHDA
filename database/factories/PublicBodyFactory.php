@@ -16,8 +16,6 @@ class PublicBodyFactory extends Factory
         return [
             'company_id' => Company::factory(),
             'name' => 'Prefeitura de '.fake()->city(),
-            'buying_unit' => 'Secretaria de '.fake()->randomElement(['Administração', 'Saúde', 'Educação', 'Obras']),
-            'uasg' => fake()->unique()->numerify('######'),
         ];
     }
 }

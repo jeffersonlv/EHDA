@@ -38,14 +38,13 @@ class CadastrosSeeder
     private function companyA(Company $company): void
     {
         foreach ([
-            ['Prefeitura de Nova Aurora do Sul', 'Secretaria Municipal de Administração', '985214'],
-            ['Prefeitura de Nova Aurora do Sul', 'Secretaria Municipal de Saúde', '985230'],
-            ['Hospital Regional de Lagoa Serena', 'Diretoria Administrativa', '925590'],
-            ['Instituto Federal do Cerrado Norte', 'Campus Sede — Coord. de Compras', '158731'],
-            ['Universidade Estadual do Planalto Leste', 'Pró-Reitoria de Administração', '466120'],
-            ['Câmara Municipal de Pedra Clara', 'Setor de Licitações', '927405'],
-        ] as [$name, $unit, $uasg]) {
-            $this->upsert(PublicBody::class, $company, ['uasg' => $uasg], ['name' => $name, 'buying_unit' => $unit]);
+            'Prefeitura de Nova Aurora do Sul',
+            'Hospital Regional de Lagoa Serena',
+            'Instituto Federal do Cerrado Norte',
+            'Universidade Estadual do Planalto Leste',
+            'Câmara Municipal de Pedra Clara',
+        ] as $name) {
+            $this->upsert(PublicBody::class, $company, ['name' => $name], []);
         }
 
         $segments = [];
@@ -119,10 +118,10 @@ class CadastrosSeeder
     private function companyB(Company $company): void
     {
         foreach ([
-            ['Secretaria Estadual de Educação do Vale Alto', 'Departamento de Compras', '330041'],
-            ['Consórcio Intermunicipal Rio Manso', 'Comissão de Licitação', '330077'],
-        ] as [$name, $unit, $uasg]) {
-            $this->upsert(PublicBody::class, $company, ['uasg' => $uasg], ['name' => $name, 'buying_unit' => $unit]);
+            'Secretaria Estadual de Educação do Vale Alto',
+            'Consórcio Intermunicipal Rio Manso',
+        ] as $name) {
+            $this->upsert(PublicBody::class, $company, ['name' => $name], []);
         }
 
         $office = $this->upsert(Segment::class, $company, ['name' => 'Mobiliário'], []);

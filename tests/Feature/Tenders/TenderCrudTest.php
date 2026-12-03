@@ -16,7 +16,7 @@ use App\Models\TenderItem;
 beforeEach(function () {
     $this->company = Company::factory()->create();
     $this->company->updateSettings(['timezone' => 'America/Sao_Paulo']);
-    $this->publicBody = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Prefeitura de Nova Aurora', 'uasg' => '985214']);
+    $this->publicBody = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Prefeitura de Nova Aurora']);
     $this->products = Product::factory()->count(3)->create(['company_id' => $this->company->id, 'unit' => 'Galão']);
     $this->admin = companyAdminFor($this->company);
 });
@@ -170,9 +170,9 @@ it('does not remove nor change an item with an informed result', function () {
 });
 
 it('finds tenders by number, object, public body name and UASG', function () {
-    $other = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Hospital Regional', 'uasg' => '925590']);
+    $other = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Hospital Regional']);
     Tender::factory()->forPublicBody($this->publicBody)->create(['number' => 'PE 045/2026', 'object' => 'Material de limpeza']);
-    Tender::factory()->forPublicBody($other)->create(['number' => 'PE 097/2026', 'object' => 'Higiene hospitalar']);
+    Tender::factory()->forPublicBody($other)->create(['number' => 'PE 097/2026', 'uasg' => '925590', 'object' => 'Higiene hospitalar']);
 
     foreach (['045/2026' => 'PE 045/2026', 'limpeza' => 'PE 045/2026', 'Hospital' => 'PE 097/2026', '925590' => 'PE 097/2026', '100%' => null] as $q => $expected) {
         $response = $this->actingAs($this->admin)->get(route('tenders.index', ['q' => $q]))->assertOk();
@@ -270,3 +270,34 @@ function sameSession(Tender $tender): array
 
     return ['session_date' => $local->format('Y-m-d'), 'session_time' => $local->format('H:i')];
 }
+
+it('requires the tender UASG with exactly 6 digits and stores it trimmed', function (string $uasg, bool $ok) {
+    $response = $this->actingAs($this->admin)->post(route('tenders.store'), tenderPayload($this->publicBody, [$this->products[0]], ['uasg' => $uasg]));
+
+    $ok ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('uasg');
+    expect(Tender::withoutGlobalScopes()->count())->toBe($ok ? 1 : 0);
+})->with([
+    'valid' => ['123456', true],
+    'trimmed' => [' 654321 ', true],
+    'five digits' => ['12345', false],
+    'seven digits' => ['1234567', false],
+    'letters' => ['12345a', false],
+    'empty' => ['', false],
+]);
+
+it('shows the UASG after the number in the form and as "PE 112/2026 · UASG 123456" in the header', function () {
+    $tender = Tender::factory()->forPublicBody($this->publicBody)->create(['number' => 'PE 112/2026', 'uasg' => '123456']);
+
+    $form = $this->actingAs($this->admin)->get(route('tenders.edit', $tender))->assertOk()->getContent();
+    expect(strpos($form, 'name="uasg"'))->toBeGreaterThan(strpos($form, 'name="number"'))
+        ->and($form)->toContain('value="123456"');
+
+    $this->get(route('tenders.show', $tender))->assertSee('PE 112/2026 · UASG 123456');
+});
+
+it('searches by the tender UASG and no longer by the public body', function () {
+    $mine = Tender::factory()->forPublicBody($this->publicBody)->create(['number' => 'PE 501/2026', 'uasg' => '445566']);
+    $other = Tender::factory()->forPublicBody($this->publicBody)->create(['number' => 'PE 502/2026', 'uasg' => '778899']);
+
+    $this->actingAs($this->admin)->get(route('tenders.index', ['q' => '445566']))->assertSee('PE 501/2026')->assertDontSee('PE 502/2026');
+});

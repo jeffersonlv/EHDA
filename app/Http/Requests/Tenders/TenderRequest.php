@@ -49,6 +49,10 @@ class TenderRequest extends FormRequest
             $data['number'] = (string) preg_replace('/\s+/u', ' ', trim($this->input('number')));
         }
 
+        if (is_string($this->input('uasg'))) {
+            $data['uasg'] = trim($this->input('uasg'));
+        }
+
         foreach (['object', 'portal', 'clarification'] as $field) {
             if (is_string($this->input($field))) {
                 $data[$field] = trim($this->input($field)) === '' ? null : trim($this->input($field));
@@ -134,6 +138,7 @@ class TenderRequest extends FormRequest
                     ->where('public_body_id', $this->publicBodyId())
                     ->ignore($editing ? $current->getKey() : null),
             ],
+            'uasg' => ['required', 'string', 'regex:/^\d{6}$/'],
             'session_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
             'session_time' => ['required', 'date_format:H:i'],
             'confirm_past_session' => ['nullable', 'boolean'],
@@ -215,7 +220,7 @@ class TenderRequest extends FormRequest
      */
     public function tenderData(): array
     {
-        $data = $this->safe()->only(['public_body', 'number', 'object', 'portal', 'clarification', 'items']);
+        $data = $this->safe()->only(['public_body', 'number', 'uasg', 'object', 'portal', 'clarification', 'items']);
         $data['session_at'] = $this->sessionAt;
         $data['items'] = array_values($data['items']);
 
@@ -230,6 +235,7 @@ class TenderRequest extends FormRequest
         return [
             'public_body' => __('validation.attributes.public_body'),
             'number' => __('tenders.fields.number'),
+            'uasg' => __('tenders.fields.uasg'),
             'session_date' => __('tenders.fields.session_date'),
             'session_time' => __('tenders.fields.session_time'),
             'object' => __('tenders.fields.object'),
@@ -260,6 +266,7 @@ class TenderRequest extends FormRequest
         }
 
         return $hidden + [
+            'uasg.regex' => __('tenders.validation.uasg_digits'),
             'items.*.quantity.gt' => __('tenders.validation.quantity_positive'),
             'items.*.quantity.numeric' => __('tenders.validation.quantity_positive'),
             'items.required' => __('tenders.validation.items_required'),

@@ -145,7 +145,7 @@ it('answers 404 (never 403/200) for a record of company B on every scanned route
         $args = collect($params)->map(fn (string $class) => $this->bByClass[$class])->all();
 
         foreach ([false, true] as $json) {
-            $payload = ['name' => 'Invadido', 'uasg' => '999999', 'cnpj' => '11222333000181', 'type' => 'other'];
+            $payload = ['name' => 'Invadido', 'cnpj' => '11222333000181', 'type' => 'other'];
             $response = $json
                 ? $this->actingAs($user)->json($method, route($name, $args), $payload)
                 : $this->actingAs($user)->call($method, route($name, $args), $payload);
@@ -166,7 +166,7 @@ it('never shows company B data on any GET route, including the parameterized one
     $adminA = companyAdminFor($this->companyA);
     $needles = [
         'Órgão Bravo', 'Segmento Bravo', 'Produto Bravo', 'Fornecedor Bravo', 'Razão Bravo', 'Contato Bravo', 'Documento Bravo', 'Boa Vista', $this->companyB->uuid,
-        $this->b['supplier']->cnpj, $this->b['supplier']->formattedCnpj(), $this->b['publicBody']->uasg,
+        $this->b['supplier']->cnpj, $this->b['supplier']->formattedCnpj(),
         $this->b['product']->uuid, $this->b['supplier']->uuid, $this->b['segment']->uuid, $this->b['contact']->uuid, $this->b['document']->uuid,
         'PE Bravo', $this->b['tender']->uuid, 'Perfil Bravo', $this->b['role']->uuid,
     ];

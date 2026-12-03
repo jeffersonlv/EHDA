@@ -66,7 +66,7 @@ it('moves a pending tender back to scheduled when the session is postponed, and 
     $this->actingAs($user);
     $tender = Tender::query()->findOrFail($tender->id);
     $data = fn (CarbonImmutable $at) => [
-        'public_body' => $tender->publicBody->uuid, 'number' => $tender->number, 'object' => null, 'portal' => null, 'clarification' => null,
+        'public_body' => $tender->publicBody->uuid, 'number' => $tender->number, 'uasg' => $tender->uasg, 'object' => null, 'portal' => null, 'clarification' => null,
         'session_at' => $at, 'items' => [['uuid' => $item->uuid, 'number' => 1, 'product' => $item->product->uuid, 'quantity' => '10', 'unit' => 'Unidade']],
     ];
 

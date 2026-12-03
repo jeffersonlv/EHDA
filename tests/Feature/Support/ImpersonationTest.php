@@ -195,14 +195,14 @@ it('refuses to access an inactive user, a suspended company, a platform admin or
 
 it('writes meta.impersonated_by on audited actions during the access, and never outside it', function () {
     [$platform, $company, $admin] = supportWorld();
-    $body = fn (string $name, string $uasg) => ['name' => $name, 'buying_unit' => 'Secretaria', 'uasg' => $uasg];
+    $body = fn (string $name) => ['name' => $name];
 
-    $this->actingAs($admin)->post(route('public-bodies.store'), $body('Órgão Normal', '111111'))->assertRedirect();
+    $this->actingAs($admin)->post(route('public-bodies.store'), $body('Órgão Normal'))->assertRedirect();
     $plain = AuditLog::where('action', 'like', 'public_bodies.%')->latest('id')->firstOrFail();
     expect($plain->meta ?? [])->not->toHaveKey('impersonated_by');
 
     startSupport($this, $platform, $company, $admin);
-    $this->post(route('public-bodies.store'), $body('Órgão Suporte', '222222'))->assertRedirect();
+    $this->post(route('public-bodies.store'), $body('Órgão Suporte'))->assertRedirect();
 
     $log = AuditLog::where('action', 'like', 'public_bodies.%')->latest('id')->firstOrFail();
     expect($log->id)->not->toBe($plain->id)->and($log->user_id)->toBe($admin->id)->and($log->meta['impersonated_by'])->toBe($platform->id);
