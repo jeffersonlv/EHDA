@@ -6,7 +6,8 @@ use App\Support\Money;
 
 /**
  * Entrada do cálculo de margem de um item de empenho (M5b, 2.1), tudo em inteiros: centavos, milésimos e bp.
- * $estimatedTaxBp nulo = sem tributo estimado (margem calculada indisponível).
+ * $estimatedTaxBp nulo = sem tributo estimado (margem calculada indisponível); $actualTaxBp nulo = NF sem tributo real
+ * (margem tributada indisponível, A03).
  */
 final class ItemMarginInput
 {
@@ -16,6 +17,7 @@ final class ItemMarginInput
         public readonly int $unitCostCents,
         public readonly int $freightCents,
         public readonly ?int $estimatedTaxBp,
+        public readonly ?int $actualTaxBp = null,
     ) {}
 
     /**
@@ -23,7 +25,7 @@ final class ItemMarginInput
      *
      * @throws PostSaleException
      */
-    public static function fromStrings(string $saleUnitPrice, string $quantity, string $unitCost, string $freight, ?string $estimatedTaxPct): self
+    public static function fromStrings(string $saleUnitPrice, string $quantity, string $unitCost, string $freight, ?string $estimatedTaxPct, ?string $actualTaxPct = null): self
     {
         $sale = Money::scaled($saleUnitPrice, 2);
         $milli = Money::quantityToMilli($quantity);
@@ -31,10 +33,13 @@ final class ItemMarginInput
         $freightCents = Money::scaled($freight, 2);
         $tax = $estimatedTaxPct === null || $estimatedTaxPct === '' ? null : Money::percentToBasisPoints($estimatedTaxPct);
 
-        if ($sale === null || $milli === null || $cost === null || $freightCents === null || ($estimatedTaxPct !== null && $estimatedTaxPct !== '' && $tax === null)) {
+        $actual = $actualTaxPct === null || $actualTaxPct === '' ? null : Money::percentToBasisPoints($actualTaxPct);
+
+        if ($sale === null || $milli === null || $cost === null || $freightCents === null || ($estimatedTaxPct !== null && $estimatedTaxPct !== '' && $tax === null)
+            || ($actualTaxPct !== null && $actualTaxPct !== '' && $actual === null)) {
             throw new PostSaleException(PostSaleException::INVALID_INPUT);
         }
 
-        return new self($sale, $milli, $cost, $freightCents, $tax);
+        return new self($sale, $milli, $cost, $freightCents, $tax, $actual);
     }
 }

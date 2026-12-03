@@ -33,6 +33,12 @@ dataset('consolidated margin cases', function () {
     return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
 });
 
+dataset('taxed margin cases', function () {
+    $cases = json_decode(file_get_contents(dirname(__DIR__, 2).'/Fixtures/post-sale-cases.json'), true)['taxed_margin'];
+
+    return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
+});
+
 // As classes puras só aceitam decimal canônico (R1): o teste faz o papel da borda (Form Request) e converte o texto pt-BR do diretor.
 function br(?string $value): ?string
 {
@@ -55,6 +61,60 @@ it('calcula a margem do item conforme o caso (R4–R8)', function (array $case) 
         'calculated_margin_bp' => $m->calculatedMarginBp,
     ])->toBe($e);
 })->with('item margin cases');
+
+// A03: o grupo taxed_margin traz decimais canônicos (com ponto), como a borda os entrega às classes puras.
+it('calcula a margem tributada e a diferença do item conforme o caso (R9, R12)', function (array $case) {
+    $i = $case['input'];
+    $run = fn () => MarginCalculator::item(ItemMarginInput::fromStrings($i['sale_unit_price'], $i['quantity'], $i['unit_cost'], $i['freight'], $i['estimated_tax_pct'], $i['actual_tax_pct']));
+
+    if (isset($case['expected']['error'])) {
+        try {
+            $run();
+            $this->fail('Esperava o erro '.$case['expected']['error']);
+        } catch (PostSaleException $e) {
+            expect($e->reason)->toBe($case['expected']['error']);
+        }
+
+        return;
+    }
+
+    $m = $run();
+
+    expect([
+        'sale_cents' => $m->saleCents, 'cost_cents' => $m->costCents,
+        'gross_margin_cents' => $m->grossMarginCents, 'gross_margin_bp' => $m->grossMarginBp,
+        'estimated_tax_cents' => $m->estimatedTaxCents, 'calculated_margin_cents' => $m->calculatedMarginCents,
+        'calculated_margin_bp' => $m->calculatedMarginBp, 'actual_tax_cents' => $m->actualTaxCents,
+        'taxed_margin_cents' => $m->taxedMarginCents, 'taxed_margin_bp' => $m->taxedMarginBp,
+        'delta_cents' => $m->deltaCents, 'delta_bp' => $m->deltaBp,
+    ])->toBe($case['expected']);
+})->with('taxed margin cases');
+
+it('consolida a margem tributada e a diferença só sobre B ∩ C (R9, R11, R12)', function () {
+    $item = fn (string $sale, string $qty, string $cost, string $freight, ?string $est, ?string $real) => MarginCalculator::item(ItemMarginInput::fromStrings($sale, $qty, $cost, $freight, $est, $real));
+    $pe112 = MarginCalculator::consolidate([
+        $item('46.00', '600', '29.50', '850.00', '8.5', '9.25'),
+        $item('17.50', '1200', '11.25', '600.00', '8.5', '9.25'),
+        null,
+    ]);
+
+    expect([$pe112->totalItems, $pe112->taxedCount, $pe112->deltaCount, $pe112->actualTaxCents, $pe112->taxedMarginCents, $pe112->taxedMarginBp, $pe112->effectiveActualTaxBp, $pe112->deltaCents, $pe112->deltaBp])
+        ->toBe([3, 2, 2, 449_550, 1_145_450, 2_357, 925, -36_450, -75])
+        ->and([$pe112->effectiveEstimatedTaxBp, $pe112->calculatedMarginCents])->toBe([850, 1_181_900]);
+
+    // Item só com tributo real, item só com estimado e item completo: Δ só com o completo; tributada com dois.
+    $mixed = MarginCalculator::consolidate([
+        $item('20.00', '100', '12.00', '100.00', null, '9'),
+        $item('20.00', '100', '12.00', '100.00', '9', null),
+        $item('20.00', '100', '12.00', '100.00', '10', '7.5'),
+    ]);
+
+    expect([$mixed->calculatedCount, $mixed->taxedCount, $mixed->deltaCount, $mixed->taxedMarginCents, $mixed->deltaCents, $mixed->deltaBp])
+        ->toBe([2, 2, 1, 52_000 + 55_000, 5_000, 250]);
+
+    $none = MarginCalculator::consolidate([$item('20.00', '100', '12.00', '100.00', '9', null)]);
+    expect([$none->taxedCount, $none->taxedMarginCents, $none->deltaCents, $none->deltaBp, $none->effectiveActualTaxBp])->toBe([0, null, null, null, null]);
+});
 
 it('consolida a margem do edital conforme o caso (R10)', function (array $case) {
     $c = MarginCalculator::consolidate(array_map(fn ($i) => $i === null ? null : marginFromFixture($i), $case['items']));

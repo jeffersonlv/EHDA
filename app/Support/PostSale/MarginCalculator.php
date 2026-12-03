@@ -5,8 +5,8 @@ namespace App\Support\PostSale;
 use App\Support\Money;
 
 /**
- * R4–R8 e R10/R11 (M5b, 2.1), conjuntos A e B. Função pura: sem banco, sem usuário. Só inteiros e Money
- * (meio-para-cima simétrico). A margem tributada (R9, R11 real, R12) volta com a nota fiscal.
+ * R4–R12 (M5b/A03, 2.1), conjuntos A, B, C e B ∩ C. Função pura: sem banco, sem usuário. Só inteiros e Money
+ * (meio-para-cima simétrico).
  */
 final class MarginCalculator
 {
@@ -30,11 +30,19 @@ final class MarginCalculator
         $gross = $sale - $cost;
         $tax = $in->estimatedTaxBp === null ? null : Money::roundDiv($sale * $in->estimatedTaxBp, 10_000);
         $calculated = $tax === null ? null : $gross - $tax;
+        // R9: tributo real sobre a venda (V da NF é igual a S, o empenho fica travado depois da NF).
+        $actual = $in->actualTaxBp === null ? null : Money::roundDiv($sale * $in->actualTaxBp, 10_000);
+        $taxed = $actual === null ? null : $gross - $actual;
+        $calculatedBp = $calculated === null ? null : self::bp($calculated, $sale);
+        $taxedBp = $taxed === null ? null : self::bp($taxed, $sale);
 
         return new ItemMargin(
             $sale, $product, $cost, $gross, self::bp($gross, $sale),
-            $tax, $calculated, $calculated === null ? null : self::bp($calculated, $sale),
+            $tax, $calculated, $calculatedBp,
             $in->estimatedTaxBp,
+            $actual, $taxed, $taxedBp, $in->actualTaxBp,
+            $calculated === null || $taxed === null ? null : $taxed - $calculated,
+            $calculatedBp === null || $taxedBp === null ? null : $taxedBp - $calculatedBp,
         );
     }
 
@@ -52,6 +60,15 @@ final class MarginCalculator
         $calcSale = $sum($b, fn (ItemMargin $i) => $i->saleCents);
         $tax = $sum($b, fn (ItemMargin $i) => $i->estimatedTaxCents);
         $calc = $sum($b, fn (ItemMargin $i) => $i->calculatedMarginCents);
+        // C ⊆ A (com tributo real) e B ∩ C (com os dois): R9, R11 real e R12.
+        $c = array_values(array_filter($a, fn (ItemMargin $i) => $i->hasTaxed()));
+        $d = array_values(array_filter($c, fn (ItemMargin $i) => $i->hasCalculated()));
+        $taxedSale = $sum($c, fn (ItemMargin $i) => $i->saleCents);
+        $actualTax = $sum($c, fn (ItemMargin $i) => $i->actualTaxCents);
+        $taxed = $sum($c, fn (ItemMargin $i) => $i->taxedMarginCents);
+        $deltaSale = $sum($d, fn (ItemMargin $i) => $i->saleCents);
+        $deltaTaxed = $sum($d, fn (ItemMargin $i) => $i->taxedMarginCents);
+        $deltaCalc = $sum($d, fn (ItemMargin $i) => $i->calculatedMarginCents);
 
         return new ConsolidatedMargin(
             count($items), count($a), count($b),
@@ -64,6 +81,15 @@ final class MarginCalculator
             $b === [] ? null : $calc,
             $b === [] ? null : self::bp($calc, $calcSale),
             $b === [] ? null : self::bp($tax, $calcSale),
+            count($c),
+            $c === [] ? null : $taxedSale,
+            $c === [] ? null : $actualTax,
+            $c === [] ? null : $taxed,
+            $c === [] ? null : self::bp($taxed, $taxedSale),
+            $c === [] ? null : self::bp($actualTax, $taxedSale),
+            count($d),
+            $d === [] ? null : $deltaTaxed - $deltaCalc,
+            $d === [] ? null : self::bp($deltaTaxed, $deltaSale) - self::bp($deltaCalc, $deltaSale),
         );
     }
 

@@ -3,8 +3,8 @@
 namespace App\Support\PostSale;
 
 /**
- * R10/R11 (sem NF): somas de valores já arredondados por item. Conjunto A (bruta) = itens com compra;
- * B ⊆ A (calculada) = com tributo estimado. Valores nulos quando o conjunto está vazio.
+ * R10–R12: somas de valores já arredondados por item. Conjunto A (bruta) = itens com compra;
+ * B ⊆ A (calculada) = com tributo estimado; C ⊆ A com tributo real (NF); B ∩ C com os dois (Δ). Valores nulos quando o conjunto está vazio.
  */
 final class ConsolidatedMargin
 {
@@ -21,5 +21,14 @@ final class ConsolidatedMargin
         public readonly ?int $calculatedMarginCents,
         public readonly ?int $calculatedMarginBp,
         public readonly ?int $effectiveEstimatedTaxBp,
+        public readonly int $taxedCount = 0,
+        public readonly ?int $taxedSaleCents = null,
+        public readonly ?int $actualTaxCents = null,
+        public readonly ?int $taxedMarginCents = null,
+        public readonly ?int $taxedMarginBp = null,
+        public readonly ?int $effectiveActualTaxBp = null,
+        public readonly int $deltaCount = 0,
+        public readonly ?int $deltaCents = null,
+        public readonly ?int $deltaBp = null,
     ) {}
 }
