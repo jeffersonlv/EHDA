@@ -1,0 +1,17 @@
+{
+  "rule": "Preço digitado em campo de reais: BrazilianNumber::parseMoney (PHP) e stripCurrency + parseNumber (JS). O prefixo 'R$' (qualquer caixa, com ou sem espaço/NBSP, uma vez, só no início) é removido e o resto segue a regra de br-number-cases.json. 'expected' = decimal canônico ou null (inválido).",
+  "cases": [
+    {"input": "R$ 1.234,56", "expected": "1234.56"},
+    {"input": "R$1,5", "expected": "1.5"},
+    {"input": "r$ 46,00", "expected": "46.00"},
+    {"input": " R$ 1.234", "expected": "1234"},
+    {"input": "R$ 1,00", "expected": "1.00"},
+    {"input": "R$ -5,00", "expected": "-5.00"},
+    {"input": "27,50", "expected": "27.50"},
+    {"input": "R$", "expected": null},
+    {"input": "R$ R$ 5", "expected": null},
+    {"input": "10 R$", "expected": null},
+    {"input": "-R$ 5", "expected": null},
+    {"input": "US$ 5", "expected": null}
+  ]
+}

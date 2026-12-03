@@ -296,6 +296,7 @@ export const productPicker = () => ({
     isOpen: false,
     active: -1,
     results: [],
+    more: 0,
     uid: '',
     init() {
         const { pickSelect: select, pickInput: input, pickSearch: wrap, pickList: list } = this.$refs;
@@ -334,7 +335,10 @@ export const productPicker = () => ({
         const label = this.selectedLabel();
         // Campo igual ao produto escolhido (ao abrir/focar): lista tudo, não só o escolhido.
         const all = needle === '' || (label !== '' && fold(label) === needle);
-        return this.options().filter((option) => all || fold(`${option.dataset.name ?? option.textContent} ${option.dataset.type ?? ''} ${option.dataset.segment ?? ''}`).includes(needle)).slice(0, 100);
+        const found = this.options().filter((option) => all || fold(`${option.dataset.name ?? option.textContent} ${option.dataset.type ?? ''} ${option.dataset.segment ?? ''}`).includes(needle));
+        // REV10-12: a lista mostra 100; o resto vira um aviso "refine a busca".
+        this.more = Math.max(0, found.length - 100);
+        return found.slice(0, 100);
     },
     render() {
         const list = this.$refs.pickList;
@@ -366,6 +370,13 @@ export const productPicker = () => ({
             });
             this.$refs.pickList.appendChild(item);
         });
+        if (this.more > 0) {
+            const note = document.createElement('li');
+            note.setAttribute('role', 'presentation');
+            note.className = 'px-3 py-2 text-xs text-ink-muted';
+            note.textContent = (this.$root.dataset.moreLabel ?? '').replace(':count', String(this.more));
+            list.appendChild(note);
+        }
     },
     openList(term) {
         this.results = this.search(term);
@@ -496,6 +507,26 @@ const addOption = (select, value, label, dataset = {}) => {
 export const quickCreate = () => ({
     row: null,
     segmentOpen: false,
+    busy: false,
+    // REV10-08: um envio por vez; os botões do formulário ficam desabilitados enquanto a requisição roda.
+    async lock(form, send) {
+        if (this.busy) {
+            return null;
+        }
+        this.busy = true;
+        const buttons = Array.from(form.querySelectorAll('button'));
+        buttons.forEach((button) => {
+            button.disabled = true;
+        });
+        try {
+            return await send();
+        } finally {
+            buttons.forEach((button) => {
+                button.disabled = false;
+            });
+            this.busy = false;
+        }
+    },
     clearErrors(form) {
         form.querySelectorAll('[data-error-for], [data-error-general], [data-segment-error]').forEach((el) => {
             el.hidden = true;
@@ -557,7 +588,10 @@ export const quickCreate = () => ({
     async submitBody(event) {
         const form = event.target;
         this.clearErrors(form);
-        const result = await quickPost(form, form.action, new FormData(form));
+        const result = await this.lock(form, () => quickPost(form, form.action, new FormData(form)));
+        if (!result) {
+            return;
+        }
         if (!result.ok) {
             this.showErrors(form, result);
             return;
@@ -574,7 +608,10 @@ export const quickCreate = () => ({
     async submitProduct(event) {
         const form = event.target;
         this.clearErrors(form);
-        const result = await quickPost(form, form.action, new FormData(form));
+        const result = await this.lock(form, () => quickPost(form, form.action, new FormData(form)));
+        if (!result) {
+            return;
+        }
         if (!result.ok) {
             this.showErrors(form, result);
             return;
@@ -611,7 +648,10 @@ export const quickCreate = () => ({
         const data = new FormData();
         data.append('name', input.value);
         data.append('_token', form.querySelector('input[name="_token"]')?.value ?? '');
-        const result = await quickPost(form, form.dataset.segmentUrl, data);
+        const result = await this.lock(form, () => quickPost(form, form.dataset.segmentUrl, data));
+        if (!result) {
+            return;
+        }
         if (!result.ok) {
             error.textContent = result.status === 422 ? ((result.body.errors?.name ?? [])[0] ?? result.body.message ?? '') : (this.$root.dataset.failed ?? '');
             error.hidden = false;

@@ -152,6 +152,7 @@ return [
         'product_placeholder' => 'Selecione o produto ou serviço',
         'product_search_placeholder' => 'Digite parte do nome para buscar',
         'product_search_empty' => 'Nenhum produto encontrado.',
+        'product_search_more' => 'Há mais :count produtos: digite mais letras para refinar a busca.',
         'quantity' => 'Quantidade',
         'unit' => 'Unidade',
         'reference_price' => 'Valor de referência (un.)',

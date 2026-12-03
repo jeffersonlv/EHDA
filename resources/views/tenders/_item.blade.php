@@ -19,7 +19,7 @@
         </div>
 
         @php $id = "item-{$index}-product"; $message = $err('product'); @endphp
-        <div class="col-span-2 min-w-0 sm:col-span-1" @if ($canSeeProducts) x-data="productPicker" data-empty-label="{{ __('tenders.items.product_search_empty') }}" @endif>
+        <div class="col-span-2 min-w-0 sm:col-span-1" @if ($canSeeProducts) x-data="productPicker" data-empty-label="{{ __('tenders.items.product_search_empty') }}" data-more-label="{{ __('tenders.items.product_search_more') }}" @endif>
             <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.product') }} <span class="field-required" aria-hidden="true">*</span></label>
             @if (! $canSeeProducts)
                 {{-- Regra do M1 (SEC1-01): sem "Ver" em Produtos o item mantém o produto salvo (o servidor descarta o campo). --}}

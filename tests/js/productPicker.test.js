@@ -1,6 +1,6 @@
 // Busca de produto do item do edital (A01): lógica de filtro/teclado do componente, sem DOM real.
 import { describe, expect, it, vi } from 'vitest';
-import { productPicker } from '../../resources/js/components.js';
+import { productPicker, quickCreate } from '../../resources/js/components.js';
 
 const option = (value, name, type, segment, unit = '') => ({ value, textContent: `${name} · ${type}`, dataset: { name, type, segment, unit } });
 
@@ -111,5 +111,34 @@ describe('productPicker', () => {
         picker.leave();
         expect(picker.$refs.pickSelect.value).toBe('');
         expect(picker.$refs.pickInput.value).toBe('');
+    });
+});
+
+describe('productPicker: lista longa (REV10-12)', () => {
+    it('shows 100 and counts how many were left out', () => {
+        const many = Array.from({ length: 130 }, (_, i) => option(`p${i}`, `Caneta ${i}`, 'Produto', 'Papelaria'));
+        const picker = mountPicker(many);
+        expect(picker.search('caneta')).toHaveLength(100);
+        expect(picker.more).toBe(30);
+        picker.search('caneta 12');
+        expect(picker.more).toBe(0);
+    });
+});
+
+describe('quickCreate: um envio por vez (REV10-08)', () => {
+    it('ignores a second submit while one runs and re-enables the buttons after', async () => {
+        const buttons = [{ disabled: false }, { disabled: false }];
+        const form = { querySelectorAll: () => buttons };
+        const qc = quickCreate();
+        let release;
+        const first = qc.lock(form, () => new Promise((resolve) => { release = resolve; }));
+        expect(buttons.every((b) => b.disabled)).toBe(true);
+        const send = vi.fn();
+        expect(await qc.lock(form, send)).toBeNull();
+        expect(send).not.toHaveBeenCalled();
+        release('ok');
+        expect(await first).toBe('ok');
+        expect(buttons.some((b) => b.disabled)).toBe(false);
+        expect(qc.busy).toBe(false);
     });
 });
