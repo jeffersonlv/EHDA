@@ -125,3 +125,28 @@ describe('commitmentItems', () => {
         expect(sum.textContent).toBe('R$ 27.600,00');
     });
 });
+
+// A03a: "Aplicar a todos" da nota fiscal copia o tributo real do primeiro item; o botão nasce escondido e aparece com JS.
+import { invoiceForm } from '../../resources/js/components.js';
+
+describe('invoiceForm', () => {
+    const field = (value) => ({ value });
+    const make = (fields, apply = { hidden: true, classList: { remove: () => {} } }) => ({
+        ...invoiceForm(),
+        $root: { querySelectorAll: () => fields },
+        $refs: { apply },
+    });
+
+    it('copies the first real tax to every item', () => {
+        const fields = [field('9,25'), field(''), field('3')];
+        make(fields).applyAll();
+        expect(fields.map((f) => f.value)).toEqual(['9,25', '9,25', '9,25']);
+    });
+
+    it('reveals the button on init and survives a form with no button', () => {
+        const apply = { hidden: true, classList: { remove: () => {} } };
+        make([], apply).init();
+        expect(apply.hidden).toBe(false);
+        expect(() => ({ ...invoiceForm(), $refs: {} }).init()).not.toThrow();
+    });
+});

@@ -87,9 +87,9 @@ it('guards deletion on every model with a destroy route', function () {
     expect($destroy->count())->toBeGreaterThanOrEqual(5);
 
     foreach ($destroy as $route) {
-        // A compra (M5b) é alcançada pelo item de empenho e a exclusão dela nunca é bloqueada (sem dependentes).
+        // A compra (M5b) e a NF (A03a) são alcançadas pelo empenho/item de empenho; a exclusão delas nunca é bloqueada (sem dependentes).
         // O perfil (M6b) é protegido no próprio model (Role::deleting: Admin do sistema e perfil com usuários).
-        if (in_array($route->getName(), ['tenders.purchases.destroy', 'settings.roles.destroy', 'admin.companies.roles.destroy'], true)) {
+        if (in_array($route->getName(), ['tenders.purchases.destroy', 'tenders.invoices.destroy', 'settings.roles.destroy', 'admin.companies.roles.destroy'], true)) {
             continue;
         }
 
@@ -102,8 +102,8 @@ it('guards deletion on every model with a destroy route', function () {
 it('protects every M2 route with auth, company and a can: middleware', function () {
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'tenders.'));
 
-    // 15 do M2 + 9 do M5a (resultado, pós-venda e notas de empenho) + 5 da compra (M5b) + 2 do recebimento (M6a).
-    expect($routes->count())->toBe(31);
+    // 15 do M2 + 9 do M5a (resultado, pós-venda e notas de empenho) + 5 da compra (M5b) + 2 do recebimento (M6a) + 5 da nota fiscal e 1 do CSV (A03a).
+    expect($routes->count())->toBe(37);
 
     foreach ($routes as $route) {
         $middleware = $route->gatherMiddleware();

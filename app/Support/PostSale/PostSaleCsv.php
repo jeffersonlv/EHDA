@@ -58,7 +58,9 @@ final class PostSaleCsv
             $pairs = $byItem->get($item->getKey()) ?? collect([null]);
 
             foreach ($pairs as $pair) {
-                $values = self::values($tender, $item, $pair[0] ?? null, $pair[1] ?? null, $report->margins[$pair[1]?->getKey()] ?? null, $see);
+                $note = $pair === null ? null : $pair[0];
+                $line = $pair === null ? null : $pair[1];
+                $values = self::values($tender, $item, $note, $line, $line === null ? null : ($report->margins[$line->getKey()] ?? null), $see);
                 $rows[] = array_map(fn (string $c) => $values[$c], $columns);
             }
         }
