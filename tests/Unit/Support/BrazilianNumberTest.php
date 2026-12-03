@@ -25,3 +25,14 @@ it('reads a thousands dot without a comma as thousands, and keeps canonical deci
 it('returns invalid UTF-8 input unchanged instead of an empty string (REV7-03)', function () {
     expect(BrazilianNumber::parse("\xFF1"))->toBe("\xFF1")->and(BrazilianNumber::tryParse("\xFF1"))->toBeNull();
 });
+
+// REV10-11: paridade do prefixo "R$" (parseMoney × stripCurrency do JS) pela mesma fixture do Vitest.
+it('parses money typed with the R$ prefix like the JS side', function () {
+    $cases = json_decode(file_get_contents(dirname(__DIR__, 2).'/Fixtures/money-input-cases.json'), true)['cases'];
+
+    foreach ($cases as $case) {
+        $parsed = BrazilianNumber::parseMoney($case['input']);
+
+        expect(BrazilianNumber::tryParse($parsed))->toBe($case['expected'], $case['input']);
+    }
+});

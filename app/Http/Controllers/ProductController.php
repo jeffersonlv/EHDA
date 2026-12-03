@@ -89,7 +89,7 @@ class ProductController extends Controller
     {
         $this->authorize('create', Product::class);
 
-        $product = $service->save(new Product, $request->validated());
+        $product = $this->createOrFail(fn () => $service->save(new Product, $request->validated()));
 
         // A01: cadastro rápido dentro do formulário do edital (mesma rota, mesma validação e auditoria).
         if ($request->expectsJson()) {

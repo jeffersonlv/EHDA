@@ -3,6 +3,7 @@
 use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionEffect;
+use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Product;
@@ -10,6 +11,9 @@ use App\Models\PublicBody;
 use App\Models\Segment;
 use App\Services\Permissions\PermissionManager;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A01 (itens 3 e 4): busca de produto no item do edital e cadastro rápido por modal (JSON).
@@ -118,4 +122,43 @@ it('requires the CSRF token on the quick create requests', function () {
 
     $this->actingAs($this->admin)->postJson(route('public-bodies.store'), ['name' => 'Sem token'])->assertStatus(419);
     expect(PublicBody::withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('keeps public body names unique per company, in the form and in the quick-create JSON (REV10-04)', function () {
+    $other = Company::factory()->create();
+    PublicBody::factory()->create(['company_id' => $other->id, 'name' => 'Prefeitura de Alfa']);
+    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Prefeitura de Beta']);
+
+    // Outra empresa pode ter o mesmo nome; a mesma empresa não (formulário normal e modal).
+    $this->actingAs($this->admin)->post(route('public-bodies.store'), ['name' => 'Prefeitura de Alfa'])->assertSessionHasNoErrors();
+    $this->post(route('public-bodies.store'), ['name' => 'Prefeitura de Beta'])->assertSessionHasErrors('name');
+    $this->postJson(route('public-bodies.store'), ['name' => 'Prefeitura de Beta'])->assertStatus(422)->assertJsonValidationErrors('name');
+
+    expect(PublicBody::query()->where('name', 'Prefeitura de Beta')->count())->toBe(1);
+});
+
+it('allows saving a public body with its own name and refuses taking another one on update (REV10-04)', function () {
+    $mine = PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Órgão 1']);
+    PublicBody::factory()->create(['company_id' => $this->company->id, 'name' => 'Órgão 2']);
+
+    $this->actingAs($this->admin)->put(route('public-bodies.update', $mine), ['name' => 'Órgão 1'])->assertSessionHasNoErrors();
+    $this->put(route('public-bodies.update', $mine), ['name' => 'Órgão 2'])->assertSessionHasErrors('name');
+});
+
+it('turns a unique-index race into the same 422 instead of a 500 (REV10-08)', function () {
+    $controller = new class extends Controller
+    {
+        public function run(callable $create): mixed
+        {
+            return $this->createOrFail($create);
+        }
+    };
+
+    $race = fn () => DB::table('segments')->insert(['uuid' => (string) Str::uuid(), 'company_id' => $this->company->id, 'name' => 'Limpeza', 'created_at' => now(), 'updated_at' => now()]);
+
+    expect(fn () => $controller->run($race))->toThrow(ValidationException::class);
+});
+
+it('tells the picker how many products are left out of the list (REV10-12)', function () {
+    expect($this->actingAs($this->admin)->get(route('tenders.create'))->getContent())->toContain('data-more-label=');
 });

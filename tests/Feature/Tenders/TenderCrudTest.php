@@ -283,7 +283,16 @@ it('requires the tender UASG with exactly 6 digits and stores it trimmed', funct
     'seven digits' => ['1234567', false],
     'letters' => ['12345a', false],
     'empty' => ['', false],
+    'trailing newline (trimmed)' => ["160003\n", true],
+    'internal space' => ['123 456', false],
+    'unicode digits' => ['١٢٣٤٥٦', false],
 ]);
+
+it('refuses a UASG sent as an array without a 500', function () {
+    $response = $this->actingAs($this->admin)->post(route('tenders.store'), tenderPayload($this->publicBody, [$this->products[0]], ['uasg' => ['160010']]));
+
+    $response->assertSessionHasErrors('uasg');
+});
 
 it('shows the UASG after the number in the form and as "PE 112/2026 · UASG 123456" in the header', function () {
     $tender = Tender::factory()->forPublicBody($this->publicBody)->create(['number' => 'PE 112/2026', 'uasg' => '123456']);

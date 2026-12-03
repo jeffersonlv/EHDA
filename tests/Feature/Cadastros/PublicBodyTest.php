@@ -50,16 +50,16 @@ it('searches by name, escaping wildcards', function () {
 });
 
 it('paginates 20 per page keeping the query string', function () {
-    PublicBody::factory()->count(25)->create(['company_id' => $this->company->id, 'name' => 'Órgão repetido']);
+    PublicBody::factory()->count(25)->sequence(fn ($sequence) => ['name' => 'Órgão repetido '.$sequence->index])->create(['company_id' => $this->company->id]);
 
     $html = $this->actingAs($this->admin)->get(route('public-bodies.index', ['q' => 'repetido']))->assertOk()->getContent();
 
-    expect(substr_count($html, 'Órgão repetido</strong>'))->toBe(20)
+    expect(preg_match_all('~Órgão repetido \d+</strong>~', $html))->toBe(20)
         ->and($html)->toContain('q=repetido&amp;page=2')
         ->and($html)->toContain('25 órgãos');
 
     $page2 = $this->actingAs($this->admin)->get(route('public-bodies.index', ['q' => 'repetido', 'page' => 2]))->getContent();
-    expect(substr_count($page2, 'Órgão repetido</strong>'))->toBe(5);
+    expect(preg_match_all('~Órgão repetido \d+</strong>~', $page2))->toBe(5);
 });
 
 it('shows the empty state with a call to action', function () {

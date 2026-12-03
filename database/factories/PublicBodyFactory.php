@@ -15,7 +15,8 @@ class PublicBodyFactory extends Factory
     {
         return [
             'company_id' => Company::factory(),
-            'name' => 'Prefeitura de '.fake()->city(),
+            // Nome único por empresa (A01, REV10-04): o sufixo evita colisão entre cidades sorteadas.
+            'name' => 'Prefeitura de '.fake()->city().' '.fake()->unique()->bothify('??-####'),
         ];
     }
 }

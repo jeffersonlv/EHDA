@@ -25,7 +25,7 @@ class SegmentController extends Controller
     {
         $this->authorize('create', Segment::class);
 
-        $segment = Segment::query()->create($request->validated());
+        $segment = $this->createOrFail(fn () => Segment::query()->create($request->validated()));
 
         // A01: cadastro rápido dentro do modal de produto do edital.
         if ($request->expectsJson()) {
