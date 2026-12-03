@@ -90,6 +90,23 @@ return [
 
         // Cota de PDFs por empresa (SEC1-02): soma de documents.size, gerais e de editais.
         'company_quota_mb' => (int) env('EHDA_DOCUMENTS_QUOTA_MB', 500),
+
+        // A03b: tamanho máximo do XML da NF (KB); o PDF usa max_kb.
+        'xml_max_kb' => 2048,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Resumo diário por e-mail (A03b)
+    |--------------------------------------------------------------------------
+    |
+    | hour: hora LOCAL de cada empresa (fuso da empresa) em que o resumo é enfileirado; se o cron falhar nessa hora,
+    | ainda vale nas 3 horas seguintes do mesmo dia. Com MAIL_MAILER=log nada é enviado.
+    |
+    */
+
+    'digest' => [
+        'hour' => (int) env('EHDA_DIGEST_HOUR', 8),
     ],
 
     /*

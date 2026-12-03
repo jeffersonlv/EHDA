@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CompanyStatus;
+use App\Enums\DigestType;
 use App\Exceptions\LastAdminException;
 use App\Models\Concerns\HasPublicUuid;
 use App\Notifications\QueuedResetPassword;
@@ -55,6 +56,9 @@ class User extends Authenticatable
     protected $attributes = [
         'is_platform_admin' => false,
         'active' => true,
+        'digest_enabled' => true,
+        'digest_types' => null,
+        'digest_sent_on' => null,
         'must_change_password' => false,
         'temporary_password_expires_at' => null,
         'password_changed_at' => null,
@@ -72,6 +76,9 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
             'active' => 'boolean',
+            'digest_enabled' => 'boolean',
+            'digest_types' => 'array',
+            'digest_sent_on' => 'date',
             'must_change_password' => 'boolean',
             'temporary_password_expires_at' => 'datetime',
             'password_changed_at' => 'datetime',
@@ -120,6 +127,14 @@ class User extends Authenticatable
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
         $this->notify(new QueuedResetPassword($token));
+    }
+
+    /**
+     * Resumo diário (A03b): o usuário quer receber este tipo? Preferência nula = todos os tipos.
+     */
+    public function wantsDigestType(DigestType $type): bool
+    {
+        return $this->digest_types === null || in_array($type->value, $this->digest_types, true);
     }
 
     /**

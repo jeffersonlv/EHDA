@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Account\AlertPreferencesController;
+use App\Http\Controllers\Account\DigestUnsubscribeController;
 use App\Http\Controllers\Account\PasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -36,6 +38,15 @@ Route::middleware('auth')->prefix('account')->group(function () {
     Route::get('/password', [PasswordController::class, 'edit'])->name('password.change');
     Route::put('/password', [PasswordController::class, 'update'])->middleware('throttle:password-change')->name('password.change.update');
 });
+
+// Alertas por e-mail (A03b): preferência do próprio usuário de empresa (admin da plataforma => 404).
+Route::middleware(['auth', 'company'])->prefix('account')->group(function () {
+    Route::get('/alerts', [AlertPreferencesController::class, 'edit'])->name('account.alerts.edit');
+    Route::put('/alerts', [AlertPreferencesController::class, 'update'])->name('account.alerts.update');
+});
+
+// Cancelar o resumo diário pelo link do e-mail: URL assinada, sem login, só desliga o resumo do usuário do link.
+Route::get('/digest/unsubscribe/{user}', DigestUnsubscribeController::class)->middleware(['signed', 'throttle:digest-unsubscribe'])->name('digest.unsubscribe');
 
 /*
 |--------------------------------------------------------------------------

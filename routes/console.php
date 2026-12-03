@@ -21,6 +21,10 @@ Schedule::command('ehda:anonymize-audit-ips')->dailyAt('03:17')->withoutOverlapp
 // Antes do queue:work, que roda por até 50 s.
 Schedule::command('ehda:refresh-tender-status')->everyMinute()->withoutOverlapping(5);
 
+// A03b: resumo diário por e-mail na hora local de cada empresa (EHDA_DIGEST_HOUR); reserva o dia por usuário (idempotente).
+// Antes do queue:work para o job sair no mesmo minuto.
+Schedule::command('ehda:send-digests')->everyMinute()->withoutOverlapping(5);
+
 // Fila (driver database) processada pelo cron; sem processo longo no servidor compartilhado.
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()

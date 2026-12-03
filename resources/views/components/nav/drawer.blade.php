@@ -25,7 +25,13 @@
             @endforeach
         </nav>
 
-        <a href="{{ route('password.change') }}" class="nav-item mt-auto w-full">
+        @unless (auth()->user()->isPlatformAdmin())
+            <a href="{{ route('account.alerts.edit') }}" class="nav-item mt-auto w-full">
+                <x-icon name="quotes" />
+                {{ __('app.nav.my_alerts') }}
+            </a>
+        @endunless
+        <a href="{{ route('password.change') }}" class="nav-item w-full @if (auth()->user()->isPlatformAdmin()) mt-auto @endif">
             <x-icon name="settings" />
             {{ __('app.nav.my_password') }}
         </a>

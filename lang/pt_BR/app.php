@@ -23,6 +23,7 @@ return [
         'skip' => 'Pular para o conteúdo',
         'logout' => 'Sair',
         'my_password' => 'Minha senha',
+        'my_alerts' => 'Alertas por e-mail',
         'account' => 'Conta de :name',
         'account_menu' => 'Menu da conta',
     ],

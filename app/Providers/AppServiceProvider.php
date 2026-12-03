@@ -81,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
 
         // M6b: troca de senha e redefinição pelo Admin, por usuário (não por IP: o ataque seria com a sessão roubada).
         RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by('password-change|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('digest-unsubscribe', fn (Request $request) => Limit::perMinute(20)->by('digest-unsubscribe|'.$request->ip()));
         RateLimiter::for('password-reset-admin', fn (Request $request) => Limit::perMinute(10)->by('password-reset-admin|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
         // M1: contadores separados por tipo de operação (QA1-02, SEC1-02), por usuário.

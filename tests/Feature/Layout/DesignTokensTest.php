@@ -15,6 +15,11 @@ function bladeViews(): array
 
 it('uses no literal hex colors in Blade views', function () {
     foreach (bladeViews() as $name => $content) {
+        // E-mails (A03b) não carregam o CSS do sistema: cores e estilos ficam inline, por exigência dos clientes de e-mail.
+        if (str_starts_with($name, 'emails/')) {
+            continue;
+        }
+
         expect(preg_match('/(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/', $content, $m))
             ->toBe(0, "{$name}: ".($m[0] ?? ''));
     }
@@ -28,6 +33,13 @@ it('never uses unescaped Blade output', function () {
 
 it('uses no inline styles or scripts (CSP)', function () {
     foreach (bladeViews() as $name => $content) {
+        // A CSP vale para as páginas do sistema; o e-mail (A03b) é aberto fora dele e precisa de estilo inline.
+        if (str_starts_with($name, 'emails/')) {
+            expect($content)->not->toMatch('/<script\b/', $name);
+
+            continue;
+        }
+
         expect($content)->not->toMatch('/\sstyle=/', $name)
             ->and($content)->not->toMatch('/<style\b/', $name)
             ->and($content)->not->toMatch('/<script\b/', $name)
