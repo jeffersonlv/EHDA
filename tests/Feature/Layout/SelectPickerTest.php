@@ -8,21 +8,75 @@ use Illuminate\Support\Facades\File;
 /**
  * A02 (item 1): toda lista de seleção ganha a busca (x-picker) e o <select> nativo segue na página (sem JS tudo funciona).
  */
-it('marks every <select> of every view with x-picker', function () {
+/**
+ * Fim da tag <select ...>: ignora ">" dentro de aspas, de {{ }} / {!! !!} e de diretivas @nome(...).
+ */
+function selectTags(string $source): array
+{
+    $tags = [];
+    $length = strlen($source);
+
+    for ($pos = 0; ($start = strpos($source, '<select', $pos)) !== false; $pos = $start + 7) {
+        if (! preg_match('/[\s>]/', $source[$start + 7] ?? '')) {
+            continue; // <selection…>
+        }
+        $quote = null;
+        $paren = 0;
+        for ($i = $start + 7; $i < $length; $i++) {
+            $char = $source[$i];
+            if ($quote !== null) {
+                $quote = $char === $quote ? null : $quote;
+            } elseif (str_starts_with(substr($source, $i, 3), '{!!') || str_starts_with(substr($source, $i, 2), '{{')) {
+                $i = strpos($source, str_starts_with(substr($source, $i, 3), '{!!') ? '!!}' : '}}', $i) + 1;
+            } elseif ($char === '"' || $char === "'") {
+                $quote = $char;
+            } elseif ($char === '(') {
+                $paren++;
+            } elseif ($char === ')') {
+                $paren--;
+            } elseif ($char === '>' && $paren <= 0) {
+                break;
+            }
+        }
+        $tags[] = substr($source, $start, $i - $start + 1);
+    }
+
+    return $tags;
+}
+
+it('marks every <select> of every view with x-picker (tags parsed with quotes, Blade echoes and directives balanced)', function () {
     $missing = [];
     $total = 0;
 
     foreach (File::allFiles(resource_path('views')) as $file) {
-        preg_match_all('/<select\b[^>]*>/s', $file->getContents(), $matches);
-        foreach ($matches[0] as $tag) {
+        $source = $file->getContents();
+        $tags = selectTags($source);
+        // Nenhuma tag pode ter sido cortada nem perdida pelo parser.
+        expect(count($tags))->toBe(preg_match_all('/<select[\s>]/', $source), $file->getRelativePathname());
+        foreach ($tags as $tag) {
             $total++;
-            if (! str_contains($tag, 'x-picker')) {
+            if (! preg_match('/\sx-picker(\s|>|=)/', $tag)) {
                 $missing[] = $file->getRelativePathname().': '.substr($tag, 0, 60);
             }
         }
     }
 
-    expect($total)->toBeGreaterThanOrEqual(30)->and($missing)->toBe([]);
+    expect($total)->toBeGreaterThan(0)->and($missing)->toBe([]);
+});
+
+it('renders pages whose every <select> carries x-picker in the final HTML', function () {
+    $company = Company::factory()->create();
+    $admin = companyAdminFor($company);
+
+    foreach (['tenders.create', 'quotes.index', 'price-simulations.saved', 'products.index', 'documents.index'] as $route) {
+        $dom = new DOMDocument;
+        @$dom->loadHTML($this->actingAs($admin)->get(route($route))->assertOk()->getContent());
+        $selects = $dom->getElementsByTagName('select');
+        expect($selects->length)->toBeGreaterThan(0, $route);
+        foreach ($selects as $select) {
+            expect($select->hasAttribute('x-picker'))->toBeTrue($route.' #'.$select->getAttribute('id'));
+        }
+    }
 });
 
 it('renders x-form.select as a native select with the picker, keeping placeholder, required and disabled', function () {

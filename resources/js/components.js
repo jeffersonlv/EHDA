@@ -1,4 +1,4 @@
-import { awardedTotal, calculateTyped, explain, formatMilli, formatMoney, shownMoney, totalOf, formatPercent, parseMoney, parsePercent, parseQuantity } from './pricing.js';
+import { awardedTotal, calculateTyped, explain, displayComposition, formatMilli, formatMoney, shownMoney, totalOf, formatPercent, parseMoney, parsePercent, parseQuantity } from './pricing.js';
 
 // Componentes Alpine do EHDA. Build CSP (@alpinejs/csp): sem eval/new Function, então
 // toda a lógica fica aqui e o HTML só referencia propriedades e métodos.
@@ -295,7 +295,7 @@ export const sessionWarning = () => ({
 // Opcionais por <option>: data-label (texto mostrado), data-meta (2ª linha, também pesquisável).
 const PICKER_LIMIT = 100;
 let pickerSeq = 0;
-const fold = (text) => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR').trim();
+const fold = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
 const optionLabel = (option) => String(option.dataset?.label ?? option.textContent ?? '').trim();
 const optionGroup = (option) => (option.parentElement?.tagName === 'OPTGROUP' ? (option.parentElement.label ?? '') : '');
 
@@ -309,6 +309,8 @@ export const selectPicker = (select, doc = globalThis.document) => ({
     input: null,
     list: null,
     wrap: null,
+    status: null,
+    formReset: null,
     observer: null,
     reposition: null,
     mount() {
@@ -337,7 +339,12 @@ export const selectPicker = (select, doc = globalThis.document) => ({
         caret.setAttribute('aria-hidden', 'true');
         caret.className = 'pointer-events-none absolute right-3 top-[calc(50%+0.1875rem)] -translate-y-1/2 text-xs text-ink-muted';
         caret.textContent = '▾';
-        wrap.append(input, caret, list);
+        const status = doc.createElement('div');
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        status.className = 'sr-only';
+        wrap.append(input, caret, list, status);
+        this.status = status;
         select.after(wrap);
         this.input = input;
         this.list = list;
@@ -362,6 +369,16 @@ export const selectPicker = (select, doc = globalThis.document) => ({
         input.addEventListener('input', (event) => this.typed(event));
         input.addEventListener('keydown', (event) => this.keydown(event));
         input.addEventListener('blur', () => this.leave());
+        // O campo de busca é só do componente: seus input/change não podem subir (filtros com envio automático
+        // e outros x-on:change de ancestrais só reagem ao <select> de verdade).
+        ['input', 'change'].forEach((type) => input.addEventListener(type, (event) => event.stopPropagation()));
+        // Arrastar a barra de rolagem da lista não pode tirar o foco do campo (fecharia a lista).
+        list.addEventListener('mousedown', (event) => event.preventDefault());
+        // form.reset() restaura o <select> sem evento: o campo acompanha.
+        if (select.form) {
+            this.formReset = () => setTimeout(() => this.sync());
+            select.form.addEventListener('reset', this.formReset);
+        }
         this.reposition = () => this.place();
         if (typeof MutationObserver !== 'undefined') {
             this.observer = new MutationObserver(() => this.refresh());
@@ -373,6 +390,9 @@ export const selectPicker = (select, doc = globalThis.document) => ({
     },
     destroy() {
         this.observer?.disconnect?.();
+        if (this.formReset) {
+            this.select.form?.removeEventListener?.('reset', this.formReset);
+        }
         this.closeList();
         this.wrap?.remove?.();
     },
@@ -442,30 +462,48 @@ export const selectPicker = (select, doc = globalThis.document) => ({
     render() {
         const list = this.list;
         list.replaceChildren();
+        const empty = doc.documentElement?.dataset?.pickerEmpty ?? 'Nenhum resultado';
+        const note = (text) => {
+            // Visível, mas fora da semântica de opções; o anúncio vai pela região aria-live.
+            const item = doc.createElement('li');
+            item.setAttribute('role', 'presentation');
+            item.setAttribute('aria-hidden', 'true');
+            item.className = 'px-3 py-2 text-sm text-ink-muted';
+            item.textContent = text;
+            list.appendChild(item);
+        };
         if (this.results.length === 0) {
-            const empty = doc.createElement('li');
-            empty.setAttribute('role', 'presentation');
-            empty.className = 'px-3 py-2 text-sm text-ink-muted';
-            empty.textContent = doc.documentElement?.dataset?.pickerEmpty ?? 'Nenhum resultado';
-            list.appendChild(empty);
+            note(empty);
+            this.status.textContent = empty;
             this.input.removeAttribute('aria-activedescendant');
             return;
         }
         let group = '';
+        let container = list;
         this.results.forEach((option, index) => {
             const name = optionGroup(option);
-            if (name !== '' && name !== group) {
-                const header = doc.createElement('li');
-                header.setAttribute('role', 'presentation');
-                header.className = 'px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-ink-muted';
-                header.textContent = name;
-                list.appendChild(header);
+            if (name !== group) {
+                group = name;
+                container = list;
+                if (name !== '') {
+                    container = doc.createElement('ul');
+                    container.setAttribute('role', 'group');
+                    container.id = `${this.uid}-grp-${index}`;
+                    const header = doc.createElement('li');
+                    header.id = `${container.id}-label`;
+                    header.setAttribute('role', 'presentation');
+                    header.className = 'px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-ink-muted';
+                    header.textContent = name;
+                    container.setAttribute('aria-labelledby', header.id);
+                    container.append(header);
+                    list.appendChild(container);
+                }
             }
-            group = name;
             const item = doc.createElement('li');
             item.id = `${this.uid}-opt-${index}`;
             item.setAttribute('role', 'option');
-            item.setAttribute('aria-selected', index === this.active ? 'true' : 'false');
+            // aria-selected = a opção escolhida (valor do <select>); a ativa vai em aria-activedescendant.
+            item.setAttribute('aria-selected', option.value === this.select.value ? 'true' : 'false');
             if (option.disabled) {
                 item.setAttribute('aria-disabled', 'true');
             }
@@ -486,18 +524,17 @@ export const selectPicker = (select, doc = globalThis.document) => ({
                 event.preventDefault();
                 this.choose(index);
             });
-            list.appendChild(item);
+            container.appendChild(item);
         });
+        this.status.textContent = '';
         if (this.more > 0) {
-            const note = doc.createElement('li');
-            note.setAttribute('role', 'presentation');
-            note.className = 'px-3 py-2 text-xs text-ink-muted';
-            note.textContent = (doc.documentElement?.dataset?.pickerMore ?? 'Há mais :count opções: digite para refinar.').replace(':count', String(this.more));
-            list.appendChild(note);
+            const text = (doc.documentElement?.dataset?.pickerMore ?? 'Há mais :count opções: digite para refinar.').replace(':count', String(this.more));
+            note(text);
+            this.status.textContent = text;
         }
         if (this.active >= 0) {
             this.input.setAttribute('aria-activedescendant', `${this.uid}-opt-${this.active}`);
-            list.querySelector?.('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
+            list.querySelector?.(`#${this.uid}-opt-${this.active}`)?.scrollIntoView?.({ block: 'nearest' });
         } else {
             this.input.removeAttribute('aria-activedescendant');
         }
@@ -1031,10 +1068,12 @@ export const priceCalculator = () => ({
         // Total acima de 2^53 é aproximado (igual ao servidor): a tela mostra "—".
         this.totalText = r.finalTotalCents > 9007199254740991n ? '—' : formatMoney(r.finalTotalCents);
         const q = r.quantityMilli;
-        this.costLegend = shownMoney(totalOf(r.costCents, q));
-        this.freightLegend = shownMoney(r.freightCents);
-        this.taxLegend = `${shownMoney(totalOf(r.taxAtFinalCents, q))} · ${formatPercent(r.taxBp)}`;
-        this.marginLegend = margins ? `${shownMoney(totalOf(r.marginAtFinalCents, q))} · ${formatPercent(r.marginBp)}` : formatPercent(r.marginBp);
+        const parts = displayComposition(r);
+        const part = (key) => (parts === null ? '—' : formatMoney(parts[key]));
+        this.costLegend = part('cost');
+        this.freightLegend = part('freight');
+        this.taxLegend = `${part('tax')} · ${formatPercent(r.taxBp)}`;
+        this.marginLegend = margins ? `${part('margin')} · ${formatPercent(r.marginBp)}` : formatPercent(r.marginBp);
         this.referenceText = r.referenceCents === null ? '—' : shownMoney(totalOf(r.referenceCents, q));
         this.costFreightText = r.referenceCents === null ? '—' : shownMoney(totalOf(r.costCents, q) + r.freightCents);
         this.taxReferenceText = r.referenceCents === null ? '—' : shownMoney(totalOf(r.taxAtReferenceCents, q));

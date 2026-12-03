@@ -14,6 +14,7 @@
     $money = fn (int|float|null $cents) => $cents === null || is_float($cents) ? $dash : Money::format($cents);
     // Composição e referência em totais na quantidade (frete sempre total).
     $totalOf = fn (?int $cents) => $r === null || $cents === null ? null : PriceCalculator::totalOf($cents, $i->quantityMilli);
+    $composition = $r === null ? null : PriceCalculator::displayComposition($r);
     $pct = fn (?int $bp) => $bp === null ? $dash : Money::formatPercent($bp);
     $steps = $r !== null ? PriceExplanation::steps($r, $margins) : ['step1' => '', 'step2' => null, 'step3' => null];
     $unit = trim((string) ($quote?->unit ?? $item?->unit ?? ''));
@@ -118,10 +119,10 @@
                         <p class="field-label">{{ __('price_simulations.composition') }}</p>
                         <x-pricing.composition-bar :result="$r" />
                         <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-800" aria-hidden="true"></span>{{ __('price_simulations.cost_short') }}</dt><dd class="font-medium tabular-nums" x-text="costLegend">{{ $r ? $money($totalOf($i->costCents)) : '' }}</dd></div>
-                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-500" aria-hidden="true"></span>{{ __('price_simulations.freight_short') }}</dt><dd class="font-medium tabular-nums" x-text="freightLegend">{{ $r ? $money($i->freightCents) : '' }}</dd></div>
-                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-warning-border" aria-hidden="true"></span>{{ __('price_simulations.tax_short') }}</dt><dd class="font-medium tabular-nums" x-text="taxLegend">{{ $r ? $money($totalOf($r->taxAtFinalCents)).' · '.$pct($i->taxBp) : '' }}</dd></div>
-                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-success-border" aria-hidden="true"></span>{{ __('price_simulations.margin_short') }}</dt><dd class="font-medium tabular-nums" x-text="marginLegend">{{ $r ? ($margins ? $money($totalOf($r->marginAtFinalCents)).' · ' : '').$pct($i->marginBp) : '' }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-800" aria-hidden="true"></span>{{ __('price_simulations.cost_short') }}</dt><dd class="font-medium tabular-nums" x-text="costLegend">{{ $r ? $money($composition['cost'] ?? null) : '' }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-500" aria-hidden="true"></span>{{ __('price_simulations.freight_short') }}</dt><dd class="font-medium tabular-nums" x-text="freightLegend">{{ $r ? $money($composition['freight'] ?? null) : '' }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-warning-border" aria-hidden="true"></span>{{ __('price_simulations.tax_short') }}</dt><dd class="font-medium tabular-nums" x-text="taxLegend">{{ $r ? $money($composition['tax'] ?? null).' · '.$pct($i->taxBp) : '' }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-success-border" aria-hidden="true"></span>{{ __('price_simulations.margin_short') }}</dt><dd class="font-medium tabular-nums" x-text="marginLegend">{{ $r ? ($margins ? $money($composition['margin'] ?? null).' · ' : '').$pct($i->marginBp) : '' }}</dd></div>
                         </dl>
                     </div>
 

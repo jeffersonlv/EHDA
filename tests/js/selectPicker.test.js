@@ -28,6 +28,7 @@ class El {
     dispatchEvent(e) { (this.listeners[e.type] ?? []).forEach((f) => f(e)); }
     getBoundingClientRect() { return { left: 0, top: 0, bottom: 40, width: 300 }; }
     focus() { this.focused = true; }
+    removeEventListener() {}
 }
 
 const makeOption = (value, text, extra = {}) => Object.assign(new El('option'), { value, textContent: text, disabled: false }, extra);
@@ -41,7 +42,9 @@ function build(optionList, { selected = '', required = false } = {}) {
     select.classList = { add: (c) => { select.className += ` ${c}`; } };
     optionList.forEach((o) => select.appendChild(o));
     select.value = selected;
+    select.form = new El('form');
     Object.defineProperty(select, 'selectedOptions', { get: () => select.options.filter((o) => o.value === select.value) });
+    globalThis.setTimeout = (fn) => fn();
     const doc = { createElement: (t) => new El(t), querySelector: () => null, documentElement: { dataset: { pickerEmpty: 'Nenhum resultado' } } };
     globalThis.Event = class { constructor(type) { this.type = type; } };
     const picker = selectPicker(select, doc);
@@ -87,6 +90,7 @@ describe('selectPicker', () => {
         picker.openList('xyz');
         expect(picker.results).toEqual([]);
         expect(picker.list.children[0].textContent).toBe('Nenhum resultado');
+        expect(picker.list.children[0].attrs.role).toBe('presentation');
     });
 
     it('selects with the keyboard, updating the native select and dispatching change', () => {
@@ -186,7 +190,56 @@ describe('selectPicker', () => {
         const { picker } = build([sp]);
         sp.parentElement = group;
         picker.openList('');
-        expect(picker.list.children[0].textContent).toBe('Sudeste');
-        expect(picker.list.children[1].attrs.role).toBe('option');
+        expect(picker.list.children[0].attrs.role).toBe('group');
+        expect(picker.list.children[0].children[0].textContent).toBe('Sudeste');
+        expect(picker.list.children[0].children[1].attrs.role).toBe('option');
+    });
+
+    it('keeps the search field events inside the component (REV11-01)', () => {
+        const { select, picker } = build(cities());
+        const outside = vi.fn();
+        const stop = vi.fn();
+        // O campo de texto dispara input/change nativos; nenhum pode subir até um <form x-on:change>.
+        picker.input.dispatchEvent({ type: 'change', stopPropagation: stop });
+        picker.input.dispatchEvent({ type: 'input', target: picker.input, stopPropagation: stop });
+        expect(stop).toHaveBeenCalledTimes(2);
+        // O <select> de verdade ainda dispara um único change ao escolher.
+        select.addEventListener('change', outside);
+        picker.openList('');
+        picker.choose(1);
+        expect(outside).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not close the list when its scrollbar is dragged (REV11-04)', () => {
+        const { picker } = build(cities());
+        const down = { type: 'mousedown', preventDefault: vi.fn() };
+        picker.list.dispatchEvent(down);
+        expect(down.preventDefault).toHaveBeenCalled();
+    });
+
+    it('re-syncs the label after form.reset() (REV11-03)', () => {
+        const { select, picker } = build(cities(), { selected: 'sp' });
+        expect(picker.input.value).toBe('São Paulo');
+        select.value = '';
+        select.form.dispatchEvent({ type: 'reset' });
+        expect(picker.input.value).toBe('Todos');
+    });
+
+    it('keeps group headers and the empty message outside the option semantics (REV11-05)', () => {
+        const group = new El('optgroup');
+        group.label = 'Sudeste';
+        const sp = makeOption('sp', 'São Paulo');
+        const { picker, select } = build([makeOption('bh', 'Belo Horizonte'), sp], { selected: 'bh' });
+        sp.parentElement = group;
+        picker.openList('');
+        const grp = picker.list.children.find((c) => c.attrs.role === 'group');
+        expect(grp.attrs['aria-labelledby']).toBe(grp.children[0].id);
+        expect(grp.children[1].attrs.role).toBe('option');
+        const options = picker.list.children.filter((c) => c.attrs.role === 'option');
+        expect(options[0].attrs['aria-selected']).toBe('true'); // escolhida, não a ativa
+        expect(select.value).toBe('bh');
+        picker.openList('xyz');
+        expect(picker.list.children.some((c) => c.attrs.role === 'option')).toBe(false);
+        expect(picker.status.textContent).toBe('Nenhum resultado');
     });
 });

@@ -94,7 +94,7 @@ it('shows the server-side preview: price versus target, best other price and tot
     Quote::factory()->forSupplier(Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Limpamais']))->state(['product_id' => $this->w['product']->id])->answered('11.20', 10, '320.00')->create();
 
     $this->actingAs($this->admin)->get(route('quotes.show', $this->quote))->assertOk()
-        ->assertSee('+1,3% (+R$ 0,15)')->assertSee('R$ 11,20 · Limpamais')->assertSee('R$ 4.900,00')->assertSee('Custo total (400 Galão + frete)')
+        ->assertSee('+1,3% (+R$ 0,15)')->assertSee('R$ 11,20 · Limpamais')->assertSee('R$ 4.900,00')->assertSee('Custo total (400 Galão + frete total)')
         ->assertSee('Ver comparativo')->assertSee('Simular na calculadora');
 });
 

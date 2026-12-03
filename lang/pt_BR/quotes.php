@@ -164,7 +164,7 @@ return [
         'vs_target' => 'Preço vs. alvo',
         'best' => 'Melhor preço dos outros orçamentos',
         'no_other' => 'Nenhum outro respondido',
-        'total' => 'Custo total (:quantity :unit + frete)',
+        'total' => 'Custo total (:quantity :unit + frete total)',
     ],
 
     'compare' => [
@@ -202,7 +202,7 @@ return [
         'requested_on' => 'solicitado :date',
         'freight_missing' => 'Frete total não informado',
         'other_quantity' => 'pedido para :quantity :unit',
-        'note' => 'Custo total = preço unitário × quantidade de referência + frete. Tributo exibido como informado pelo fornecedor.',
+        'note' => 'Custo total = preço unitário × quantidade de referência + frete total. Tributo exibido como informado pelo fornecedor.',
     ],
 
     'flash' => [

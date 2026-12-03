@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { calculate, calculateTyped, explain, formatMilli, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity, roundDiv } from '../../resources/js/pricing.js';
+import { calculate, calculateTyped, displayComposition, explain, formatMilli, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity, roundDiv } from '../../resources/js/pricing.js';
 import { priceCalculator } from '../../resources/js/components.js';
 
 // A01: o frete é TOTAL (R$ 0,80 por unidade × 400 = R$ 320,00).
@@ -150,5 +150,17 @@ describe('priceCalculator component contract', () => {
         for (const handler of [...blade.matchAll(/x-on:input="([A-Za-z]+)"/g)].map((match) => match[1])) {
             expect(typeof component[handler], handler).toBe('function');
         }
+    });
+});
+
+describe('composition parts add up to the total shown (REV11-02)', () => {
+    const base = { cost: '12,00', freight: '1003,00', taxPct: '15', marginPct: '10', referencePrice: '' };
+
+    it.each(['3', '150', '400', '1000', '3000', '7,5'])('quantity %s: custo + frete + tributo + margem = total', (quantity) => {
+        const r = calculateTyped({ ...base, quantity });
+        const parts = displayComposition(r);
+        expect(parts.cost + parts.freight + parts.tax + parts.margin).toBe(parts.total);
+        expect(parts.total).toBe(r.finalTotalCents);
+        expect(parts.freight).toBe(r.freightCents);
     });
 });

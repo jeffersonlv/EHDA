@@ -158,6 +158,27 @@ final class PriceCalculator
      * roundDiv(cents×q, 1000): exato em int; acima de 2^53 devolve o double mais próximo do valor exato (soma em
      * blocos de 10^7 e conversão do texto decimal, sem passar por float intermediário).
      */
+    /**
+     * Composição exibida do total (A02/REV11-02): custo, frete, tributo e margem em totais na quantidade, com a margem
+     * como resto (total − custo − frete − tributo) para as partes fecharem exatamente com o total mostrado.
+     * Só exibição: os valores guardados não mudam. Null quando algum total passa de 2^53 (a tela mostra "—").
+     *
+     * @return array{cost: int, freight: int, tax: int, margin: int, total: int}|null
+     */
+    public static function displayComposition(PriceResult $r): ?array
+    {
+        $i = $r->input;
+        $cost = self::totalOf($i->costCents, $i->quantityMilli);
+        $tax = self::totalOf($r->taxAtFinalCents, $i->quantityMilli);
+        $total = $r->finalTotalCents;
+
+        if (is_float($cost) || is_float($tax) || is_float($total)) {
+            return null;
+        }
+
+        return ['cost' => $cost, 'freight' => $i->freightCents, 'tax' => $tax, 'margin' => $total - $cost - $i->freightCents - $tax, 'total' => $total];
+    }
+
     public static function totalOf(int $cents, int $milli): int|float
     {
         $whole = intdiv($milli, 1000);

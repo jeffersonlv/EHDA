@@ -152,7 +152,7 @@ return [
 
     'purchase' => [
         'step_title' => '2. Compra por item de empenho',
-        'step_hint' => 'Uma compra por item de empenho: fornecedor, valor unitário, frete e prazo. A quantidade é a do empenho.',
+        'step_hint' => 'Uma compra por item de empenho: fornecedor, valor unitário, frete total e prazo. A quantidade é a do empenho.',
         'item' => 'Item',
         'supplier' => 'Fornecedor',
         'supplier_hidden' => 'Fornecedor',
@@ -206,19 +206,19 @@ return [
         'supplier_invalid' => 'Escolha um fornecedor válido.',
         'date_invalid' => 'Informe uma data de compra válida.',
         'cost_invalid' => 'Informe um valor unitário maior que zero, com até 2 casas decimais.',
-        'freight_invalid' => 'Informe o frete (0 se incluso), com até 2 casas decimais.',
+        'freight_invalid' => 'Informe o frete total (0 se incluso), com até 2 casas decimais.',
         'days_invalid' => 'Informe um prazo de 0 a 999 dias.',
         'tax_invalid' => 'Informe um tributo de 0 a 99,99%, com até 2 casas decimais.',
         'quote_not_found' => 'Escolha um orçamento válido.',
         'supplier_not_quote' => 'O fornecedor da compra deve ser o do orçamento escolhido.',
-        'freight_not_apportioned' => 'Não foi possível ratear o frete do orçamento pela quantidade empenhada. Informe o frete.',
+        'freight_not_apportioned' => 'Não foi possível ratear o frete total do orçamento pela quantidade empenhada. Informe o frete total.',
         'quote_awaiting' => 'O orçamento ainda não foi respondido.',
         'quote_other_product' => 'O orçamento é de outro produto.',
     ],
 
     'margin' => [
         'step_title' => '3. Margem por item e consolidada',
-        'step_hint' => 'Margem bruta = venda − (compra + frete). Margem calculada desconta o tributo estimado. A margem tributada voltará com a nota fiscal.',
+        'step_hint' => 'Margem bruta = venda − (compra + frete total). Margem calculada desconta o tributo estimado. A margem tributada voltará com a nota fiscal.',
         'item' => 'Item',
         'sale' => 'Venda',
         'cost' => 'Custo + frete total',

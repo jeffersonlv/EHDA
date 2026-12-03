@@ -228,6 +228,16 @@ export const approximate = (value) => (value > MAX_EXACT_TOTAL ? BigInt(Number(v
 // Valor unitário (centavos) × quantidade (milésimos) = total na quantidade, meio-para-cima (espelho de PriceCalculator::totalOf).
 // Acima de 2^53 − 1 a tela mostra "—" (igual ao servidor).
 export const totalOf = (cents, quantityMilli) => roundDiv(cents * quantityMilli, 1000n);
+// Composição exibida do total (espelho de PriceCalculator::displayComposition): a margem é o resto, para as partes fecharem com o total.
+export const displayComposition = (r) => {
+    const cost = totalOf(r.costCents, r.quantityMilli);
+    const tax = totalOf(r.taxAtFinalCents, r.quantityMilli);
+    const total = r.finalTotalCents;
+    if ([cost, tax, total].some((value) => value > MAX_EXACT_TOTAL)) {
+        return null;
+    }
+    return { cost, freight: r.freightCents, tax, margin: total - cost - r.freightCents - tax, total };
+};
 export const shownMoney = (cents) => (cents > MAX_EXACT_TOTAL ? '—' : formatMoney(cents));
 
 const LABELS = { worth_it: 'Compensa', not_worth_it: 'Não compensa' };

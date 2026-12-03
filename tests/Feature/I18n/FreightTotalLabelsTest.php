@@ -35,6 +35,19 @@ it('labels every freight field and column as total freight', function () {
         ->and(__('price_simulations.export.freight'))->toBe('Frete total');
 });
 
+it('never says freight without "total" in the freight help texts of quotes and purchases', function () {
+    foreach ([lang_path('pt_BR/quotes.php'), lang_path('pt_BR/post_sale.php')] as $file) {
+        foreach (preg_split('/\R/', File::get($file)) as $number => $line) {
+            // Linhas com a palavra "frete" (ignora chaves e nomes técnicos): o texto precisa dizer "frete total" ou ser rótulo curto de coluna.
+            if (preg_match("/=> '[^']*\bfrete\b(?! total)/iu", $line) && ! preg_match('/frete total/iu', $line)) {
+                $offenders[] = basename($file).':'.($number + 1);
+            }
+        }
+    }
+
+    expect($offenders ?? [])->toBe([]);
+});
+
 it('no longer exposes a per-unit freight in the price result', function () {
     expect(method_exists(PriceResult::class, 'freightPerUnitCents'))->toBeFalse();
 });
