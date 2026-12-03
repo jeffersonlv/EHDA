@@ -107,7 +107,9 @@ describe('priceCalculator component contract', () => {
         expect(component.verdictLabel).toBe('Compensa');
         expect(component.verdictClass).toBe('badge badge-success');
         expect(component.verdictText).toBe('Supera (15,00%).');
-        expect(component.marginLegend).toBe('R$ 2,36 · 15,00%');
+        expect(component.marginLegend).toBe('R$ 944,00 · 15,00%');
+        expect(component.freightLegend).toBe('R$ 320,00'); // frete total, não por unidade
+        expect(component.costFreightText).toBe('R$ 4.800,00');
         expect(component.step3Text).toBe('24,47% ≥ 15,00% → Compensa');
         expect(component.blocked).toBe(false);
         expect(component.noError).toBe(true);
