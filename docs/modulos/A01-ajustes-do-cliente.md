@@ -10,3 +10,13 @@
 | 4 | Cadastrar órgão, segmento e produto sem sair do edital | Hoje o formulário do edital tem só links que abrem outra página (perde o que foi digitado). | Botão "+ Novo" ao lado do órgão e do produto de cada item, abrindo uma janela (modal) com o formulário curto; ao salvar, a opção já vem selecionada. O modal de produto permite criar o segmento na hora. Só aparece para quem tem "Criar" no módulo; mesmas validações e auditoria do cadastro normal. |
 | 5 | No "Informar resultado" do pós-venda, o cálculo não aparece | No código atual o total por item e o resumo aparecem (conferido no navegador: R$ 27.600,00 + R$ 21.000,00 = R$ 48.600,00). A homologação ainda roda a versão do M5a, que tinha um erro na quantidade usada nesse cálculo, corrigido no M6a (R1b). | Conferir na homologação depois do próximo deploy; se ainda falhar, corrigir neste lote. **Aguardando confirmação** de qual tela/cálculo (ver perguntas). |
 | 6 | Na calculadora, frete sobre o total, não por unidade | Hoje o frete é por unidade e a fórmula é (custo + frete) ÷ (1 − tributo − margem). | Campo vira **"Frete total"**; preço final unitário = ⌈(custo × qtd + frete total) ÷ (qtd × (1 − tributo − margem))⌉ ao centavo, em inteiros (sem arredondar o frete por unidade no meio). Margem líquida e veredito calculados sobre os totais na referência. Origem do orçamento copia o frete total (sem dividir). **Simulações já salvas:** frete convertido para total (frete × quantidade), para manter o resultado delas. Novos casos de teste gerados pelo diretor; texto do bloco "Como o cálculo é feito" atualizado. |
+
+## Respostas de Jef (03/12/2026)
+
+- **Item 3:** "pesquisar o projeto" = **pesquisar o produto**: no item do edital, campo de busca de produto (digitar parte do nome e escolher) no lugar da lista longa; na lista de Produtos, a busca já existe por nome — incluir também o segmento.
+- **UASG no edital:** **obrigatória**, 6 dígitos.
+- **Item 5:** na homologação o total **não apareceu para um item** (os outros apareceram). O dev deve reproduzir na versão atual com todos os estados de linha (travado por empenho, vencido sem preço, preço com espaços/"R$", quantidade fracionada ou com milhar, usuário sem Editar, celular) e corrigir o caso que falhar; o diretor confere na homologação após o deploy.
+
+## Fixture do item 6
+
+`tests/Fixtures/price-calculator-cases.json` regenerada pelo diretor com o frete **total** (regra em `rule`): os 23 casos do M4 com o frete convertido para total + 10 casos novos (frete que não divide exato, quantidade fracionada, frete zero, q = 1 igual à fórmula antiga, frete negativo/3 casas inválidos). O exemplo do protótipo continua dando R$ 15,69.

@@ -1,11 +1,11 @@
 {
-  "rule": "ADR-0007 + M4 §2.1 (final: ceilDiv; demais saídas: roundDiv meio-para-cima). Valores em centavos, bp (centésimos de %) e milésimos.",
+  "rule": "A01 (03/12/2026): frete é TOTAL. final = ceilDiv((custo×q + frete×1000)×10000, q×(10000−t−m)) em centavos/milésimos/bp, sem arredondar o frete por unidade no meio; tributo no final = roundDiv(final×t,10000); margem no final (unit.) = roundDiv((final−tributo)×q − custo×q − frete×1000, q); total = roundDiv(final×q,1000). Na referência: num = (ref − roundDiv(ref×t,10000) − custo)×q − frete×1000; margem líquida unit. = roundDiv(num,q); bp = roundDiv(num×10000, ref×q); total = roundDiv(num,1000); compensa se bp ≥ margem. roundDiv meio-para-cima afastando de zero. Com q=1 coincide com a fórmula do M4. Gerado pelo diretor com Python (inteiros), independente do código.",
   "cases": [
     {
-      "name": "exemplo do protótipo",
+      "name": "exemplo do protótipo (frete convertido para total)",
       "input": {
         "cost": "11.20",
-        "freight": "0.80",
+        "freight": "320.00",
         "tax_pct": "8.5",
         "margin_pct": "15",
         "reference_price": "17.90",
@@ -24,10 +24,10 @@
       }
     },
     {
-      "name": "sem preço de referência: sem veredito",
+      "name": "sem preço de referência: sem veredito (frete convertido para total)",
       "input": {
         "cost": "11.20",
-        "freight": "0.80",
+        "freight": "320.00",
         "tax_pct": "8.5",
         "margin_pct": "15",
         "reference_price": null,
@@ -46,10 +46,10 @@
       }
     },
     {
-      "name": "P3: teto ao centavo garante a margem",
+      "name": "P3: teto ao centavo garante a margem (frete convertido para total)",
       "input": {
         "cost": "1.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "17",
         "margin_pct": "15",
         "reference_price": "1.48",
@@ -68,10 +68,10 @@
       }
     },
     {
-      "name": "P3: referência abaixo do final não compensa",
+      "name": "P3: referência abaixo do final não compensa (frete convertido para total)",
       "input": {
         "cost": "1.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "17",
         "margin_pct": "15",
         "reference_price": "1.47",
@@ -90,10 +90,10 @@
       }
     },
     {
-      "name": "frete zero e tributo zero",
+      "name": "frete zero e tributo zero (frete convertido para total)",
       "input": {
         "cost": "10.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "0",
         "margin_pct": "10",
         "reference_price": "12.00",
@@ -112,10 +112,10 @@
       }
     },
     {
-      "name": "margem zero",
+      "name": "margem zero (frete convertido para total)",
       "input": {
         "cost": "10.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "10",
         "margin_pct": "0",
         "reference_price": "11.12",
@@ -134,10 +134,10 @@
       }
     },
     {
-      "name": "tributo e margem zero: final = custo + frete",
+      "name": "tributo e margem zero: final = custo + frete (frete convertido para total)",
       "input": {
         "cost": "10.00",
-        "freight": "1.50",
+        "freight": "4.50",
         "tax_pct": "0",
         "margin_pct": "0",
         "reference_price": "11.50",
@@ -156,10 +156,10 @@
       }
     },
     {
-      "name": "igual compensa (margem exatamente a desejada)",
+      "name": "igual compensa (margem exatamente a desejada) (frete convertido para total)",
       "input": {
         "cost": "8.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "0",
         "margin_pct": "20",
         "reference_price": "10.00",
@@ -178,10 +178,10 @@
       }
     },
     {
-      "name": "margem líquida negativa",
+      "name": "margem líquida negativa (frete convertido para total)",
       "input": {
         "cost": "10.00",
-        "freight": "2.00",
+        "freight": "10.00",
         "tax_pct": "18",
         "margin_pct": "10",
         "reference_price": "11.00",
@@ -200,7 +200,7 @@
       }
     },
     {
-      "name": "divisão exata não sobe centavo",
+      "name": "divisão exata não sobe centavo (frete convertido para total)",
       "input": {
         "cost": "9.00",
         "freight": "1.00",
@@ -222,10 +222,10 @@
       }
     },
     {
-      "name": "meio-para-cima no tributo da referência",
+      "name": "meio-para-cima no tributo da referência (frete convertido para total)",
       "input": {
         "cost": "1.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "12.5",
         "margin_pct": "0",
         "reference_price": "1.01",
@@ -244,10 +244,10 @@
       }
     },
     {
-      "name": "custo mínimo",
+      "name": "custo mínimo (frete convertido para total)",
       "input": {
         "cost": "0.01",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "0",
         "margin_pct": "0",
         "reference_price": "0.01",
@@ -266,10 +266,10 @@
       }
     },
     {
-      "name": "tributo + margem 99,99%",
+      "name": "tributo + margem 99,99% (frete convertido para total)",
       "input": {
         "cost": "1.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "50",
         "margin_pct": "49.99",
         "reference_price": "1.00",
@@ -288,7 +288,7 @@
       }
     },
     {
-      "name": "valores altos dentro do limite",
+      "name": "valores altos dentro do limite (frete convertido para total)",
       "input": {
         "cost": "99999999.99",
         "freight": "99999999.99",
@@ -298,19 +298,11 @@
         "quantity": "1"
       },
       "expected": {
-        "final_cents": 24999999998,
-        "tax_at_final_cents": 2500000000,
-        "margin_at_final_cents": 2500000000,
-        "final_total_cents": 24999999998,
-        "tax_at_reference_cents": 3000000000,
-        "net_margin_cents": 7000000002,
-        "net_margin_bp": 2333,
-        "verdict": "worth_it",
-        "net_margin_total_cents": 7000000002
+        "error": "price_out_of_range"
       }
     },
     {
-      "name": "final acima de decimal(14,2)",
+      "name": "final acima de decimal(14,2) (frete convertido para total)",
       "input": {
         "cost": "99999999.99",
         "freight": "99999999.99",
@@ -324,10 +316,10 @@
       }
     },
     {
-      "name": "quantidade fracionária",
+      "name": "quantidade fracionária (frete convertido para total)",
       "input": {
         "cost": "3.33",
-        "freight": "0.17",
+        "freight": "0.42",
         "tax_pct": "5",
         "margin_pct": "5",
         "reference_price": "4.10",
@@ -340,16 +332,16 @@
         "final_total_cents": 973,
         "tax_at_reference_cents": 21,
         "net_margin_cents": 39,
-        "net_margin_bp": 951,
+        "net_margin_bp": 956,
         "verdict": "worth_it",
         "net_margin_total_cents": 98
       }
     },
     {
-      "name": "quantidade com 3 casas",
+      "name": "quantidade com 3 casas (frete convertido para total)",
       "input": {
         "cost": "1.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "0",
         "margin_pct": "0",
         "reference_price": "1.00",
@@ -368,10 +360,10 @@
       }
     },
     {
-      "name": "total estoura: total nulo",
+      "name": "total estoura: total nulo (frete convertido para total)",
       "input": {
         "cost": "99999999.99",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "0",
         "margin_pct": "0",
         "reference_price": "99999999.99",
@@ -381,7 +373,7 @@
         "final_cents": 9999999999,
         "tax_at_final_cents": 0,
         "margin_at_final_cents": 0,
-        "final_total_cents": null,
+        "final_total_cents": 99999999989990000000,
         "tax_at_reference_cents": 0,
         "net_margin_cents": 0,
         "net_margin_bp": 0,
@@ -390,10 +382,10 @@
       }
     },
     {
-      "name": "tributo + margem = 100%: erro",
+      "name": "tributo + margem = 100%: erro (frete convertido para total)",
       "input": {
         "cost": "10.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "50",
         "margin_pct": "50",
         "reference_price": null,
@@ -404,10 +396,10 @@
       }
     },
     {
-      "name": "custo zero: erro",
+      "name": "custo zero: erro (frete convertido para total)",
       "input": {
         "cost": "0",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "10",
         "margin_pct": "10",
         "reference_price": null,
@@ -418,10 +410,10 @@
       }
     },
     {
-      "name": "referência zero: erro",
+      "name": "referência zero: erro (frete convertido para total)",
       "input": {
         "cost": "10.00",
-        "freight": "0",
+        "freight": "0.00",
         "tax_pct": "10",
         "margin_pct": "10",
         "reference_price": "0",
@@ -432,10 +424,10 @@
       }
     },
     {
-      "name": "percentuais com 2 casas",
+      "name": "percentuais com 2 casas (frete convertido para total)",
       "input": {
         "cost": "12.34",
-        "freight": "0.56",
+        "freight": "5.60",
         "tax_pct": "8.25",
         "margin_pct": "12.75",
         "reference_price": "16.90",
@@ -454,7 +446,7 @@
       }
     },
     {
-      "name": "frete maior que o custo",
+      "name": "frete maior que o custo (frete convertido para total)",
       "input": {
         "cost": "1.00",
         "freight": "5.00",
@@ -473,6 +465,210 @@
         "net_margin_bp": 1500,
         "verdict": "worth_it",
         "net_margin_total_cents": 120
+      }
+    },
+    {
+      "name": "frete não divide exato por item (100,00 em 3)",
+      "input": {
+        "cost": "10.00",
+        "freight": "100.00",
+        "tax_pct": "10",
+        "margin_pct": "20",
+        "reference_price": "65.00",
+        "quantity": "3"
+      },
+      "expected": {
+        "final_cents": 6191,
+        "tax_at_final_cents": 619,
+        "margin_at_final_cents": 1239,
+        "final_total_cents": 18573,
+        "tax_at_reference_cents": 650,
+        "net_margin_cents": 1517,
+        "net_margin_bp": 2333,
+        "verdict": "worth_it",
+        "net_margin_total_cents": 4550
+      }
+    },
+    {
+      "name": "frete alto em quantidade pequena",
+      "input": {
+        "cost": "5.00",
+        "freight": "250.00",
+        "tax_pct": "8.5",
+        "margin_pct": "15",
+        "reference_price": "40.00",
+        "quantity": "10"
+      },
+      "expected": {
+        "final_cents": 3922,
+        "tax_at_final_cents": 333,
+        "margin_at_final_cents": 589,
+        "final_total_cents": 39220,
+        "tax_at_reference_cents": 340,
+        "net_margin_cents": 660,
+        "net_margin_bp": 1650,
+        "verdict": "worth_it",
+        "net_margin_total_cents": 6600
+      }
+    },
+    {
+      "name": "mesmo caso, referência abaixo do final",
+      "input": {
+        "cost": "5.00",
+        "freight": "250.00",
+        "tax_pct": "8.5",
+        "margin_pct": "15",
+        "reference_price": "39.00",
+        "quantity": "10"
+      },
+      "expected": {
+        "final_cents": 3922,
+        "tax_at_final_cents": 333,
+        "margin_at_final_cents": 589,
+        "final_total_cents": 39220,
+        "tax_at_reference_cents": 332,
+        "net_margin_cents": 568,
+        "net_margin_bp": 1456,
+        "verdict": "not_worth_it",
+        "net_margin_total_cents": 5680
+      }
+    },
+    {
+      "name": "frete zero = fórmula sem frete",
+      "input": {
+        "cost": "1.00",
+        "freight": "0",
+        "tax_pct": "17",
+        "margin_pct": "15",
+        "reference_price": "1.48",
+        "quantity": "1"
+      },
+      "expected": {
+        "final_cents": 148,
+        "tax_at_final_cents": 25,
+        "margin_at_final_cents": 23,
+        "final_total_cents": 148,
+        "tax_at_reference_cents": 25,
+        "net_margin_cents": 23,
+        "net_margin_bp": 1554,
+        "verdict": "worth_it",
+        "net_margin_total_cents": 23
+      }
+    },
+    {
+      "name": "quantidade fracionada",
+      "input": {
+        "cost": "2.37",
+        "freight": "15.00",
+        "tax_pct": "9.25",
+        "margin_pct": "12",
+        "reference_price": "4.10",
+        "quantity": "7.125"
+      },
+      "expected": {
+        "final_cents": 569,
+        "tax_at_final_cents": 53,
+        "margin_at_final_cents": 68,
+        "final_total_cents": 4054,
+        "tax_at_reference_cents": 38,
+        "net_margin_cents": -76,
+        "net_margin_bp": -1842,
+        "verdict": "not_worth_it",
+        "net_margin_total_cents": -538
+      }
+    },
+    {
+      "name": "quantidade 1 com frete = fórmula antiga",
+      "input": {
+        "cost": "11.20",
+        "freight": "0.80",
+        "tax_pct": "8.5",
+        "margin_pct": "15",
+        "reference_price": "17.90",
+        "quantity": "1"
+      },
+      "expected": {
+        "final_cents": 1569,
+        "tax_at_final_cents": 133,
+        "margin_at_final_cents": 236,
+        "final_total_cents": 1569,
+        "tax_at_reference_cents": 152,
+        "net_margin_cents": 438,
+        "net_margin_bp": 2447,
+        "verdict": "worth_it",
+        "net_margin_total_cents": 438
+      }
+    },
+    {
+      "name": "protótipo com frete total 320,00 (= 0,80 × 400)",
+      "input": {
+        "cost": "11.20",
+        "freight": "320.00",
+        "tax_pct": "8.5",
+        "margin_pct": "15",
+        "reference_price": "17.90",
+        "quantity": "400"
+      },
+      "expected": {
+        "final_cents": 1569,
+        "tax_at_final_cents": 133,
+        "margin_at_final_cents": 236,
+        "final_total_cents": 627600,
+        "tax_at_reference_cents": 152,
+        "net_margin_cents": 438,
+        "net_margin_bp": 2447,
+        "verdict": "worth_it",
+        "net_margin_total_cents": 175200
+      }
+    },
+    {
+      "name": "frete negativo",
+      "input": {
+        "cost": "1.00",
+        "freight": "-1.00",
+        "tax_pct": "10",
+        "margin_pct": "10",
+        "reference_price": null,
+        "quantity": "1"
+      },
+      "expected": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "frete com 3 casas",
+      "input": {
+        "cost": "1.00",
+        "freight": "1.005",
+        "tax_pct": "10",
+        "margin_pct": "10",
+        "reference_price": null,
+        "quantity": "1"
+      },
+      "expected": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "sem referência",
+      "input": {
+        "cost": "3.00",
+        "freight": "12.00",
+        "tax_pct": "10",
+        "margin_pct": "10",
+        "reference_price": null,
+        "quantity": "4"
+      },
+      "expected": {
+        "final_cents": 750,
+        "tax_at_final_cents": 75,
+        "margin_at_final_cents": 75,
+        "final_total_cents": 3000,
+        "tax_at_reference_cents": null,
+        "net_margin_cents": null,
+        "net_margin_bp": null,
+        "verdict": null,
+        "net_margin_total_cents": null
       }
     }
   ]
