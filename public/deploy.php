@@ -1,4 +1,7 @@
 <?php
+
+use Dotenv\Dotenv;
+
 /**
  * deploy.php — EHDA deployment helper (adaptado do deploy.php do UaiLabs)
  * Protegido por token. Acesso: /deploy.php?token=SEU_TOKEN (DEPLOY_TOKEN no .env do servidor)
@@ -15,75 +18,89 @@
  * Pré-requisito: a pasta da aplicação é um clone do git (deploy/git-bootstrap.sh, uma vez via SSH).
  */
 
-require dirname(__DIR__) . '/vendor/autoload.php';
-$dotenv = \Dotenv\Dotenv::createImmutable(dirname(__DIR__));
+require dirname(__DIR__).'/vendor/autoload.php';
+$dotenv = Dotenv::createImmutable(dirname(__DIR__));
 $dotenv->safeLoad();
 
 $secret = $_ENV['DEPLOY_TOKEN'] ?? getenv('DEPLOY_TOKEN');
-if (!$secret || strlen($secret) < 32) {
+if (! $secret || strlen($secret) < 32) {
     http_response_code(500);
-    die('DEPLOY_TOKEN ausente ou curto (mínimo 32 caracteres) no .env');
+    exit('DEPLOY_TOKEN ausente ou curto (mínimo 32 caracteres) no .env');
 }
 
-define('BASE',     dirname(__DIR__));
-define('PHP_BIN',  '/opt/alt/php83/usr/bin/php');
-define('ARTISAN',  PHP_BIN . ' ' . BASE . '/artisan');
+define('BASE', dirname(__DIR__));
+define('PHP_BIN', '/opt/alt/php83/usr/bin/php');
+define('ARTISAN', PHP_BIN.' '.BASE.'/artisan');
 define('COMPOSER', $_ENV['DEPLOY_COMPOSER'] ?? '/usr/local/bin/composer');
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
-if (!hash_equals($secret, (string) ($_GET['token'] ?? ''))) {
+if (! hash_equals($secret, (string) ($_GET['token'] ?? ''))) {
     http_response_code(403);
-    die('Forbidden');
+    exit('Forbidden');
 }
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex');
 @set_time_limit(300);
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-function run(string $cmd): array {
+function run(string $cmd): array
+{
     $output = [];
-    $code   = 0;
-    exec($cmd . ' 2>&1', $output, $code);
+    $code = 0;
+    exec($cmd.' 2>&1', $output, $code);
+
     return ['cmd' => $cmd, 'output' => implode("\n", $output), 'code' => $code];
 }
 
-function artisan(string $args): array {
-    return run(ARTISAN . ' ' . $args);
+function artisan(string $args): array
+{
+    return run(ARTISAN.' '.$args);
 }
 
 // ── Resolve which commands to run ─────────────────────────────────────────────
 $jobs = [];
 
 if (isset($_GET['all'])) {
-    $_GET['pull']     = 1;
+    $_GET['pull'] = 1;
     $_GET['composer'] = 1;
-    $_GET['migrate']  = 1;
-    $_GET['clear']    = 1;
+    $_GET['migrate'] = 1;
+    $_GET['clear'] = 1;
     $_GET['optimize'] = 1;
 }
 
 $isDemoStaging = ($_ENV['APP_ENV'] ?? '') === 'staging' && ($_ENV['DEMO_SEED'] ?? '') === 'true';
 
-if (isset($_GET['pull']))     $jobs[] = ['label' => 'git pull',          'result' => run('cd ' . BASE . ' && git fetch origin main && git reset --hard origin/main')];
-if (isset($_GET['composer'])) $jobs[] = ['label' => 'composer install',  'result' => run('cd ' . BASE . ' && ' . PHP_BIN . ' ' . COMPOSER . ' install --no-dev --optimize-autoloader --no-interaction --no-progress')];
-if (isset($_GET['migrate']))  $jobs[] = ['label' => 'migrate --force',   'result' => artisan('migrate --force')];
+if (isset($_GET['pull'])) {
+    $jobs[] = ['label' => 'git pull',          'result' => run('cd '.BASE.' && git fetch origin main && git reset --hard origin/main')];
+}
+if (isset($_GET['composer'])) {
+    $jobs[] = ['label' => 'composer install',  'result' => run('cd '.BASE.' && '.PHP_BIN.' '.COMPOSER.' install --no-dev --optimize-autoloader --no-interaction --no-progress')];
+}
+if (isset($_GET['migrate'])) {
+    $jobs[] = ['label' => 'migrate --force',   'result' => artisan('migrate --force')];
+}
 if (isset($_GET['reseed'])) {
     $jobs[] = $isDemoStaging
         ? ['label' => 'migrate:fresh --seed (demonstração)', 'result' => artisan('migrate:fresh --seed --force')]
         : ['label' => 'reseed', 'result' => ['cmd' => '', 'output' => 'Recusado: só em homologação de demonstração (APP_ENV=staging, DEMO_SEED=true).', 'code' => 1]];
 }
-if (isset($_GET['clear']))    $jobs[] = ['label' => 'optimize:clear',    'result' => artisan('optimize:clear')];
-if (isset($_GET['optimize'])) $jobs[] = ['label' => 'optimize',          'result' => artisan('optimize')];
+if (isset($_GET['clear'])) {
+    $jobs[] = ['label' => 'optimize:clear',    'result' => artisan('optimize:clear')];
+}
+if (isset($_GET['optimize'])) {
+    $jobs[] = ['label' => 'optimize',          'result' => artisan('optimize')];
+}
 
 // ── Collect status info ───────────────────────────────────────────────────────
-$gitLog    = run('cd ' . BASE . ' && git log --oneline -5');
-$gitStatus = run('cd ' . BASE . ' && git status --short');
+$gitLog = run('cd '.BASE.' && git log --oneline -5');
+$gitStatus = run('cd '.BASE.' && git status --short');
 $dbVersion = artisan("tinker --execute='echo DB::selectOne(\"select version() as v\")->v;'");
 $laravelVer = '';
 try {
-    $composer = json_decode(file_get_contents(BASE . '/composer.json'), true);
+    $composer = json_decode(file_get_contents(BASE.'/composer.json'), true);
     $laravelVer = $composer['require']['laravel/framework'] ?? '?';
-} catch (\Throwable) {}
+} catch (Throwable) {
+}
 
 ?><!DOCTYPE html>
 <html lang="pt-BR">
@@ -122,14 +139,14 @@ pre{background:#0f172a;border-radius:6px;padding:.75rem;font-size:.78rem;overflo
 
 <div class="info-row">
     <div class="info-item">PHP web <span><?= htmlspecialchars(PHP_VERSION) ?></span></div>
-    <div class="info-item">PHP CLI <span><?= htmlspecialchars(trim(run(PHP_BIN . ' -r "echo phpversion();"')['output']) ?: '?') ?></span></div>
+    <div class="info-item">PHP CLI <span><?= htmlspecialchars(trim(run(PHP_BIN.' -r "echo phpversion();"')['output']) ?: '?') ?></span></div>
     <div class="info-item">Laravel <span><?= htmlspecialchars($laravelVer) ?></span></div>
-    <div class="info-item">Banco <span><?= htmlspecialchars(trim(strrchr("\n" . $dbVersion['output'], "\n")) ?: '?') ?></span></div>
+    <div class="info-item">Banco <span><?= htmlspecialchars(trim(strrchr("\n".$dbVersion['output'], "\n")) ?: '?') ?></span></div>
     <div class="info-item">Ambiente <span><?= htmlspecialchars($_ENV['APP_ENV'] ?? '?') ?></span></div>
     <div class="info-item">Data/hora <span><?= date('d/m/Y H:i:s') ?></span></div>
 </div>
 
-<?php $token = '?token=' . rawurlencode($secret); ?>
+<?php $token = '?token='.rawurlencode($secret); ?>
 
 <div class="actions">
     <a href="<?= $token ?>&all" class="btn btn-green">Deploy completo (pull + composer + migrate + optimize)</a>
@@ -140,17 +157,17 @@ pre{background:#0f172a;border-radius:6px;padding:.75rem;font-size:.78rem;overflo
     <a href="<?= $token ?>&optimize" class="btn btn-blue">optimize</a>
     <span class="sep">|</span>
     <a href="<?= $token ?>&clear" class="btn btn-yellow">optimize:clear</a>
-    <?php if ($isDemoStaging): ?>
+    <?php if ($isDemoStaging) { ?>
     <a href="<?= $token ?>&reseed&clear&optimize" class="btn btn-red" onclick="return confirm('Apagar TODO o banco da homologação e recarregar os dados de demonstração?')">Recarregar demonstração</a>
-    <?php endif; ?>
+    <?php } ?>
     <span class="sep">|</span>
     <a href="<?= $token ?>" class="btn btn-gray">Só status</a>
 </div>
 
-<?php if ($jobs): ?>
+<?php if ($jobs) { ?>
 <div class="card" style="margin-bottom:1.5rem">
     <h2>Resultado</h2>
-    <?php foreach ($jobs as $job): ?>
+    <?php foreach ($jobs as $job) { ?>
     <div class="result-block">
         <h3>
             <span class="badge <?= $job['result']['code'] === 0 ? 'badge-ok' : 'badge-fail' ?>"><?= $job['result']['code'] === 0 ? '✓' : '✗' ?></span>
@@ -158,9 +175,9 @@ pre{background:#0f172a;border-radius:6px;padding:.75rem;font-size:.78rem;overflo
         </h3>
         <pre><?= htmlspecialchars($job['result']['output'] ?: '(sem output)') ?></pre>
     </div>
-    <?php endforeach; ?>
+    <?php } ?>
 </div>
-<?php endif; ?>
+<?php } ?>
 
 <div class="grid">
     <div class="card"><h2>git log (últimos 5)</h2><pre><?= htmlspecialchars($gitLog['output'] ?: 'N/A') ?></pre></div>
