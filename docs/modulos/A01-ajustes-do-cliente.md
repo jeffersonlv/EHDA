@@ -1,6 +1,6 @@
 # A01 — Ajustes pedidos pelo cliente (lote 1)
 
-**Data:** 03/12/2026 · **Status:** planejado, aguardando respostas de Jef · **Estimativa:** US$6–9 (1 dev Sonnet + revisão única + 1 rodada)
+**Data:** 03/12/2026 · **Status:** aceito em 03/12/2026 · **Estimativa:** US$6–9 (1 dev Sonnet + revisão única + 1 rodada)
 
 | # | Pedido | Diagnóstico | Plano |
 |---|---|---|---|

@@ -78,3 +78,7 @@ Testes alterados/removidos: as remoções de buying_unit/UASG do órgão, da uni
 
 ## Correções e aceite
 Pendente: REV10-01 a 04 antes do deploy na homologação (dump do banco, as duas consultas de conferência de REV10-02/04, `migrate` em MySQL e conferência manual de uma simulação com quantidade fracionada). REV10-05 a 14 podem entrar na mesma rodada ou ficar para o A02, a critério do diretor.
+
+## Correções e aceite (03/12/2026)
+
+REV10-01 a REV10-04 corrigidas como decidido pelo diretor (calculation_version 2 como marcador da conversão do frete, conversão atômica e idempotente, aborto com lista de UUIDs em vez de truncar, migration da UASG em passos protegidos, nome de órgão único por empresa com renomeação de duplicados); baixas tratadas, exceto REV10-10 (aceito como está: totais acima de 2^53 aparecem como "—" na tela, nunca um número errado). Migrations rodadas duas vezes seguidas em SQLite; **conferir em MySQL na homologação**. Suíte: 1584 Pest, 178 Vitest. **A01 aceito.**
