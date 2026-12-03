@@ -1,0 +1,242 @@
+<?php
+
+use App\Enums\CompanyStatus;
+use App\Models\AuditLog;
+use App\Models\Company;
+use App\Models\User;
+use App\Services\Support\Impersonation;
+
+/*
+| ADR-0016, item 2: "Acessar como" (suporte). Um mundo com duas empresas; o admin da plataforma entra como
+| o Admin da empresa A (para ver as telas bloqueadas) ou como o Operador.
+*/
+
+function supportWorld(): array
+{
+    $company = Company::factory()->create(['name' => 'Empresa Alfa']);
+    $admin = companyAdminFor($company, ['name' => 'Admin Alfa']);
+    $operator = memberFor($company, 'operator', ['name' => 'Operador Alfa']);
+    $other = memberFor(null, 'operator', ['name' => 'Operador Beta']);
+
+    return [platformAdmin(['name' => 'Jef Plataforma']), $company, $admin, $operator, $other];
+}
+
+function startSupport($test, User $platform, Company $company, User $target)
+{
+    return $test->actingAs($platform)->post(route('support.impersonation.start', [$company, $target]));
+}
+
+it('starts the support access as the chosen user with a fresh session, banner and audit with IP', function () {
+    [$platform, $company, , $operator] = supportWorld();
+    $before = session()->getId();
+
+    startSupport($this, $platform, $company, $operator)->assertRedirect(route('dashboard'));
+
+    expect(auth()->id())->toBe($operator->id)
+        ->and(session()->getId())->not->toBe($before)
+        ->and(Impersonation::state()['admin_id'])->toBe($platform->id)
+        ->and(auth()->guard('web')->viaRemember())->toBeFalse();
+
+    $page = $this->get(route('dashboard'))->assertOk();
+    $page->assertSee('Acesso de suporte:', false)->assertSee('Operador Alfa (Empresa Alfa)', false)->assertSee('Sair do acesso');
+    expect($page->getContent())->toContain(route('support.impersonation.end'));
+
+    $log = AuditLog::where('action', 'support.impersonation.started')->firstOrFail();
+    expect($log->user_id)->toBe($platform->id)->and($log->company_id)->toBe($company->id)->and($log->subject_id)->toBe($operator->id)
+        ->and($log->meta['admin_id'])->toBe($platform->id)->and($log->ip)->not->toBeNull();
+});
+
+it('never issues a remember-me cookie for the support access', function () {
+    [$platform, $company, , $operator] = supportWorld();
+
+    $response = startSupport($this, $platform, $company, $operator);
+
+    expect(collect($response->headers->getCookies())->contains(fn ($cookie) => str_starts_with($cookie->getName(), 'remember_web')))->toBeFalse()
+        ->and($operator->fresh()->remember_token)->toBe($operator->remember_token);
+});
+
+it('does not show the banner outside the support access', function () {
+    [, , , $operator] = supportWorld();
+
+    $this->actingAs($operator)->get(route('dashboard'))->assertOk()->assertDontSee('Acesso de suporte:', false)->assertDontSee('Sair do acesso');
+});
+
+it('blocks every restricted route with 403 during the support access', function () {
+    [$platform, $company, $admin, $operator] = supportWorld();
+    $role = roleOf($company, 'manager');
+
+    startSupport($this, $platform, $company, $admin)->assertRedirect(route('dashboard'));
+
+    $blocked = [
+        ['get', route('password.change')],
+        ['put', route('password.change.update'), ['current_password' => 'x', 'password' => 'Nova-Senha-123!', 'password_confirmation' => 'Nova-Senha-123!']],
+        ['get', route('password.request')],
+        ['post', route('password.email'), ['email' => $operator->email]],
+        ['get', route('password.reset', 'token')],
+        ['post', route('password.store'), ['token' => 'x', 'email' => $operator->email, 'password' => 'Nova-Senha-123!', 'password_confirmation' => 'Nova-Senha-123!']],
+        ['get', route('settings.index')],
+        ['get', route('settings.users.index')],
+        ['get', route('settings.users.create')],
+        ['post', route('settings.users.store'), ['name' => 'X', 'email' => 'x@a.test', 'role' => $role->uuid]],
+        ['get', route('settings.users.credentials')],
+        ['get', route('settings.users.edit', $operator)],
+        ['put', route('settings.users.update', $operator), ['name' => 'X', 'role' => $role->uuid]],
+        ['patch', route('settings.users.active', $operator), ['active' => 0]],
+        ['post', route('settings.users.reset-password', $operator)],
+        ['get', route('settings.users.permissions.edit', $operator)],
+        ['put', route('settings.users.permissions.update', $operator), ['overrides' => ['suppliers' => ['view' => 'deny']]]],
+        ['get', route('settings.roles.index')],
+        ['get', route('settings.roles.create')],
+        ['post', route('settings.roles.store'), ['name' => 'Novo']],
+        ['get', route('settings.roles.edit', $role)],
+        ['put', route('settings.roles.update', $role), ['name' => 'Novo']],
+        ['delete', route('settings.roles.destroy', $role)],
+        ['get', route('admin.dashboard')],
+        ['get', route('admin.companies.edit', $company)],
+        ['get', route('admin.companies.users.index', $company)],
+        ['post', route('admin.companies.users.reset-password', [$company, $operator])],
+        ['post', route('support.impersonation.start', [$company, $operator])],
+    ];
+
+    foreach ($blocked as $case) {
+        [$method, $url, $data] = $case + [2 => []];
+        $this->{$method}($url, $data)->assertForbidden();
+    }
+
+    expect($operator->fresh()->active)->toBeTrue()
+        ->and(Impersonation::state()['user_id'])->toBe($admin->id);
+
+    // O resto continua funcionando como o usuário acessado.
+    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('settings.company.edit'))->assertOk()->assertDontSee(route('settings.users.index'), false);
+});
+
+it('expires after 60 minutes and returns to the platform admin company page', function () {
+    [$platform, $company, , $operator] = supportWorld();
+    startSupport($this, $platform, $company, $operator);
+
+    $this->travel(59)->minutes();
+    $this->get(route('dashboard'))->assertOk();
+    expect(auth()->id())->toBe($operator->id);
+
+    $this->travel(2)->minutes();
+    $this->get(route('dashboard'))->assertRedirect(route('admin.companies.edit', $company))->assertSessionHas('error');
+
+    expect(auth()->id())->toBe($platform->id)->and(Impersonation::state())->toBeNull();
+    $log = AuditLog::where('action', 'support.impersonation.ended')->firstOrFail();
+    expect($log->meta['reason'])->toBe('expired')->and($log->user_id)->toBe($platform->id);
+
+    $this->get(route('dashboard'))->assertNotFound(); // de volta à área da plataforma
+    $this->get(route('admin.companies.edit', $company))->assertOk();
+});
+
+it('ends the access restoring the platform admin with a regenerated session', function () {
+    [$platform, $company, , $operator] = supportWorld();
+    startSupport($this, $platform, $company, $operator);
+    $during = session()->getId();
+
+    $this->post(route('support.impersonation.end'))->assertRedirect(route('admin.companies.edit', $company))->assertSessionHas('status');
+
+    expect(auth()->id())->toBe($platform->id)->and(session()->getId())->not->toBe($during)->and(Impersonation::state())->toBeNull();
+    $log = AuditLog::where('action', 'support.impersonation.ended')->firstOrFail();
+    expect($log->meta['reason'])->toBe('manual')->and($log->user_id)->toBe($platform->id)->and($log->subject_id)->toBe($operator->id)->and($log->ip)->not->toBeNull();
+
+    $this->get(route('admin.companies.users.index', $company))->assertOk()->assertDontSee('Sair do acesso');
+    $this->post(route('support.impersonation.end'))->assertNotFound(); // sem acesso em andamento
+});
+
+it('ends the support access when the accessed user stops being able to sign in', function () {
+    [$platform, $company, , $operator] = supportWorld();
+    startSupport($this, $platform, $company, $operator);
+
+    $operator->forceFill(['active' => false])->save();
+    auth()->forgetGuards(); // a próxima requisição relê o usuário do banco
+
+    $this->get(route('dashboard'))->assertRedirect(route('admin.companies.edit', $company));
+    expect(auth()->id())->toBe($platform->id);
+    expect(AuditLog::where('action', 'support.impersonation.ended')->first()->meta['reason'])->toBe('target_inactive');
+});
+
+it('refuses to access an inactive user, a suspended company, a platform admin or nested accesses', function () {
+    [$platform, $company, $admin, $operator, $other] = supportWorld();
+
+    $inactive = memberFor($company, 'operator', ['active' => false]);
+    startSupport($this, $platform, $company, $inactive)->assertRedirect()->assertSessionHas('error');
+    expect(auth()->id())->toBe($platform->id)->and(Impersonation::state())->toBeNull();
+
+    // Admin da plataforma não está em nenhuma empresa: a URL nunca o resolve (404).
+    $this->actingAs($platform)->post(route('support.impersonation.start', [$company, $platform]))->assertNotFound();
+    $this->actingAs($platform)->post(route('support.impersonation.start', [$company, $other]))->assertNotFound();
+
+    $company->forceFill(['status' => CompanyStatus::Suspended])->save();
+    startSupport($this, $platform, $company, $operator)->assertRedirect()->assertSessionHas('error');
+    expect(auth()->id())->toBe($platform->id)->and(Impersonation::state())->toBeNull();
+    $company->forceFill(['status' => CompanyStatus::Active])->save();
+
+    // Sem encadear: já em acesso, outro início é 403 e a sessão continua a mesma.
+    startSupport($this, $platform, $company, $operator)->assertRedirect(route('dashboard'));
+    $this->post(route('support.impersonation.start', [$company, $admin]))->assertForbidden();
+    expect(auth()->id())->toBe($operator->id)->and(Impersonation::state()['admin_id'])->toBe($platform->id);
+    expect(AuditLog::where('action', 'support.impersonation.started')->count())->toBe(1);
+
+    // O serviço também recusa o encadeamento por conta própria.
+    expect(app(Impersonation::class)->refusal(request(), $platform, $admin, $company))->toBe('support.errors.nested');
+});
+
+it('writes meta.impersonated_by on audited actions during the access, and never outside it', function () {
+    [$platform, $company, $admin] = supportWorld();
+
+    $this->actingAs($admin)->put(route('settings.company.update'), ['document_alert_days' => 20, 'timezone' => 'America/Sao_Paulo'])->assertRedirect();
+    $plain = AuditLog::where('action', 'company.settings_updated')->latest('id')->firstOrFail();
+    expect($plain->meta)->not->toHaveKey('impersonated_by');
+
+    startSupport($this, $platform, $company, $admin);
+    $this->put(route('settings.company.update'), ['document_alert_days' => 45, 'timezone' => 'America/Sao_Paulo'])->assertRedirect();
+
+    $log = AuditLog::where('action', 'company.settings_updated')->latest('id')->firstOrFail();
+    expect($log->id)->not->toBe($plain->id)->and($log->user_id)->toBe($admin->id)->and($log->meta['impersonated_by'])->toBe($platform->id);
+
+    // Depois de sair, volta ao normal.
+    $this->post(route('support.impersonation.end'));
+    $this->actingAs($admin)->put(route('settings.company.update'), ['document_alert_days' => 30, 'timezone' => 'America/Sao_Paulo'])->assertRedirect();
+    expect(AuditLog::where('action', 'company.settings_updated')->latest('id')->first()->meta)->not->toHaveKey('impersonated_by');
+});
+
+it('takes the platform admin identity only from the server session, never from the request', function () {
+    [$platform, $company, , $operator] = supportWorld();
+    $stranger = platformAdmin();
+
+    $this->actingAs($operator)->withHeaders(['X-Impersonated-By' => $platform->id])
+        ->get(route('dashboard', ['impersonated_by' => $platform->id, 'admin_id' => $platform->id]))->assertOk();
+    expect(Impersonation::state())->toBeNull();
+
+    // Uma sessão com estado de outro usuário é ignorada e descartada.
+    $this->actingAs($operator)->withSession([Impersonation::KEY => ['admin_id' => $stranger->id, 'user_id' => 999999, 'company_id' => $company->id, 'started_at' => now()->getTimestamp()]])
+        ->get(route('dashboard'))->assertOk();
+    expect(Impersonation::state())->toBeNull();
+    $this->get(route('admin.dashboard'))->assertNotFound();
+});
+
+it('starts and ends only by POST and protects both with CSRF', function () {
+    [$platform, $company, , $operator] = supportWorld();
+
+    $this->actingAs($platform)->get(route('support.impersonation.start', [$company, $operator]))->assertStatus(405);
+    $this->actingAs($platform)->get(route('support.impersonation.end'))->assertStatus(405);
+    $this->actingAs($platform)->put(route('support.impersonation.start', [$company, $operator]))->assertStatus(405);
+
+    // Os formulários levam o token; sem ele (CSRF ligado), 419 e nenhum acesso é aberto.
+    $html = $this->actingAs($platform)->get(route('admin.companies.users.index', $company))->getContent();
+    expect($html)->toMatch('#action="'.preg_quote(route('support.impersonation.start', [$company, $operator]), '#').'"[^>]*>\s*<input type="hidden" name="_token"#');
+
+    $this->app['env'] = 'local'; // o CSRF fica desligado só quando o ambiente é "testing"
+    $this->post(route('support.impersonation.start', [$company, $operator]))->assertStatus(419);
+    expect(Impersonation::state())->toBeNull();
+
+    $this->app['env'] = 'testing';
+    startSupport($this, $platform, $company, $operator);
+    $this->app['env'] = 'local';
+    $this->post(route('support.impersonation.end'))->assertStatus(419);
+    expect(Impersonation::state())->not->toBeNull()->and(auth()->id())->toBe($operator->id);
+    $this->app['env'] = 'testing';
+
+});

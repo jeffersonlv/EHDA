@@ -15,6 +15,7 @@
     @vite(['resources/css/fonts.css', 'resources/css/app.css'])
 </head>
 <body class="min-h-screen bg-canvas text-ink antialiased">
+    <x-support-banner />
     <main class="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center gap-4 px-4 text-center sm:px-6">
         <x-logo />
         <p class="font-display text-6xl font-bold text-brand-700">@yield('code')</p>

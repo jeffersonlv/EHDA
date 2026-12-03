@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\AuditLog;
+use App\Services\Support\Impersonation;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,8 @@ class EnsurePasswordChanged
     {
         $user = $request->user();
 
-        if ($user === null || ! $user->must_change_password) {
+        // Acesso de suporte (ADR-0016): a troca de senha é do dono da conta e está bloqueada; o suporte só observa.
+        if ($user === null || ! $user->must_change_password || Impersonation::state($request) !== null) {
             return $next($request);
         }
 

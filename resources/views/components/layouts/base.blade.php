@@ -14,6 +14,7 @@
     @vite(['resources/css/fonts.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen overflow-x-hidden bg-canvas text-ink antialiased {{ $bodyClass }}">
+    <x-support-banner />
     {{ $slot }}
 </body>
 </html>

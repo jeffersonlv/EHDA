@@ -4,6 +4,7 @@ use App\Exceptions\CrossCompanyException;
 use App\Exceptions\DeletionBlockedException;
 use App\Exceptions\LastAdminException;
 use App\Exceptions\ProtectedRoleException;
+use App\Http\Middleware\EnforceImpersonation;
 use App\Http\Middleware\EnforceRememberLifetime;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureUserBelongsToCompany;
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             // Um arquivo de rotas por módulo (M1+ acrescenta public-bodies, suppliers…),
             // para os módulos não editarem o mesmo arquivo. Todos usam o grupo "web".
-            foreach (['admin', 'public-bodies', 'products', 'suppliers', 'documents', 'tenders', 'quotes', 'calculator', 'post-sale', 'settings'] as $module) {
+            foreach (['admin', 'public-bodies', 'products', 'suppliers', 'documents', 'tenders', 'quotes', 'calculator', 'post-sale', 'settings', 'support'] as $module) {
                 $file = base_path("routes/{$module}.php");
 
                 if (is_file($file)) {
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Quem foi desativado (ou teve a empresa suspensa) perde a sessão na próxima requisição.
         // "Manter conectado" vencido no servidor (SEC-02) também encerra a sessão.
         $middleware->web(append: [
+            EnforceImpersonation::class,
             EnforceRememberLifetime::class,
             EnsureUserIsActive::class,
             EnsurePasswordChanged::class,
@@ -54,6 +56,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // ADR-0016: a empresa da URL é definida antes de {role}/{user} serem resolvidos.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetActingCompany::class);
+        // O acesso de suporte (validade e bloqueios) vale antes de qualquer outra regra de rota: 403, não 404.
+        $middleware->prependToPriorityList(before: SetActingCompany::class, prepend: EnforceImpersonation::class);
 
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->homeRoute() ?? route('login'));
