@@ -8,8 +8,8 @@ use Illuminate\Http\UploadedFile;
 
 /**
  * Anexo do pós-venda (A03b): PDF (mesma regra do M2: extensão, finfo e "%PDF-") e, se permitido, XML da nota fiscal
- * (extensão .xml, MIME detectado text/xml ou application/xml, bem formado e sem DOCTYPE/ENTITY, que bloqueia
- * entidades externas e "billion laughs"). O tipo vem do CONTEÚDO (detect); nome e MIME do navegador não decidem nada.
+ * (extensão .xml, MIME text/xml ou application/xml, UTF-8/ISO-8859-1 sem BOM nem NUL, bem formado e sem DOCTYPE/ENTITY, que bloqueia
+ * entidades externas e "billion laughs"; REV12-02). O tipo vem do CONTEÚDO (detect); nome e MIME do navegador não decidem nada.
  */
 class AttachmentFile implements ValidationRule
 {
@@ -59,8 +59,20 @@ class AttachmentFile implements ValidationRule
         return self::wellFormedXml((string) file_get_contents($path)) ? 'xml' : null;
     }
 
+    /**
+     * XML aceito: UTF-8 ou ISO-8859-1 declarado, sem BOM nem NUL (UTF-16/32 recusados: a checagem de DOCTYPE olha bytes ASCII),
+     * sem DOCTYPE (decidido pelo parser, não por regex), com carga de entidades e de rede desligadas.
+     */
     private static function wellFormedXml(string $xml): bool
     {
+        if (str_contains($xml, "\0") || preg_match('/^(\xEF\xBB\xBF|\xFE\xFF|\xFF\xFE)/', $xml) === 1) {
+            return false;
+        }
+
+        if (preg_match('/^<\?xml[^>]*\sencoding\s*=\s*["\']([^"\']+)["\']/i', $xml, $m) === 1 && ! in_array(strtoupper($m[1]), ['UTF-8', 'ISO-8859-1'], true)) {
+            return false;
+        }
+
         if (preg_match('/<!(DOCTYPE|ENTITY)/i', $xml) === 1) {
             return false;
         }
@@ -68,7 +80,9 @@ class AttachmentFile implements ValidationRule
         $previous = libxml_use_internal_errors(true);
 
         try {
-            return simplexml_load_string($xml, options: LIBXML_NONET) !== false;
+            $dom = new \DOMDocument;
+
+            return $dom->loadXML($xml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING) && $dom->doctype === null;
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);

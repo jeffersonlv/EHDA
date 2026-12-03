@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Document;
 use App\Models\Invoice;
 use App\Services\Documents\DocumentStorage;
+use App\Services\PostSale\CommitmentNoteService;
 use Database\Factories\InvoiceFactory;
 use Database\Seeders\DemoPdf;
 use Illuminate\Http\UploadedFile;
@@ -120,6 +121,12 @@ it('validates type and size by content, not by name or declared mime', function 
         'text file' => UploadedFile::fake()->createWithContent('nota.txt', 'oi'),
         'php' => UploadedFile::fake()->createWithContent('shell.php', '<?php echo 1;'),
         'empty pdf' => UploadedFile::fake()->createWithContent('vazio.pdf', ''),
+        'utf16le doctype' => UploadedFile::fake()->createWithContent('u16le.xml', "\xFF\xFE".mb_convert_encoding('<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x "boom">]><a>&x;</a>', 'UTF-16LE', 'UTF-8')),
+        'utf16be doctype' => UploadedFile::fake()->createWithContent('u16be.xml', "\xFE\xFF".mb_convert_encoding('<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "file:///etc/passwd">]><a>&x;</a>', 'UTF-16BE', 'UTF-8')),
+        'utf16 plain' => UploadedFile::fake()->createWithContent('u16.xml', "\xFF\xFE".mb_convert_encoding('<?xml version="1.0"?><a>oi</a>', 'UTF-16LE', 'UTF-8')),
+        'utf8 bom' => UploadedFile::fake()->createWithContent('bom.xml', "\xEF\xBB\xBF".'<?xml version="1.0"?><a>oi</a>'),
+        'declared utf-16' => UploadedFile::fake()->createWithContent('decl.xml', '<?xml version="1.0" encoding="UTF-16"?><a>oi</a>'),
+        'lowercase doctype after comment' => UploadedFile::fake()->createWithContent('low.xml', '<?xml version="1.0"?><!-- c --><!doctype a [<!entity x "y">]><a>&x;</a>'),
         'xml too big' => UploadedFile::fake()->createWithContent('grande.xml', '<?xml version="1.0"?><a>'.str_repeat('x', 2049 * 1024).'</a>'),
     ];
 
@@ -234,4 +241,30 @@ it('keeps the attachment out of the post-sale CSV and of the model audit trail',
 
     $logs = AuditLog::query()->get()->map(fn ($l) => json_encode($l->meta))->implode(' ');
     expect($logs)->not->toContain('attachment_path')->not->toContain('commitments/');
+});
+
+it('accepts a real NF-e style XML with namespace, CDATA, comments and ISO-8859-1 (REV12-02)', function () {
+    makeInvoice($this);
+    $ok = [
+        UploadedFile::fake()->createWithContent('ns.xml', '<?xml version="1.0" encoding="UTF-8"?><!-- nota --><nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe Id="NFe35"><xProd><![CDATA[Luva & álcool]]></xProd></infNFe></NFe></nfeProc>'),
+        UploadedFile::fake()->createWithContent('latin.xml', '<?xml version="1.0" encoding="ISO-8859-1"?><a>'.mb_convert_encoding('ação', 'ISO-8859-1', 'UTF-8').'</a>'),
+    ];
+
+    foreach ($ok as $file) {
+        $this->actingAs($this->admin)->post(invoiceUrl($this), ['file' => $file])->assertSessionHasNoErrors();
+    }
+});
+
+it('discards the file read under the lock when the note is deleted from a stale model (REV12-08)', function () {
+    $this->actingAs($this->admin);
+    $stale = CommitmentNote::query()->find($this->note->id);
+    expect($stale->hasAttachment())->toBeFalse();
+
+    $this->actingAs($this->admin)->post(noteUrl($this), ['file' => fakePdf()]);
+    $path = $this->note->fresh()->attachment_path;
+    Storage::disk('local')->assertExists($path);
+
+    app(CommitmentNoteService::class)->delete($stale);
+
+    Storage::disk('local')->assertMissing($path);
 });

@@ -46,9 +46,11 @@ class CommitmentNoteService
 
     public function delete(CommitmentNote $note): void
     {
-        $path = $note->attachment_path;
+        $path = null;
 
-        $this->guard->delete($note, beforeDelete: function (CommitmentNote $note) {
+        $this->guard->delete($note, beforeDelete: function (CommitmentNote $note) use (&$path) {
+            // REV12-08: o caminho é lido dentro da transação, com a linha já travada (um envio concorrente não deixa órfão).
+            $path = CommitmentNote::query()->whereKey($note->getKey())->value('attachment_path');
             $this->audit->log('commitment_notes.items_synced', $note, ['before' => $this->linesOf($note), 'after' => []]);
             $note->items()->delete();
         });
