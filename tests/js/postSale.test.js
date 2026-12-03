@@ -70,6 +70,42 @@ describe('resultForm', () => {
     });
 });
 
+// A01 (item 5): regressão do total que não aparecia. Todos os estados de linha do "Informar resultado".
+describe('resultForm: every row state shows its total (A01)', () => {
+    const part = { one: '1', many: 'n' };
+    const texts = { won_of: ':won/:total', total: ':value', na: 'Não se aplica', parts: { lost: part, disqualified: part, ineligible: part, challenged: part }, note: { zero: 'z', one: 'o', many: 'm' } };
+    const totals = (rows) => {
+        const form = resultForm();
+        form.$root = { dataset: { texts: JSON.stringify(texts) }, querySelectorAll: () => rows, querySelector: () => null };
+        form.refresh();
+
+        return rows.map((row) => row.parts['[data-total]'].textContent);
+    };
+
+    it.each([
+        ['plain price', { price: '46,00', quantity: '600' }, 'R$ 27.600,00'],
+        ['price with the R$ prefix', { price: 'R$ 46,00', quantity: '600' }, 'R$ 27.600,00'],
+        ['price with R$ and no space', { price: 'r$46,00', quantity: '600' }, 'R$ 27.600,00'],
+        ['price with spaces around', { price: '  46,00 ', quantity: '600' }, 'R$ 27.600,00'],
+        ['price with a space inside', { price: '4 6,00', quantity: '600' }, 'R$ 27.600,00'],
+        ['price with a dot decimal', { price: '17.50', quantity: '1.200' }, 'R$ 21.000,00'],
+        ['price with thousands', { price: '1.234,56', quantity: '2.500' }, 'R$ 3.086.400,00'],
+        ['fractional quantity', { price: '10,00', quantity: '12,5' }, 'R$ 125,00'],
+        ['quantity below one', { price: '99,99', quantity: '0,5' }, 'R$ 50,00'],
+        ['quantity with thousands', { price: '17,50', quantity: '1.200' }, 'R$ 21.000,00'],
+        ['locked by commitment (hidden result input)', { price: '46,00', quantity: '12,5', locked: '1' }, 'R$ 575,00'],
+        ['won without price', { price: '', quantity: '1.000' }, '—'],
+        ['not a number', { price: 'US$ 46', quantity: '10' }, '—'],
+    ])('%s', (_name, row, expected) => {
+        expect(totals([fakeRow({ result: 'won', ...row })])).toEqual([expected]);
+    });
+
+    it('is not applicable for lost, disqualified, ineligible, challenged and pending items', () => {
+        const rows = ['lost', 'disqualified', 'ineligible', 'challenged', 'pending'].map((result) => fakeRow({ result, price: '46,00', quantity: '10' }));
+        expect(totals(rows)).toEqual(Array(5).fill('Não se aplica'));
+    });
+});
+
 describe('commitmentItems', () => {
     it('sums the line totals with the server rounding', () => {
         const line = (price, quantity) => {

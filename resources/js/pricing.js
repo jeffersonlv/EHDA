@@ -214,8 +214,11 @@ export function explain(result, showMargins, labels = LABELS) {
 
 // Total adjudicado / valor do item de empenho (M5a, R1/R2): preço (centavos) × quantidade (milésimos), meio-para-cima.
 // Espelho de App\Support\PostSale\AwardedTotal; erros: invalid_input, out_of_range, zero_value (vetores em tests/Fixtures/post-sale-cases.json).
+// Preço digitado pode vir com o prefixo "R$" (espelho de BrazilianNumber::parseMoney).
+export const stripCurrency = (value) => String(value ?? '').replace(/^\s*R\$\s*/i, '');
+
 export function awardedTotal(unitPrice, quantity) {
-    const cents = scaled(unitPrice, 2);
+    const cents = scaled(stripCurrency(unitPrice), 2);
     const milli = scaled(quantity, 3);
     if (cents === null || milli === null) {
         throw new PricingError('invalid_input');

@@ -39,7 +39,7 @@ class CommitmentNoteRequest extends FormRequest
 
                     foreach (['quantity', 'unit_price'] as $field) {
                         if (isset($row[$field]) && is_string($row[$field])) {
-                            $row[$field] = BrazilianNumber::parse($row[$field]);
+                            $row[$field] = $field === 'unit_price' ? BrazilianNumber::parseMoney($row[$field]) : BrazilianNumber::parse($row[$field]);
                         }
                     }
 

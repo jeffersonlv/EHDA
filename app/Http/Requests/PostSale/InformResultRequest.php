@@ -43,7 +43,7 @@ class InformResultRequest extends FormRequest
                 }
 
                 $row['awarded_unit_price'] = isset($row['awarded_unit_price']) && is_string($row['awarded_unit_price']) && trim($row['awarded_unit_price']) !== ''
-                    ? BrazilianNumber::parse(trim($row['awarded_unit_price']))
+                    ? BrazilianNumber::parseMoney(trim($row['awarded_unit_price']))
                     : null;
                 unset($row['awarded_total']);
             }

@@ -27,7 +27,7 @@
     $totalCents = 0;
     foreach ($rows->where('result', TenderItemResult::Won->value) as $r) {
         try {
-            $totalCents += \App\Support\PostSale\AwardedTotal::cents(\App\Support\BrazilianNumber::parse((string) $r['price']), (string) $r['item']->quantity);
+            $totalCents += \App\Support\PostSale\AwardedTotal::cents(\App\Support\BrazilianNumber::parseMoney((string) $r['price']), (string) $r['item']->quantity);
         } catch (\App\Support\PostSale\PostSaleException) {
         }
     }
@@ -113,7 +113,7 @@
                                 $rowTotal = '';
                                 if ($r['result'] === TenderItemResult::Won->value) {
                                     try {
-                                        $rowTotal = Money::format(\App\Support\PostSale\AwardedTotal::cents(\App\Support\BrazilianNumber::parse((string) $r['price']), (string) $item->quantity));
+                                        $rowTotal = Money::format(\App\Support\PostSale\AwardedTotal::cents(\App\Support\BrazilianNumber::parseMoney((string) $r['price']), (string) $item->quantity));
                                     } catch (\App\Support\PostSale\PostSaleException) {
                                     }
                                 }

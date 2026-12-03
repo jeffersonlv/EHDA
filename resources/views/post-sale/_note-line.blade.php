@@ -6,7 +6,7 @@
     $selected = $row['tender_item'] ?? null;
     $total = '—';
     try {
-        $total = Money::format(\App\Support\PostSale\AwardedTotal::cents(\App\Support\BrazilianNumber::parse((string) ($row['unit_price'] ?? '')), \App\Support\BrazilianNumber::parse((string) ($row['quantity'] ?? ''))));
+        $total = Money::format(\App\Support\PostSale\AwardedTotal::cents(\App\Support\BrazilianNumber::parseMoney((string) ($row['unit_price'] ?? '')), \App\Support\BrazilianNumber::parse((string) ($row['quantity'] ?? ''))));
     } catch (\App\Support\PostSale\PostSaleException) {
     }
     $hint = $selected ? ($itemOptions->firstWhere('uuid', $selected)['hint'] ?? '') : '';

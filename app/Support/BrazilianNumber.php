@@ -24,6 +24,15 @@ final class BrazilianNumber
     }
 
     /**
+     * Valor em reais digitado em campo de preço: aceita o prefixo "R$" (com ou sem espaço), que a tela do
+     * resultado deixava sem total (A01, item 5). Fora isso, igual a parse().
+     */
+    public static function parseMoney(string $value): string
+    {
+        return self::parse(preg_replace('/^\s*R\$\s*/iu', '', $value) ?? $value);
+    }
+
+    /**
      * Decimal canônico (ponto) ou null se a entrada não é um número reconhecível.
      */
     public static function tryParse(string $text): ?string
