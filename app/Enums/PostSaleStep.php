@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Passos do pós-venda. A nota fiscal (invoice) existe só como passo desabilitado "em breve" no M5b.
+ * Passos do pós-venda. Nota de empenho → compra → nota fiscal → margem (a NF voltou no A03a).
  */
 enum PostSaleStep: string
 {

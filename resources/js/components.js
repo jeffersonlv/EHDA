@@ -1123,6 +1123,24 @@ export const priceCalculator = () => ({
 const RESULT_ORDER = ['lost', 'disqualified', 'ineligible', 'challenged'];
 const plural = (parts, count) => (count === 1 ? parts.one : parts.many.replace('2', String(count)));
 
+// Nota fiscal (A03a): "Aplicar a todos" copia o tributo real do primeiro item para os demais. Só conveniência (o botão nasce
+// escondido e aparece com JS); o servidor valida tudo ao salvar.
+export const invoiceForm = () => ({
+    init() {
+        if (this.$refs.apply) {
+            this.$refs.apply.hidden = false;
+            this.$refs.apply.classList.remove('hidden');
+        }
+    },
+    applyAll() {
+        const fields = Array.from(this.$root.querySelectorAll('input[data-tax]'));
+        const first = fields[0]?.value ?? '';
+        fields.slice(1).forEach((field) => {
+            field.value = first;
+        });
+    },
+});
+
 export const resultForm = () => ({
     init() {
         this.refresh();

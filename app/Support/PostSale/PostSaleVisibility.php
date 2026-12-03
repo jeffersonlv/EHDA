@@ -17,6 +17,7 @@ final class PostSaleVisibility
     public function __construct(
         public readonly bool $postSale,
         public readonly bool $financials,
+        public readonly bool $financialsExport,
         public readonly bool $suppliers,
         public readonly bool $quotes,
         public readonly bool $calculator,
@@ -30,6 +31,7 @@ final class PostSaleVisibility
         return new self(
             $resolver->allows($user, Module::PostSale),
             $resolver->allows($user, Module::Financials, PermissionAction::View),
+            $resolver->allows($user, Module::Financials, PermissionAction::Export),
             $resolver->allows($user, Module::Suppliers),
             $resolver->allows($user, Module::Quotes),
             $resolver->allows($user, Module::Calculator),

@@ -39,10 +39,15 @@ class CommitmentNoteController extends Controller
         return $this->done($tender, __('post_sale.note.created'), $warnings);
     }
 
-    public function edit(Request $request, Tender $tender, CommitmentNote $commitmentNote): View
+    public function edit(Request $request, Tender $tender, CommitmentNote $commitmentNote): View|RedirectResponse
     {
         $this->authorize('viewPostSale', $tender);
         $this->authorize('update', $commitmentNote);
+
+        // A03a: depois da nota fiscal o empenho fica travado.
+        if ($commitmentNote->invoice()->exists()) {
+            return redirect()->route('tenders.post-sale.show', $tender)->with('warning', __('post_sale.validation.note_locked'));
+        }
 
         return $this->form($request, $tender, $commitmentNote);
     }

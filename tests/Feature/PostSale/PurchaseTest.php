@@ -144,8 +144,8 @@ it('hides every purchase value and margin without Margens and explains the activ
         expect($html)->not->toContain($secret);
     }
 
-    // O passo Margem some do stepper, o da NF aparece desabilitado.
-    $page->assertSee('Nota fiscal — em breve')->assertDontSee('3. Margem por item');
+    // O passo Margem some do stepper; o da NF é real (A03a) e continua visível.
+    $page->assertSee('Nota fiscal')->assertDontSee('4. Margem por item')->assertDontSee('em breve');
     $this->actingAs($operator)->get(route('tenders.purchases.create', [$this->tender, $this->line2]))->assertForbidden();
     $this->actingAs($operator)->post(route('tenders.purchases.store', [$this->tender, $this->line2]), purchaseBody($this))->assertForbidden();
     $this->actingAs($operator)->get(route('tenders.purchases.edit', [$this->tender, $this->line1]))->assertForbidden();
@@ -186,12 +186,18 @@ it('shows the consolidated margin of the prototype with N de M items and dashes 
 
 it('derives the stepper from existence only', function () {
     $steps = fn () => PostSaleProgress::steps(2, 2, 1, 2, ...func_get_args());
-    expect(array_map(fn ($s) => $s->value, $steps(0, 0)))->toBe(['commitment' => 'done', 'purchase' => 'pending', 'margin' => 'pending'])
-        ->and(array_map(fn ($s) => $s->value, $steps(1, 1)))->toBe(['commitment' => 'done', 'purchase' => 'in_progress', 'margin' => 'pending'])
-        ->and(array_map(fn ($s) => $s->value, $steps(2, 1)))->toBe(['commitment' => 'done', 'purchase' => 'done', 'margin' => 'in_progress'])
-        ->and(array_map(fn ($s) => $s->value, $steps(2, 2)))->toBe(['commitment' => 'done', 'purchase' => 'done', 'margin' => 'done'])
-        ->and(array_map(fn ($s) => $s->value, PostSaleProgress::steps(2, 1, 0, 0, 0, 0)))->toBe(['commitment' => 'pending', 'purchase' => 'pending', 'margin' => 'pending'])
-        ->and(array_map(fn ($s) => $s->value, PostSaleProgress::steps(2, 1, 1, 1, 0, 0)))->toBe(['commitment' => 'in_progress', 'purchase' => 'pending', 'margin' => 'pending']);
+    $values = fn (array $s) => array_map(fn ($x) => $x->value, $s);
+    expect($values($steps(0, 0)))->toBe(['commitment' => 'done', 'purchase' => 'pending', 'invoice' => 'pending', 'margin' => 'pending'])
+        ->and($values($steps(1, 1)))->toBe(['commitment' => 'done', 'purchase' => 'in_progress', 'invoice' => 'pending', 'margin' => 'pending'])
+        ->and($values($steps(2, 1)))->toBe(['commitment' => 'done', 'purchase' => 'done', 'invoice' => 'pending', 'margin' => 'in_progress'])
+        // Compras completas com tributo estimado, mas sem NF: a margem continua em andamento (A03a, 2.8).
+        ->and($values($steps(2, 2)))->toBe(['commitment' => 'done', 'purchase' => 'done', 'invoice' => 'pending', 'margin' => 'in_progress'])
+        // NF existe, mas falta tributo real em um item: passo 3 e margem em andamento.
+        ->and($values($steps(2, 2, 1, 2, 1)))->toBe(['commitment' => 'done', 'purchase' => 'done', 'invoice' => 'in_progress', 'margin' => 'in_progress'])
+        // Tudo informado: passos 3 e 4 concluídos.
+        ->and($values($steps(2, 2, 1, 2, 2)))->toBe(['commitment' => 'done', 'purchase' => 'done', 'invoice' => 'done', 'margin' => 'done'])
+        ->and($values(PostSaleProgress::steps(2, 1, 0, 0, 0, 0)))->toBe(['commitment' => 'pending', 'purchase' => 'pending', 'invoice' => 'pending', 'margin' => 'pending'])
+        ->and($values(PostSaleProgress::steps(2, 1, 1, 1, 0, 0)))->toBe(['commitment' => 'in_progress', 'purchase' => 'pending', 'invoice' => 'pending', 'margin' => 'pending']);
 });
 
 it('blocks removing a commitment line or deleting the note while a purchase exists, and releases it after the purchase is deleted', function () {

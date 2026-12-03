@@ -70,6 +70,11 @@ class CommitmentNoteService
                 ?? throw ValidationException::withMessages(['number' => __('post_sale.validation.note_gone')]);
         }
 
+        // A03a: depois da nota fiscal o empenho fica travado (os valores da NF são os do empenho no registro).
+        if ($note?->exists && $note->invoice()->exists()) {
+            throw ValidationException::withMessages(['number' => __('post_sale.validation.note_locked')]);
+        }
+
         $rows = array_values($data['items']);
         // Uma consulta agrupada para todas as linhas (REV5-03).
         $committed = CommitmentNoteItem::quantitiesByItem($items->pluck('id')->all(), $note?->exists ? $note->getKey() : null);

@@ -28,6 +28,7 @@ function m5RouteInventory(): array
         'tenders.results.edit' => ['GET', 'tender'],
         'tenders.results.update' => ['PUT', 'tender'],
         'tenders.post-sale.show' => ['GET', 'tender'],
+        'tenders.post-sale.export' => ['GET', 'tender'],
         'tenders.commitment-notes.create' => ['GET', 'tender'],
         'tenders.commitment-notes.store' => ['POST', 'tender'],
         'tenders.commitment-notes.edit' => ['GET', 'note'],

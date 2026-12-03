@@ -1,9 +1,11 @@
-{{-- Passo 3 (só com "Margens"): margem bruta e calculada por item e consolidada do edital, com "N de M itens". --}}
+{{-- Passo 4 (só com "Margens"): margens bruta, calculada e tributada por item, diferença real × estimada e consolidado do edital, com "N de M itens". --}}
 @php
     use App\Support\Money;
     $fmt = fn (?int $cents) => $cents === null ? '—' : Money::format($cents);
     $pct = fn (?int $bp) => $bp === null ? '—' : Money::formatPercent($bp);
     $c = $consolidated;
+    $pp = fn (int $bp) => str_replace(['%', '-'], [' p.p.', '−'], Money::formatPercent($bp));
+    $signed = fn (int $cents) => str_replace('-', '−', Money::format($cents));
 @endphp
 <section class="card" id="margins">
     <div class="card-header">
@@ -23,7 +25,10 @@
                     <th scope="col">{{ __('post_sale.margin.cost') }}</th>
                     <th scope="col">{{ __('post_sale.margin.gross') }}</th>
                     <th scope="col">{{ __('post_sale.margin.tax') }}</th>
+                    <th scope="col">{{ __('post_sale.margin.tax_actual') }}</th>
                     <th scope="col">{{ __('post_sale.margin.calculated') }}</th>
+                    <th scope="col">{{ __('post_sale.margin.taxed') }}</th>
+                    <th scope="col">{{ __('post_sale.margin.delta') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -35,7 +40,10 @@
                         <td data-label="{{ __('post_sale.margin.cost') }}" class="tabular-nums">{{ $fmt($m?->costCents) }}</td>
                         <td data-label="{{ __('post_sale.margin.gross') }}" class="tabular-nums">{{ $m === null ? '—' : $fmt($m->grossMarginCents).' · '.$pct($m->grossMarginBp) }}</td>
                         <td data-label="{{ __('post_sale.margin.tax') }}" class="tabular-nums">{{ $m?->estimatedTaxCents === null ? '—' : $fmt($m->estimatedTaxCents).' · '.Money::formatPercent((int) $m->estimatedTaxBp) }}</td>
+                        <td data-label="{{ __('post_sale.margin.tax_actual') }}" class="tabular-nums">{{ $m?->actualTaxCents === null ? '—' : $fmt($m->actualTaxCents).' · '.Money::formatPercent((int) $m->actualTaxBp) }}</td>
                         <td data-label="{{ __('post_sale.margin.calculated') }}" class="tabular-nums">{{ $m?->calculatedMarginCents === null ? '—' : $fmt($m->calculatedMarginCents).' · '.$pct($m->calculatedMarginBp) }}</td>
+                        <td data-label="{{ __('post_sale.margin.taxed') }}" class="tabular-nums">{{ $m?->taxedMarginCents === null ? '—' : $fmt($m->taxedMarginCents).' · '.$pct($m->taxedMarginBp) }}</td>
+                        <td data-label="{{ __('post_sale.margin.delta') }}" class="tabular-nums">{{ $m?->deltaCents === null ? '—' : $signed($m->deltaCents).' · '.$pp((int) $m->deltaBp) }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -46,10 +54,20 @@
                     <td data-label="{{ __('post_sale.margin.cost') }}" class="tabular-nums px-4 py-3 text-sm font-semibold">{{ $fmt($c->grossCostCents) }}</td>
                     <td data-label="{{ __('post_sale.margin.gross') }}" class="tabular-nums px-4 py-3 text-sm font-semibold">{{ $fmt($c->grossMarginCents) }} · {{ $pct($c->grossMarginBp) }}<span class="block text-xs font-normal text-ink-muted">{{ __('post_sale.margin.count', ['count' => $c->grossCount, 'total' => $c->totalItems]) }}</span></td>
                     <td data-label="{{ __('post_sale.margin.tax') }}" class="tabular-nums px-4 py-3 text-sm font-semibold">{{ $fmt($c->estimatedTaxCents) }}@if ($c->effectiveEstimatedTaxBp !== null)<span class="block text-xs font-normal text-ink-muted">{{ __('post_sale.margin.effective_tax', ['value' => $pct($c->effectiveEstimatedTaxBp)]) }}</span>@endif</td>
+                    <td data-label="{{ __('post_sale.margin.tax_actual') }}" class="tabular-nums px-4 py-3 text-sm font-semibold">{{ $fmt($c->actualTaxCents) }}@if ($c->effectiveActualTaxBp !== null)<span class="block text-xs font-normal text-ink-muted">{{ __('post_sale.margin.effective_actual_tax', ['value' => $pct($c->effectiveActualTaxBp)]) }}</span>@endif</td>
                     <td data-label="{{ __('post_sale.margin.calculated') }}" class="tabular-nums px-4 py-3 text-sm font-semibold">{{ $fmt($c->calculatedMarginCents) }} · {{ $pct($c->calculatedMarginBp) }}<span class="block text-xs font-normal text-ink-muted">{{ __('post_sale.margin.count', ['count' => $c->calculatedCount, 'total' => $c->totalItems]) }}</span></td>
+                    <td data-label="{{ __('post_sale.margin.taxed') }}" class="tabular-nums px-4 py-3 text-sm font-semibold">{{ $fmt($c->taxedMarginCents) }} · {{ $pct($c->taxedMarginBp) }}<span class="block text-xs font-normal text-ink-muted">{{ __('post_sale.margin.count', ['count' => $c->taxedCount, 'total' => $c->totalItems]) }}</span></td>
+                    <td data-label="{{ __('post_sale.margin.delta') }}" class="tabular-nums px-4 py-3 text-sm font-semibold">{{ $c->deltaCents === null ? '—' : $signed($c->deltaCents).' · '.$pp((int) $c->deltaBp) }}<span class="block text-xs font-normal text-ink-muted">{{ __('post_sale.margin.count', ['count' => $c->deltaCount, 'total' => $c->totalItems]) }}</span></td>
                 </tr>
             </tfoot>
         </table>
+        @if ($c->deltaCents !== null)
+            <div class="card-body border-t border-line-soft text-sm" id="margin-delta">
+                {{ $c->effectiveActualTaxBp !== null && $c->effectiveEstimatedTaxBp !== null
+                    ? __('post_sale.margin.delta_sentence', ['delta' => $signed($c->deltaCents), 'pp' => $pp((int) $c->deltaBp), 'actual' => $pct($c->effectiveActualTaxBp), 'estimated' => $pct($c->effectiveEstimatedTaxBp)])
+                    : __('post_sale.margin.delta_sentence_plain', ['delta' => $signed($c->deltaCents), 'pp' => $pp((int) $c->deltaBp)]) }}
+            </div>
+        @endif
         <div class="card-body border-t border-line-soft text-sm text-ink-muted">{{ __('post_sale.margin.incomplete') }}</div>
     @endif
 </section>

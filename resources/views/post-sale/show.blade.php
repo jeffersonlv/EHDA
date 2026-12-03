@@ -48,6 +48,13 @@
         </section>
     @else
         <x-post-sale.stepper :steps="$steps" :show-margin="$see->financials" />
+        @canModule(\App\Enums\Module::PostSale, 'export')
+            @if ($tender->commitmentNotes->isNotEmpty())
+                <div class="flex justify-end">
+                    <a href="{{ route('tenders.post-sale.export', $tender) }}" class="btn btn-secondary max-sm:w-full">{{ __('post_sale.export.button') }}</a>
+                </div>
+            @endif
+        @endcanModule
 
         <section class="card">
             <div class="card-header">
@@ -99,8 +106,13 @@
                 <div class="card-header">
                     <h2 class="section-title">{{ __('post_sale.flow.note_heading', ['number' => $note->number]) }}</h2>
                     <div class="flex flex-wrap gap-2 max-sm:w-full [&>*]:max-sm:flex-1">
+                        @if ($note->invoice !== null)
+                            <span class="badge badge-neutral self-center">{{ __('post_sale.invoice.locked') }}</span>
+                        @endif
                         @canModule(\App\Enums\Module::PostSale, 'update')
-                            <a href="{{ route('tenders.commitment-notes.edit', [$tender, $note]) }}" class="btn btn-secondary">{{ __('post_sale.flow.edit') }}<span class="sr-only"> {{ $note->number }}</span></a>
+                            @if ($note->invoice === null)
+                                <a href="{{ route('tenders.commitment-notes.edit', [$tender, $note]) }}" class="btn btn-secondary">{{ __('post_sale.flow.edit') }}<span class="sr-only"> {{ $note->number }}</span></a>
+                            @endif
                         @endcanModule
                         @canModule(\App\Enums\Module::PostSale, 'delete')
                             <x-confirm-form :action="route('tenders.commitment-notes.destroy', [$tender, $note])" method="DELETE" :confirm="__('post_sale.flow.confirm_delete', ['number' => $note->number])">
@@ -162,6 +174,7 @@
         @if ($tender->commitmentNotes->isNotEmpty())
             @php $lines = $tender->commitmentNotes->flatMap(fn ($n) => $n->items->map(fn ($l) => [$n, $l])); @endphp
             @include('post-sale._purchases')
+            @include('post-sale._invoices')
             @if ($see->financials)
                 @include('post-sale._margins')
             @endif

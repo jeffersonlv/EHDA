@@ -79,7 +79,7 @@ beforeEach(function () {
 it('lists every tenders.* route in the isolation inventory', function () {
     $names = collect(Route::getRoutes()->getRoutes())->map->getName()
         // As rotas do M5a/M5b (resultado, pós-venda, empenho, compra) têm inventário próprio em PostSaleIsolationTest.
-        ->filter(fn (?string $n) => $n !== null && str_starts_with($n, 'tenders.') && ! preg_match('/^tenders\\.(results|post-sale|commitment-notes|purchases)\\./', $n))->sort()->values()->all();
+        ->filter(fn (?string $n) => $n !== null && str_starts_with($n, 'tenders.') && ! preg_match('/^tenders\\.(results|post-sale|commitment-notes|purchases|invoices)\\./', $n))->sort()->values()->all();
 
     expect($names)->toBe(collect(array_keys(m2RouteInventory()))->sort()->values()->all());
 });

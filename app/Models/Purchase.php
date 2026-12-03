@@ -57,16 +57,17 @@ class Purchase extends Model
     }
 
     /**
-     * R4–R8 desta compra sobre a linha de empenho; null se o cálculo estoura (a tela mostra "—").
+     * R4–R9 desta compra sobre a linha de empenho (com o tributo real da NF, se houver); null se o cálculo estoura
+     * (a tela mostra "—").
      */
-    public function margin(?CommitmentNoteItem $line = null): ?ItemMargin
+    public function margin(?CommitmentNoteItem $line = null, ?string $actualTaxPct = null): ?ItemMargin
     {
         $line ??= $this->commitmentNoteItem;
 
         try {
             return MarginCalculator::item(ItemMarginInput::fromStrings(
                 (string) $line->unit_price, (string) $line->quantity, (string) $this->unit_cost, (string) $this->freight,
-                $this->estimated_tax_pct === null ? null : (string) $this->estimated_tax_pct,
+                $this->estimated_tax_pct === null ? null : (string) $this->estimated_tax_pct, $actualTaxPct,
             ));
         } catch (PostSaleException) {
             return null;

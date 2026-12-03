@@ -59,6 +59,11 @@ class CommitmentNoteItem extends Model
         return $this->hasOne(Purchase::class);
     }
 
+    public function invoiceItem(): HasOne
+    {
+        return $this->hasOne(InvoiceItem::class);
+    }
+
     /**
      * R2: valor da linha em centavos; null se estourar ou der zero (a tela mostra "—").
      */

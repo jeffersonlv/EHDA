@@ -7,6 +7,8 @@ use App\Enums\TenderStatus;
 use App\Models\CommitmentNote;
 use App\Models\CommitmentNoteItem;
 use App\Models\Company;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
 use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Purchase;
@@ -24,7 +26,7 @@ use App\Support\PostSale\CommitmentArithmetic;
 use Carbon\CarbonImmutable;
 
 /**
- * Pós-venda de demonstração do M5a (chamado pelo DatabaseSeeder depois do TendersSeeder). Valores sempre pelas
+ * Pós-venda de demonstração do M5a/M5b/A03a (chamado pelo DatabaseSeeder depois do TendersSeeder). Valores sempre pelas
  * classes puras (AwardedTotal/CommitmentArithmetic), nunca digitados. Sem auditoria (não é ação de usuário).
  *
  * Empresa A: preço adjudicado dos itens vencidos e, no PE 112/2026 (protótipo: Luva 600 × 46,00 e Álcool
@@ -58,6 +60,9 @@ class PostSaleSeeder
         // As do PE 112 já foram entregues (M6a: não entram no cartão de entregas do painel).
         $this->purchase($pe112, 1, 'Brilho Sul Higiene', '2026-10-05', '29.50', '850.00', 10, $user, '2026-10-14');
         $this->purchase($pe112, 2, 'Limpamais Distribuidora', '2026-10-05', '11.25', '600.00', 7, $user, '2026-10-11');
+
+        // A03a: nota fiscal do empenho do PE 112 com tributo real de 9,25% nos dois itens (margem tributada do protótipo).
+        $this->invoice($pe112, '2026NE000873', 'NF-e 004512', '2026-10-20', '9.25', $user);
 
         // M6a: painel da homologação com números de hoje (sempre relativos a hoje, no fuso da empresa): o PE 081 ganha um
         // empenho de hoje (cartão "Empenhos do mês") e uma compra com entrega atrasada há 3 dias (cartão e alerta de entregas).
@@ -167,5 +172,33 @@ class PostSaleSeeder
             'created_by' => $purchase->created_by ?? $user->getKey(),
             'updated_by' => $user->getKey(),
         ])->save();
+    }
+
+    /**
+     * Nota fiscal do empenho (idempotente por empenho): valor da NF = soma dos itens e valor de cada item = R2; o mesmo
+     * tributo real em todos os itens. Margem tributada nunca é gravada.
+     */
+    private function invoice(Tender $tender, string $noteNumber, string $number, string $issuedAt, string $taxPct, User $user): void
+    {
+        $note = CommitmentNote::query()->forCompany($tender->company_id)->where('tender_id', $tender->getKey())->where('number', $noteNumber)->firstOrFail();
+        $invoice = Invoice::query()->forCompany($tender->company_id)->where('commitment_note_id', $note->getKey())->first() ?? new Invoice;
+        $invoice->fill(['number' => $number, 'issued_at' => $issuedAt, 'amount' => (string) $note->amount]);
+        $invoice->forceFill([
+            'company_id' => $tender->company_id,
+            'commitment_note_id' => $note->getKey(),
+            'created_by' => $invoice->created_by ?? $user->getKey(),
+            'updated_by' => $user->getKey(),
+        ])->save();
+
+        foreach (CommitmentNoteItem::query()->forCompany($tender->company_id)->where('commitment_note_id', $note->getKey())->get() as $line) {
+            $row = InvoiceItem::query()->forCompany($tender->company_id)->where('invoice_id', $invoice->getKey())->where('commitment_note_item_id', $line->getKey())->first() ?? new InvoiceItem;
+            $row->forceFill([
+                'company_id' => $tender->company_id,
+                'invoice_id' => $invoice->getKey(),
+                'commitment_note_item_id' => $line->getKey(),
+                'amount' => Money::fromCents((int) $line->saleCents()),
+                'tax_pct' => $taxPct,
+            ])->save();
+        }
     }
 }

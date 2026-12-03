@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Nota de empenho (M5a, ADR-0010). number e issued_at vêm do formulário; tender_id, amount (R3, soma dos
@@ -44,18 +45,24 @@ class CommitmentNote extends Model implements GuardsDeletion
         return $this->hasMany(CommitmentNoteItem::class)->orderBy('id');
     }
 
+    public function invoice(): HasOne
+    {
+        return $this->hasOne(Invoice::class);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
     /**
-     * M5b (2.9): item do empenho com compra bloqueia a exclusão (a nota fiscal voltará com o seu bloqueio).
+     * M5b/A03a (2.9): item do empenho com compra e nota fiscal registrada bloqueiam a exclusão.
      */
     public function deletionBlockers(): array
     {
         $withPurchase = $this->items()->whereHas('purchase')->count();
+        $blockers = $withPurchase > 0 ? [trans_choice('post_sale.blockers.note', $withPurchase, ['count' => $withPurchase])] : [];
 
-        return $withPurchase > 0 ? [trans_choice('post_sale.blockers.note', $withPurchase, ['count' => $withPurchase])] : [];
+        return $this->invoice()->exists() ? [...$blockers, __('post_sale.blockers.invoice')] : $blockers;
     }
 }
