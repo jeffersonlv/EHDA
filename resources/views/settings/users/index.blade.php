@@ -75,7 +75,7 @@
                                 <span @class(['badge justify-self-start', 'badge-success' => $row->active, 'badge-neutral' => ! $row->active])>{{ $row->active ? __('settings.users.status.active') : __('settings.users.status.inactive') }}</span>
                             </td>
                             <td data-label="{{ __('settings.users.columns.last_login') }}" class="whitespace-nowrap tabular-nums">{{ $row->last_login_at?->timezone($routes->timezone())->format(__('app.formats.datetime')) ?? __('settings.users.never') }}</td>
-                            <td class="cell-actions">
+                            <td @class(['cell-actions', 'cell-actions-wrap' => $routes->platform()])>
                                 <x-row-actions :edit-url="$routes->url('users.edit', $row)" :name="$row->name">
                                     @unless ($row->role->isSystemAdmin())
                                         <a href="{{ $routes->url('users.permissions.edit', $row) }}" class="btn btn-secondary">{{ __('settings.users.permissions') }}<span class="sr-only"> {{ $row->name }}</span></a>

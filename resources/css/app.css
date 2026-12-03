@@ -162,6 +162,9 @@
     @media (min-width: 1024px) {
         .rtable .cell-actions { @apply w-px whitespace-nowrap; }
         .rtable .cell-actions > div { @apply flex-nowrap; }
+        /* Muitas ações (plataforma, ADR-0016): quebram em linhas em vez de estourar o cartão. */
+        .rtable .cell-actions.cell-actions-wrap { @apply w-auto min-w-[16rem] whitespace-normal; }
+        .rtable .cell-actions.cell-actions-wrap > div { @apply flex-wrap; }
         /* Coluna principal (nome) com largura mínima, para não espremer nomes curtos. */
         .rtable .cell-main { min-width: 12rem; }
         .rtable .cell-wide { min-width: 12rem; }
