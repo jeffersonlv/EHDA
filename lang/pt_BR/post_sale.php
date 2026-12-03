@@ -217,6 +217,27 @@ return [
         'quote_other_product' => 'O orçamento é de outro produto.',
     ],
 
+    'attachment' => [
+        'note_title' => 'Arquivo do empenho',
+        'invoice_title' => 'Arquivo da nota fiscal',
+        'none' => 'Nenhum arquivo anexado.',
+        'field_note' => 'Anexar o PDF do empenho',
+        'field_invoice' => 'Anexar o PDF ou o XML da NF',
+        'replace_note' => 'Substituir o PDF do empenho',
+        'replace_invoice' => 'Substituir o arquivo da NF',
+        'hint_note' => 'PDF de até 10 MB.',
+        'hint_invoice' => 'PDF de até 10 MB ou XML de até 2 MB.',
+        'send' => 'Enviar arquivo',
+        'remove' => 'Remover arquivo',
+        'confirm_remove' => 'Remover o arquivo ":name"?',
+        'saved' => 'Arquivo anexado.',
+        'replaced' => 'Arquivo substituído.',
+        'removed' => 'Arquivo removido.',
+        'required' => 'Escolha um arquivo para enviar.',
+        'too_big' => 'O arquivo é maior que o limite aceito pelo servidor.',
+        'download' => 'Baixar :name',
+    ],
+
     'invoice' => [
         'step_title' => '3. Nota fiscal',
         'step_hint' => 'Uma nota fiscal por nota de empenho: número, data, valor e o tributo real de cada item. Depois da nota fiscal, o empenho fica travado.',

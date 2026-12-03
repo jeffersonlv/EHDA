@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 class InvoiceService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly AttachmentService $attachments) {}
 
     /**
      * @param  array{number: string, issued_at: string, amount: string, items?: list<array{commitment_note_item: string, tax_pct: ?string}>}  $data  decimais canônicos
@@ -36,13 +36,19 @@ class InvoiceService
 
     public function delete(Invoice $invoice): void
     {
-        DB::transaction(function () use ($invoice) {
-            Invoice::query()->whereKey($invoice->getKey())->lockForUpdate()->first();
+        $path = null;
+
+        DB::transaction(function () use ($invoice, &$path) {
+            // O caminho é lido com a linha travada: um envio simultâneo não deixa arquivo órfão.
+            $path = Invoice::query()->whereKey($invoice->getKey())->lockForUpdate()->value('attachment_path');
             $before = $this->itemsOf($invoice);
             $this->audit->log('invoices.items_synced', $invoice, ['before' => $before, 'after' => []]);
             $invoice->items()->delete();
             $invoice->delete();
         });
+
+        // A03b: o arquivo anexado (PDF/XML) sai do disco depois do commit.
+        $this->attachments->discardOf($path);
     }
 
     /**

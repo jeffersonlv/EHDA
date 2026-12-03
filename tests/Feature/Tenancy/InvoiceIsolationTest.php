@@ -15,7 +15,9 @@ use Illuminate\Support\Facades\Route;
 
 function invoiceInventory(): array
 {
-    return ['tenders.invoices.create' => 'GET', 'tenders.invoices.store' => 'POST', 'tenders.invoices.edit' => 'GET', 'tenders.invoices.update' => 'PUT', 'tenders.invoices.destroy' => 'DELETE'];
+    return ['tenders.invoices.create' => 'GET', 'tenders.invoices.store' => 'POST', 'tenders.invoices.edit' => 'GET', 'tenders.invoices.update' => 'PUT', 'tenders.invoices.destroy' => 'DELETE',
+        // A03b: anexo da NF.
+        'tenders.invoices.attachment.download' => 'GET', 'tenders.invoices.attachment.store' => 'POST', 'tenders.invoices.attachment.destroy' => 'DELETE'];
 }
 
 beforeEach(function () {

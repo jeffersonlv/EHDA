@@ -47,6 +47,7 @@
                     <div><dt>{{ __('post_sale.invoice.issued_at') }}</dt><dd class="tabular-nums">{{ $invoice->issued_at->format(__('app.formats.date')) }}</dd></div>
                     <div><dt>{{ __('post_sale.invoice.amount') }}</dt><dd class="tabular-nums font-semibold">{{ $money((string) $invoice->amount) }}</dd></div>
                 </dl>
+                <x-post-sale.attachment :tender="$tender" :note="$note" kind="invoice" />
                 @if (Money::toCents((string) $invoice->amount) !== Money::toCents((string) $note->amount))
                     <div class="card-body pt-0"><div class="alert alert-warn" role="status"><p>{{ __('post_sale.invoice.differs_inline', ['invoice' => $money((string) $invoice->amount), 'note' => $money((string) $note->amount)]) }}</p></div></div>
                 @endif

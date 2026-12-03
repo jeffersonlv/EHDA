@@ -2,8 +2,10 @@
 
 namespace App\Services\Documents;
 
+use App\Models\CommitmentNote;
 use App\Models\Company;
 use App\Models\Document;
+use App\Models\Invoice;
 use App\Models\Quote;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
@@ -31,6 +33,21 @@ class DocumentStorage
     public const DOCUMENTS = 'documents';
 
     public const QUOTES = 'quotes';
+
+    /** A03b: anexos do pós-venda (PDF do empenho; PDF ou XML da nota fiscal). */
+    public const COMMITMENTS = 'commitments';
+
+    public const INVOICES = 'invoices';
+
+    /**
+     * Extensões aceitas em cada pasta (o nome gravado é sempre {uuid}.{extensão}).
+     */
+    private const EXTENSIONS = [
+        self::DOCUMENTS => ['pdf'],
+        self::QUOTES => ['pdf'],
+        self::COMMITMENTS => ['pdf'],
+        self::INVOICES => ['pdf', 'xml'],
+    ];
 
     public function __construct(
         private readonly AuditLogger $audit,
@@ -65,14 +82,14 @@ class DocumentStorage
      * @param  callable(?array{path: string, original_name: string, size: int}): T  $persist
      * @return T
      */
-    public function createWithQuota(Company $company, ?UploadedFile $file, callable $persist, string $folder = self::DOCUMENTS, ?callable $freedBytes = null)
+    public function createWithQuota(Company $company, ?UploadedFile $file, callable $persist, string $folder = self::DOCUMENTS, ?callable $freedBytes = null, string $extension = 'pdf')
     {
         $stored = null;
 
         if ($file !== null) {
             // Conferência rápida antes de gravar o arquivo; a que vale é a de dentro da transação (S-01).
             $this->ensureQuota($company, (int) $file->getSize(), $freedBytes === null ? 0 : (int) $freedBytes());
-            $stored = $this->store($file, $company, $folder);
+            $stored = $this->store($file, $company, $folder, $extension);
         }
 
         try {
@@ -95,20 +112,25 @@ class DocumentStorage
     }
 
     /**
-     * Grava o PDF com nome UUID na pasta da empresa.
+     * Grava o arquivo com nome UUID na pasta da empresa ($extension já decidida pelo conteúdo, nunca pelo nome enviado).
      *
      * @return array{path: string, original_name: string, size: int}
      */
-    public function store(UploadedFile $file, Company $company, string $folder = self::DOCUMENTS): array
+    public function store(UploadedFile $file, Company $company, string $folder = self::DOCUMENTS, string $extension = 'pdf'): array
     {
         $directory = $this->directory($company, $folder);
-        $name = Str::uuid().'.pdf';
+
+        if (! in_array($extension, self::EXTENSIONS[$folder] ?? [], true)) {
+            throw new InvalidArgumentException("Extensão {$extension} não permitida na pasta {$folder}.");
+        }
+
+        $name = Str::uuid().'.'.$extension;
 
         Storage::disk(self::DISK)->putFileAs($directory, $file, $name);
 
         return [
             'path' => $directory.$name,
-            'original_name' => self::sanitizeName($file->getClientOriginalName()),
+            'original_name' => self::sanitizeName($file->getClientOriginalName(), $extension),
             'size' => (int) $file->getSize(),
         ];
     }
@@ -183,12 +205,14 @@ class DocumentStorage
     }
 
     /**
-     * Espaço usado pela empresa (documentos gerais, de editais e PDFs de orçamento), em bytes: cota única.
+     * Espaço usado pela empresa (documentos gerais, de editais, PDFs de orçamento e anexos do pós-venda), em bytes: cota única.
      */
     public function usedBytes(Company $company): int
     {
         return (int) Document::query()->forCompany($company)->sum('size')
-            + (int) Quote::query()->forCompany($company)->sum('datasheet_size');
+            + (int) Quote::query()->forCompany($company)->sum('datasheet_size')
+            + (int) CommitmentNote::query()->forCompany($company)->sum('attachment_size')
+            + (int) Invoice::query()->forCompany($company)->sum('attachment_size');
     }
 
     public function quotaBytes(): int
@@ -251,6 +275,15 @@ class DocumentStorage
      */
     public function downloadPdf(string $path, string $name, Company $company, string $folder = self::DOCUMENTS): StreamedResponse
     {
+        return $this->downloadFile($path, $name, $company, $folder);
+    }
+
+    /**
+     * Mesmo download para PDF e XML (A03b): sempre "attachment", Content-Type pela extensão gravada (que o servidor
+     * escolheu pelo conteúdo), private, no-store; o nosniff vem do SecurityHeaders.
+     */
+    public function downloadFile(string $path, string $name, Company $company, string $folder = self::DOCUMENTS): StreamedResponse
+    {
         $disk = Storage::disk(self::DISK);
 
         if (! $this->insideCompanyFolder($path, $company, $folder) || ! $disk->exists($path)) {
@@ -258,7 +291,7 @@ class DocumentStorage
         }
 
         $response = $disk->download($path, $name, [
-            'Content-Type' => 'application/pdf',
+            'Content-Type' => str_ends_with($path, '.xml') ? 'application/xml' : 'application/pdf',
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
 
@@ -283,31 +316,35 @@ class DocumentStorage
     {
         $prefix = $this->directory($company, $folder);
 
+        $extensions = implode('|', self::EXTENSIONS[$folder] ?? []);
+
         return str_starts_with($path, $prefix)
-            && preg_match('/^[0-9a-f-]{36}\.pdf$/', substr($path, strlen($prefix))) === 1;
+            && preg_match('/^[0-9a-f-]{36}\.('.$extensions.')$/', substr($path, strlen($prefix))) === 1;
     }
 
     /**
      * Nome para exibição/download: só o nome-base, sem caracteres de controle, até 190
-     * caracteres e terminando em ".pdf".
+     * caracteres e terminando na extensão ($extension, "pdf" por padrão).
      */
-    public static function sanitizeName(string $name): string
+    public static function sanitizeName(string $name, string $extension = 'pdf'): string
     {
         $name = str_replace('\\', '/', $name);
         $name = basename($name);
         $name = (string) preg_replace('/[\p{Cc}\p{Cf}]+/u', '', $name);
         $name = trim(str_replace(['/', '"'], '', $name), " .\t");
 
-        if (! str_ends_with(mb_strtolower($name), '.pdf')) {
-            $name .= '.pdf';
+        $suffix = '.'.$extension;
+
+        if (! str_ends_with(mb_strtolower($name), $suffix)) {
+            $name .= $suffix;
         }
 
-        if ($name === '.pdf') {
-            $name = 'documento.pdf';
+        if ($name === $suffix) {
+            $name = 'documento'.$suffix;
         }
 
         if (mb_strlen($name) > 190) {
-            $name = mb_substr($name, 0, 186).'.pdf';
+            $name = mb_substr($name, 0, 190 - strlen($suffix)).$suffix;
         }
 
         return $name;
@@ -323,7 +360,7 @@ class DocumentStorage
 
     private function directory(Company $company, string $folder = self::DOCUMENTS): string
     {
-        if (! in_array($folder, [self::DOCUMENTS, self::QUOTES], true)) {
+        if (! array_key_exists($folder, self::EXTENSIONS)) {
             throw new InvalidArgumentException("Pasta de arquivos desconhecida: {$folder}.");
         }
 

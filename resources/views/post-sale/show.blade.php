@@ -126,6 +126,7 @@
                     <div><dt>{{ __('post_sale.flow.note_date') }}</dt><dd class="tabular-nums">{{ $note->issued_at->format(__('app.formats.date')) }}</dd></div>
                     <div><dt>{{ __('post_sale.flow.note_amount') }}</dt><dd class="tabular-nums font-semibold">{{ Money::format(Money::toCents((string) $note->amount)) }}</dd></div>
                 </dl>
+                <x-post-sale.attachment :tender="$tender" :note="$note" kind="note" />
                 <table class="rtable">
                     <thead>
                         <tr>

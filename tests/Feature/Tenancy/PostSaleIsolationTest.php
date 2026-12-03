@@ -34,6 +34,10 @@ function m5RouteInventory(): array
         'tenders.commitment-notes.edit' => ['GET', 'note'],
         'tenders.commitment-notes.update' => ['PUT', 'note'],
         'tenders.commitment-notes.destroy' => ['DELETE', 'note'],
+        // A03b: anexo do empenho.
+        'tenders.commitment-notes.attachment.download' => ['GET', 'note'],
+        'tenders.commitment-notes.attachment.store' => ['POST', 'note'],
+        'tenders.commitment-notes.attachment.destroy' => ['DELETE', 'note'],
     ];
 }
 

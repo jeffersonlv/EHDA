@@ -45,6 +45,7 @@ return [
 
     'cnpj' => 'O :attribute informado não é válido.',
     'pdf_file' => 'Envie um arquivo PDF válido de até 10 MB.',
+    'pdf_or_xml_file' => 'Envie um arquivo PDF (até 10 MB) ou XML (até 2 MB) válido.',
     'date_format' => 'O campo :attribute deve ser uma data no formato :format.',
     'distinct' => 'O campo :attribute tem um valor duplicado.',
     'enum' => 'O valor de :attribute é inválido.',

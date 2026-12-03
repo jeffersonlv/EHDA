@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToCompany;
+use App\Models\Concerns\HasPostSaleAttachment;
 use App\Models\Concerns\HasPublicUuid;
 use App\Models\Contracts\GuardsDeletion;
 use Database\Factories\CommitmentNoteFactory;
@@ -20,7 +21,14 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class CommitmentNote extends Model implements GuardsDeletion
 {
     /** @use HasFactory<CommitmentNoteFactory> */
-    use Auditable, BelongsToCompany, HasFactory, HasPublicUuid;
+    use Auditable, BelongsToCompany, HasFactory, HasPostSaleAttachment, HasPublicUuid;
+
+    /**
+     * O anexo tem auditoria própria (attachment_*), sem caminho interno.
+     *
+     * @var list<string>
+     */
+    protected array $auditIgnored = ['attachment_path', 'attachment_original_name', 'attachment_size'];
 
     /**
      * @var list<string>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CommitmentNoteController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\PostSaleAttachmentController;
 use App\Http\Controllers\PostSaleController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\TenderResultController;
@@ -42,6 +43,14 @@ Route::middleware(['auth', 'company'])->prefix('tenders')->name('tenders.')->sco
     Route::get('/{tender}/commitment-notes/{commitmentNote}/invoice/edit', [InvoiceController::class, 'edit'])->can('viewPostSale', 'tender')->name('invoices.edit');
     Route::put('/{tender}/commitment-notes/{commitmentNote}/invoice', [InvoiceController::class, 'update'])->can('viewPostSale', 'tender')->name('invoices.update');
     Route::delete('/{tender}/commitment-notes/{commitmentNote}/invoice', [InvoiceController::class, 'destroy'])->can('viewPostSale', 'tender')->name('invoices.destroy');
+
+    // A03b: anexo único por registro (P13): PDF do empenho e PDF/XML da NF. O tipo vem do default "kind". Baixar = Ver em pós-venda; enviar/trocar/remover = Editar (policy do registro, no controller).
+    foreach (['note' => 'commitment-notes/{commitmentNote}/attachment', 'invoice' => 'commitment-notes/{commitmentNote}/invoice/attachment'] as $kind => $uri) {
+        $name = $kind === 'note' ? 'commitment-notes.attachment.' : 'invoices.attachment.';
+        Route::get("/{tender}/{$uri}", [PostSaleAttachmentController::class, 'download'])->can('viewPostSale', 'tender')->middleware('throttle:downloads')->defaults('kind', $kind)->name($name.'download');
+        Route::post("/{tender}/{$uri}", [PostSaleAttachmentController::class, 'store'])->can('viewPostSale', 'tender')->middleware('throttle:document-uploads')->defaults('kind', $kind)->name($name.'store');
+        Route::delete("/{tender}/{$uri}", [PostSaleAttachmentController::class, 'destroy'])->can('viewPostSale', 'tender')->defaults('kind', $kind)->name($name.'destroy');
+    }
 
     // A03a: exportação CSV do pós-venda do edital (uma linha por item de empenho; colunas financeiras só com Margens).
     Route::get('/{tender}/post-sale/export', [PostSaleController::class, 'export'])->can('viewPostSale', 'tender')->can('export', CommitmentNote::class)->middleware('throttle:exports')->name('post-sale.export');

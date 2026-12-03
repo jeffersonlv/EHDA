@@ -28,6 +28,7 @@ class CommitmentNoteService
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly DeletionGuard $guard,
+        private readonly AttachmentService $attachments,
     ) {}
 
     /**
@@ -45,10 +46,15 @@ class CommitmentNoteService
 
     public function delete(CommitmentNote $note): void
     {
+        $path = $note->attachment_path;
+
         $this->guard->delete($note, beforeDelete: function (CommitmentNote $note) {
             $this->audit->log('commitment_notes.items_synced', $note, ['before' => $this->linesOf($note), 'after' => []]);
             $note->items()->delete();
         });
+
+        // A03b: o PDF anexado sai do disco depois do commit (a exclusão bloqueada nunca chega aqui).
+        $this->attachments->discardOf($path);
     }
 
     /**
