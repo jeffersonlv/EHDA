@@ -71,3 +71,7 @@ O dev exigiu `financials.view` **e** `financials.export` para as colunas finance
 | Info | 1 (REV12-11) |
 
 **Veredito final: Aprovado com correções.** Corrigir REV12-01 a REV12-03 antes de configurar SMTP em produção; as baixas podem entrar no próximo lote.
+
+## Correções e aceite (03/12/2026)
+
+REV12-01 a REV12-08, REV12-10 e REV12-11 corrigidas numa rodada única, cada uma com teste. REV12-09 fechada com a fixture `consolidated_taxed_margin` (7 casos) gerada pelo diretor e consumida sem alterar os esperados. REV12-06 é decisão de produto do diretor: o resumo diário **nasce ligado** para usuários ativos de empresas ativas quando o SMTP for configurado, com a tela de preferências e o link de cancelamento como saída. O POST do cancelamento em um clique fica sem CSRF por desenho (RFC 8058): a credencial é a assinatura da URL, válida por 30 dias e só para aquele usuário. Suíte: 1664 Pest, 194 Vitest. **A03 aceito.**
