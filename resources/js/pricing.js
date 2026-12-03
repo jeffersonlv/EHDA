@@ -225,8 +225,10 @@ export function calculate(input) {
 // Totais acima de 2^53 − 1 ficam aproximados ao double mais próximo (como o float do servidor); a tela mostra "—".
 export const approximate = (value) => (value > MAX_EXACT_TOTAL ? BigInt(Number(value)) : value);
 
-// Frete por unidade (centavos) = frete total ÷ quantidade, só para exibir composição e etapas.
-export const freightPerUnit = (result) => roundDiv(result.freightCents * 1000n, result.quantityMilli);
+// Valor unitário (centavos) × quantidade (milésimos) = total na quantidade, meio-para-cima (espelho de PriceCalculator::totalOf).
+// Acima de 2^53 − 1 a tela mostra "—" (igual ao servidor).
+export const totalOf = (cents, quantityMilli) => roundDiv(cents * quantityMilli, 1000n);
+export const shownMoney = (cents) => (cents > MAX_EXACT_TOTAL ? '—' : formatMoney(cents));
 
 const LABELS = { worth_it: 'Compensa', not_worth_it: 'Não compensa' };
 
@@ -241,10 +243,10 @@ export function explain(result, showMargins, labels = LABELS) {
         return { step1, step2: null, step3: null };
     }
 
-    // Custo + frete por unidade, tal que referência − tributo − (custo + frete) = margem líquida unitária da regra.
-    const costFreight = result.referenceCents - result.taxAtReferenceCents - result.netMarginCents;
+    // Tudo em totais na quantidade: referência × quantidade − (custo × quantidade + frete total) − tributo × quantidade = margem líquida total.
+    const q = result.quantityMilli;
     const step2 = showMargins
-        ? `${formatMoney(result.referenceCents)} − ${formatMoney(costFreight)} − ${formatMoney(result.taxAtReferenceCents)} = ${formatMoney(result.netMarginCents)} · ${formatPercent(result.netMarginBp)}`
+        ? `${shownMoney(totalOf(result.referenceCents, q))} − ${shownMoney(totalOf(result.costCents, q) + result.freightCents)} − ${shownMoney(totalOf(result.taxAtReferenceCents, q))} = ${shownMoney(result.netMarginTotalCents)} · ${formatPercent(result.netMarginBp)}`
         : null;
     const label = labels[result.verdict];
     const step3 = showMargins

@@ -62,7 +62,7 @@ describe('explain (same strings as PriceExplanation::steps in PHP)', () => {
     it('writes the 3 steps of the prototype', () => {
         const steps = explain(calculateTyped(prototype), true);
         expect(steps.step1).toBe('(R$ 11,20 × 400 + R$ 320,00) ÷ (400 × (100% − 8,5% − 15%)) = R$ 15,69');
-        expect(steps.step2).toBe('R$ 17,90 − R$ 12,00 − R$ 1,52 = R$ 4,38 · 24,47%');
+        expect(steps.step2).toBe('R$ 7.160,00 − R$ 4.800,00 − R$ 608,00 = R$ 1.752,00 · 24,47%');
         expect(steps.step3).toBe('24,47% ≥ 15,00% → Compensa');
     });
 
@@ -102,7 +102,6 @@ describe('priceCalculator component contract', () => {
         expect(component.finalText).toBe('R$ 15,69');
         expect(component.totalText).toBe('R$ 6.276,00');
         expect(component.totalLabel).toBe('Total para 400 un');
-        expect(component.netMarginText).toBe('R$ 4,38');
         expect(component.netPercentText).toBe('24,47%');
         expect(component.netTotalText).toBe('R$ 1.752,00');
         expect(component.verdictLabel).toBe('Compensa');
@@ -135,7 +134,6 @@ describe('priceCalculator component contract', () => {
         const { component } = mount({ ...form, reference_price: '' });
         expect(component.verdictLabel).toBe('Sem veredito');
         expect(component.verdictClass).toBe('badge badge-neutral');
-        expect(component.netMarginText).toBe('—');
     });
 
     it('binds in the Blade only properties that exist in the component', () => {

@@ -25,7 +25,7 @@
             @if ($canSeeProducts)
                 <div class="filter-field">
                     <label for="segment" class="field-label">{{ __('suppliers.fields.segment') }}</label>
-                    <select id="segment" name="segment" class="input">
+                    <select x-picker id="segment" name="segment" class="input">
                         <option value="">{{ __('suppliers.all_segments') }}</option>
                         @foreach ($segments as $segment)
                             <option value="{{ $segment->uuid }}" @selected(($filters['segment'] ?? null) === $segment->uuid)>{{ $segment->name }}</option>
@@ -34,7 +34,7 @@
                 </div>
                 <div class="filter-field">
                     <label for="product" class="field-label">{{ __('suppliers.fields.product') }}</label>
-                    <select id="product" name="product" class="input">
+                    <select x-picker id="product" name="product" class="input">
                         <option value="">{{ __('suppliers.any_product') }}</option>
                         @foreach ($products as $product)
                             <option value="{{ $product->uuid }}" @selected(($filters['product'] ?? null) === $product->uuid)>{{ $product->name }}</option>

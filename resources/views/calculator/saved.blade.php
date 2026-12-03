@@ -20,7 +20,7 @@
             </div>
             <div class="filter-field">
                 <label for="verdict" class="field-label">{{ __('price_simulations.filters.verdict') }}</label>
-                <select id="verdict" name="verdict" class="input">
+                <select x-picker id="verdict" name="verdict" class="input">
                     <option value="">{{ __('price_simulations.filters.all_verdicts') }}</option>
                     @foreach (PriceSimulation::VERDICTS as $key)
                         <option value="{{ $key }}" @selected(($filters['verdict'] ?? null) === $key)>{{ $key === 'no_reference' ? __('price_simulations.no_verdict') : __('price_simulations.'.$key) }}</option>
@@ -29,7 +29,7 @@
             </div>
             <div class="filter-field">
                 <label for="origin" class="field-label">{{ __('price_simulations.filters.origin') }}</label>
-                <select id="origin" name="origin" class="input">
+                <select x-picker id="origin" name="origin" class="input">
                     <option value="">{{ __('price_simulations.filters.all_origins') }}</option>
                     @foreach (PriceSimulation::ORIGINS as $key)
                         <option value="{{ $key }}" @selected(($filters['origin'] ?? null) === $key)>{{ __('price_simulations.origins.'.$key) }}</option>
@@ -39,7 +39,7 @@
             @if ($see->tenders)
                 <div class="filter-field">
                     <label for="tender" class="field-label">{{ __('price_simulations.filters.tender') }}</label>
-                    <select id="tender" name="tender" class="input">
+                    <select x-picker id="tender" name="tender" class="input">
                         <option value="">{{ __('price_simulations.filters.all_tenders') }}</option>
                         @foreach ($tenders as $tender)
                             <option value="{{ $tender->uuid }}" @selected(($filters['tender'] ?? null) === $tender->uuid)>{{ $tender->number }}</option>
@@ -49,7 +49,7 @@
             @endif
             <div class="filter-field">
                 <label for="period" class="field-label">{{ __('price_simulations.filters.period') }}</label>
-                <select id="period" name="period" class="input">
+                <select x-picker id="period" name="period" class="input">
                     @foreach (PriceSimulation::PERIODS as $key)
                         <option value="{{ $key === 'all' ? '' : $key }}" @selected($period === $key)>{{ __('price_simulations.periods.'.$key) }}</option>
                     @endforeach

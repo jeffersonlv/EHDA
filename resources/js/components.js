@@ -1,4 +1,4 @@
-import { awardedTotal, calculateTyped, explain, formatMilli, freightPerUnit, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity } from './pricing.js';
+import { awardedTotal, calculateTyped, explain, formatMilli, formatMoney, shownMoney, totalOf, formatPercent, parseMoney, parsePercent, parseQuantity } from './pricing.js';
 
 // Componentes Alpine do EHDA. Build CSP (@alpinejs/csp): sem eval/new Function, então
 // toda a lógica fica aqui e o HTML só referencia propriedades e métodos.
@@ -230,7 +230,7 @@ export const tenderItems = () => ({
         this.count = this.rows().length;
         const rows = this.rows();
         const last = rows[rows.length - 1];
-        (last?.querySelector('[data-product-input]:not([hidden])') ?? last?.querySelector('select'))?.focus();
+        last?.querySelector('select')?.focus();
     },
     remove(event) {
         const row = event.target.closest('[data-item]');
@@ -286,126 +286,283 @@ export const sessionWarning = () => ({
     },
 });
 
-// Busca de produto no item do edital (A01). O <select> nativo continua no HTML (sem JS ele
-// funciona); com JS ele fica oculto e um campo com lista (combobox ARIA) filtra as mesmas
-// opções por nome, tipo e segmento (sem acento/caixa). O <select> segue sendo o valor enviado.
+// Seleção com busca (A02), em todo <select> com o atributo x-picker (diretiva do Alpine CSP, sem eval).
+// Aprimoramento progressivo: o <select> nativo continua no HTML e é o que o formulário envia; sem JS ele
+// funciona como sempre. Com JS ele sai da tela (fica acessível só ao formulário) e entra um campo com lista
+// (combobox/listbox ARIA) que filtra as mesmas opções sem acento nem caixa. Escolher dispara input/change
+// no <select> (filtros com envio automático e cálculos continuam funcionando). Mudanças nas opções, no
+// disabled ou no valor do <select> (opções dependentes, cadastro rápido) são observadas e refletidas.
+// Opcionais por <option>: data-label (texto mostrado), data-meta (2ª linha, também pesquisável).
+const PICKER_LIMIT = 100;
 let pickerSeq = 0;
-const fold = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+const fold = (text) => String(text ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR').trim();
+const optionLabel = (option) => String(option.dataset?.label ?? option.textContent ?? '').trim();
+const optionGroup = (option) => (option.parentElement?.tagName === 'OPTGROUP' ? (option.parentElement.label ?? '') : '');
 
-export const productPicker = () => ({
+export const selectPicker = (select, doc = globalThis.document) => ({
+    select,
     isOpen: false,
     active: -1,
     results: [],
     more: 0,
     uid: '',
-    init() {
-        const { pickSelect: select, pickInput: input, pickSearch: wrap, pickList: list } = this.$refs;
-        if (!select || !input || !wrap || !list) {
+    input: null,
+    list: null,
+    wrap: null,
+    observer: null,
+    reposition: null,
+    mount() {
+        if (!select || select.multiple || select.dataset.pickerReady === '1') {
+            return false;
+        }
+        this.uid = `picker-${++pickerSeq}`;
+        const wrap = doc.createElement('div');
+        wrap.className = 'relative';
+        const input = doc.createElement('input');
+        input.type = 'text';
+        input.id = `${this.uid}-input`;
+        input.className = `${select.className.replace(/\bhidden\b/, '')} pr-9 truncate`;
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-expanded', 'false');
+        input.setAttribute('aria-controls', `${this.uid}-list`);
+        input.setAttribute('autocomplete', 'off');
+        input.setAttribute('spellcheck', 'false');
+        const list = doc.createElement('ul');
+        list.id = `${this.uid}-list`;
+        list.setAttribute('role', 'listbox');
+        list.hidden = true;
+        list.className = 'fixed z-50 max-h-60 overflow-auto rounded-md border border-line bg-surface py-1 shadow-lg';
+        const caret = doc.createElement('span');
+        caret.setAttribute('aria-hidden', 'true');
+        caret.className = 'pointer-events-none absolute right-3 top-[calc(50%+0.1875rem)] -translate-y-1/2 text-xs text-ink-muted';
+        caret.textContent = '▾';
+        wrap.append(input, caret, list);
+        select.after(wrap);
+        this.input = input;
+        this.list = list;
+        this.wrap = wrap;
+
+        if (select.id) {
+            const label = doc.querySelector(`label[for="${select.id}"]`);
+            if (label) {
+                label.htmlFor = input.id;
+            }
+        }
+        // Fora da tela, mas ainda no formulário (o servidor valida igual); required/invalid levam ao campo.
+        select.classList.add('sr-only');
+        select.setAttribute('tabindex', '-1');
+        select.setAttribute('aria-hidden', 'true');
+        select.dataset.pickerReady = '1';
+        select.focus = () => input.focus();
+        select.addEventListener('change', () => this.sync());
+        select.addEventListener('invalid', () => input.focus());
+        input.addEventListener('focus', (event) => this.show(event));
+        input.addEventListener('click', (event) => (this.isOpen ? null : this.show(event)));
+        input.addEventListener('input', (event) => this.typed(event));
+        input.addEventListener('keydown', (event) => this.keydown(event));
+        input.addEventListener('blur', () => this.leave());
+        this.reposition = () => this.place();
+        if (typeof MutationObserver !== 'undefined') {
+            this.observer = new MutationObserver(() => this.refresh());
+            this.observer.observe(select, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'required', 'aria-invalid', 'aria-describedby', 'data-effect'] });
+        }
+        this.sync();
+
+        return true;
+    },
+    destroy() {
+        this.observer?.disconnect?.();
+        this.closeList();
+        this.wrap?.remove?.();
+    },
+    emptyOption() {
+        return Array.from(this.select.options).find((option) => option.value === '') ?? null;
+    },
+    entries() {
+        const hidePlaceholder = this.select.required;
+        return Array.from(this.select.options).filter((option) => !(hidePlaceholder && option.value === ''));
+    },
+    currentLabel() {
+        const option = this.select.selectedOptions?.[0];
+        if (!option || (option.value === '' && this.select.required)) {
+            return '';
+        }
+        return optionLabel(option);
+    },
+    // Reflete o <select> no campo: texto, placeholder, disabled e estado de erro.
+    sync() {
+        const input = this.input;
+        if (!input) {
             return;
         }
-        this.uid = `product-picker-${++pickerSeq}`;
-        input.id = `${this.uid}-input`;
-        list.id = `${this.uid}-list`;
-        input.setAttribute('aria-controls', list.id);
-        const label = this.$root.querySelector(`label[for="${select.id}"]`);
-        if (label) {
-            label.htmlFor = input.id;
+        input.value = this.currentLabel();
+        input.placeholder = this.emptyOption() ? optionLabel(this.emptyOption()) : '';
+        input.disabled = Boolean(this.select.disabled);
+        ['aria-invalid', 'aria-describedby', 'data-effect'].forEach((attr) => {
+            const value = this.select.getAttribute(attr);
+            if (value === null || value === undefined) {
+                input.removeAttribute(attr);
+            } else {
+                input.setAttribute(attr, value);
+            }
+        });
+        const aria = this.select.getAttribute('aria-label');
+        if (aria) {
+            input.setAttribute('aria-label', aria);
         }
-        input.required = select.required;
-        input.disabled = select.disabled;
-        wrap.classList.remove('hidden');
-        select.classList.add('hidden');
-        select.addEventListener('change', () => this.sync());
+    },
+    refresh() {
         this.sync();
-    },
-    options() {
-        return Array.from(this.$refs.pickSelect?.options ?? []).filter((option) => option.value !== '');
-    },
-    selectedLabel() {
-        const option = this.$refs.pickSelect?.selectedOptions?.[0];
-        return option && option.value !== '' ? (option.dataset.name ?? option.textContent.trim()) : '';
-    },
-    sync() {
-        if (this.$refs.pickInput) {
-            this.$refs.pickInput.value = this.selectedLabel();
+        if (this.isOpen) {
+            this.results = this.search(this.input.value === this.currentLabel() ? '' : this.input.value);
+            this.render();
         }
     },
     search(term) {
         const needle = fold(term);
-        const label = this.selectedLabel();
-        // Campo igual ao produto escolhido (ao abrir/focar): lista tudo, não só o escolhido.
+        const label = this.currentLabel();
+        // Campo igual à opção escolhida (ao abrir/focar): lista tudo, não só a escolhida.
         const all = needle === '' || (label !== '' && fold(label) === needle);
-        const found = this.options().filter((option) => all || fold(`${option.dataset.name ?? option.textContent} ${option.dataset.type ?? ''} ${option.dataset.segment ?? ''}`).includes(needle));
-        // REV10-12: a lista mostra 100; o resto vira um aviso "refine a busca".
-        this.more = Math.max(0, found.length - 100);
-        return found.slice(0, 100);
+        const found = this.entries().filter((option) => all || fold(`${optionLabel(option)} ${option.dataset?.meta ?? ''} ${optionGroup(option)}`).includes(needle));
+        this.more = Math.max(0, found.length - PICKER_LIMIT);
+        return found.slice(0, PICKER_LIMIT);
+    },
+    enabled(index) {
+        return index >= 0 && index < this.results.length && !this.results[index].disabled;
+    },
+    firstEnabled(from = 0, step = 1) {
+        for (let i = from; i >= 0 && i < this.results.length; i += step) {
+            if (this.enabled(i)) {
+                return i;
+            }
+        }
+        return -1;
     },
     render() {
-        const list = this.$refs.pickList;
+        const list = this.list;
         list.replaceChildren();
         if (this.results.length === 0) {
-            const empty = document.createElement('li');
+            const empty = doc.createElement('li');
+            empty.setAttribute('role', 'presentation');
             empty.className = 'px-3 py-2 text-sm text-ink-muted';
-            empty.textContent = this.$root.dataset.emptyLabel ?? '';
+            empty.textContent = doc.documentElement?.dataset?.pickerEmpty ?? 'Nenhum resultado';
             list.appendChild(empty);
+            this.input.removeAttribute('aria-activedescendant');
             return;
         }
+        let group = '';
         this.results.forEach((option, index) => {
-            const item = document.createElement('li');
+            const name = optionGroup(option);
+            if (name !== '' && name !== group) {
+                const header = doc.createElement('li');
+                header.setAttribute('role', 'presentation');
+                header.className = 'px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-ink-muted';
+                header.textContent = name;
+                list.appendChild(header);
+            }
+            group = name;
+            const item = doc.createElement('li');
             item.id = `${this.uid}-opt-${index}`;
             item.setAttribute('role', 'option');
             item.setAttribute('aria-selected', index === this.active ? 'true' : 'false');
-            item.className = index === this.active ? 'cursor-pointer bg-brand-50 px-3 py-2 text-sm' : 'cursor-pointer px-3 py-2 text-sm hover:bg-surface-alt';
-            const name = document.createElement('span');
-            name.className = 'block font-medium';
-            name.textContent = option.dataset.name ?? option.textContent;
-            const meta = document.createElement('span');
-            meta.className = 'block text-xs text-ink-muted';
-            meta.textContent = [option.dataset.type, option.dataset.segment].filter(Boolean).join(' · ');
-            item.append(name, meta);
+            if (option.disabled) {
+                item.setAttribute('aria-disabled', 'true');
+            }
+            const base = 'px-3 py-2 text-sm';
+            item.className = option.disabled ? `${base} cursor-not-allowed text-ink-muted` : (index === this.active ? `${base} cursor-pointer bg-brand-50` : `${base} cursor-pointer hover:bg-surface-alt`);
+            const text = doc.createElement('span');
+            text.className = option.dataset?.meta ? 'block font-medium' : 'block';
+            text.textContent = optionLabel(option);
+            item.append(text);
+            if (option.dataset?.meta) {
+                const meta = doc.createElement('span');
+                meta.className = 'block text-xs text-ink-muted';
+                meta.textContent = option.dataset.meta;
+                item.append(meta);
+            }
             // mousedown (não click): escolhe antes de o campo perder o foco.
             item.addEventListener('mousedown', (event) => {
                 event.preventDefault();
                 this.choose(index);
             });
-            this.$refs.pickList.appendChild(item);
+            list.appendChild(item);
         });
         if (this.more > 0) {
-            const note = document.createElement('li');
+            const note = doc.createElement('li');
             note.setAttribute('role', 'presentation');
             note.className = 'px-3 py-2 text-xs text-ink-muted';
-            note.textContent = (this.$root.dataset.moreLabel ?? '').replace(':count', String(this.more));
+            note.textContent = (doc.documentElement?.dataset?.pickerMore ?? 'Há mais :count opções: digite para refinar.').replace(':count', String(this.more));
             list.appendChild(note);
+        }
+        if (this.active >= 0) {
+            this.input.setAttribute('aria-activedescendant', `${this.uid}-opt-${this.active}`);
+            list.querySelector?.('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
+        } else {
+            this.input.removeAttribute('aria-activedescendant');
+        }
+    },
+    place() {
+        if (!this.isOpen) {
+            return;
+        }
+        const rect = this.input.getBoundingClientRect();
+        const room = (globalThis.innerHeight ?? 800) - rect.bottom;
+        const style = this.list.style;
+        style.left = `${rect.left}px`;
+        style.width = `${rect.width}px`;
+        if (room < 200 && rect.top > room) {
+            style.top = 'auto';
+            style.bottom = `${(globalThis.innerHeight ?? 800) - rect.top + 4}px`;
+        } else {
+            style.bottom = 'auto';
+            style.top = `${rect.bottom + 4}px`;
         }
     },
     openList(term) {
         this.results = this.search(term);
-        const current = this.results.findIndex((option) => option.value === this.$refs.pickSelect.value);
-        this.active = this.results.length === 0 ? -1 : Math.max(current, 0);
+        const current = this.results.findIndex((option) => option.value === this.select.value && !option.disabled);
+        this.active = current >= 0 ? current : this.firstEnabled();
         this.isOpen = true;
+        this.list.hidden = false;
+        this.input.setAttribute('aria-expanded', 'true');
+        this.place();
+        globalThis.addEventListener?.('scroll', this.reposition, true);
+        globalThis.addEventListener?.('resize', this.reposition);
         this.render();
-        this.$refs.pickList.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
     },
     show(event) {
+        this.sync();
         event.target.select?.();
         this.openList(event.target.value);
     },
     typed(event) {
         this.openList(event.target.value);
-        this.active = this.results.length === 0 ? -1 : 0;
+        this.active = this.firstEnabled();
         this.render();
     },
-    move(step) {
+    move(step, edge = false) {
         if (!this.isOpen) {
-            this.openList(this.$refs.pickInput.value);
+            this.openList(this.input.value);
             return;
         }
         if (this.results.length === 0) {
             return;
         }
-        this.active = (this.active + step + this.results.length) % this.results.length;
+        let next;
+        if (edge) {
+            next = step > 0 ? this.firstEnabled(0, 1) : this.firstEnabled(this.results.length - 1, -1);
+        } else {
+            next = this.active;
+            for (let i = 0; i < this.results.length; i += 1) {
+                next = (next + step + this.results.length) % this.results.length;
+                if (this.enabled(next)) {
+                    break;
+                }
+            }
+        }
+        this.active = next;
         this.render();
-        this.$refs.pickList.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
     },
     keydown(event) {
         switch (event.key) {
@@ -416,6 +573,13 @@ export const productPicker = () => ({
             case 'ArrowUp':
                 event.preventDefault();
                 this.move(-1);
+                break;
+            case 'Home':
+            case 'End':
+                if (this.isOpen) {
+                    event.preventDefault();
+                    this.move(event.key === 'Home' ? 1 : -1, true);
+                }
                 break;
             case 'Enter':
                 if (this.isOpen) {
@@ -438,38 +602,51 @@ export const productPicker = () => ({
     },
     choose(index) {
         const option = this.results[index];
-        if (!option) {
+        if (!option || option.disabled) {
             return;
         }
-        const select = this.$refs.pickSelect;
-        select.value = option.value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
+        this.setValue(option.value);
         this.closeList();
+    },
+    setValue(value) {
+        const changed = this.select.value !== value;
+        this.select.value = value;
+        this.sync();
+        if (changed) {
+            this.select.dispatchEvent(new Event('input', { bubbles: true }));
+            this.select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
     },
     leave() {
         this.closeList();
-        const input = this.$refs.pickInput;
-        if (input.value.trim() === '' && this.$refs.pickSelect.value !== '') {
-            // Campo limpo = sem produto (o servidor exige escolher).
-            this.$refs.pickSelect.value = '';
-            this.$refs.pickSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        // Campo limpo = opção vazia, quando existe e não é obrigatória (o servidor valida igual).
+        if (this.input.value.trim() === '' && this.select.value !== '' && this.emptyOption() && !this.emptyOption().disabled) {
+            this.setValue('');
         }
         this.sync();
     },
     closeList() {
+        if (this.isOpen) {
+            globalThis.removeEventListener?.('scroll', this.reposition, true);
+            globalThis.removeEventListener?.('resize', this.reposition);
+        }
         this.isOpen = false;
         this.active = -1;
-    },
-    get closed() {
-        return !this.isOpen;
-    },
-    get expanded() {
-        return this.isOpen ? 'true' : 'false';
-    },
-    get activeId() {
-        return this.isOpen && this.active >= 0 ? `${this.uid}-opt-${this.active}` : '';
+        if (this.list) {
+            this.list.hidden = true;
+            this.input.setAttribute('aria-expanded', 'false');
+            this.input.removeAttribute('aria-activedescendant');
+        }
     },
 });
+
+// Diretiva do Alpine: <select x-picker>. Não cria escopo, então x-ref/x-on do select seguem valendo.
+export const pickerDirective = (el, _value, { cleanup }) => {
+    const picker = selectPicker(el);
+    if (picker.mount()) {
+        cleanup(() => picker.destroy());
+    }
+};
 
 // Cadastro rápido no formulário do edital (A01): modais (<dialog>) de órgão e de produto
 // (este com segmento na hora). Enviam por fetch (JSON) às rotas normais, que reaproveitam
@@ -617,7 +794,7 @@ export const quickCreate = () => ({
             return;
         }
         const product = result.body;
-        const dataset = { unit: product.unit, name: product.name, type: product.type_label, segment: product.segment };
+        const dataset = { unit: product.unit, label: product.name, meta: [product.type_label, product.segment].filter(Boolean).join(' · ') };
         const label = `${product.name} · ${product.type_label}`;
         // A opção entra em todos os itens, inclusive no modelo das linhas novas.
         const selects = Array.from(this.$root.querySelectorAll('select[data-product-select]'));
@@ -631,7 +808,7 @@ export const quickCreate = () => ({
             target.dispatchEvent(new Event('change', { bubbles: true }));
         }
         form.closest('dialog').close();
-        (this.row?.querySelector('[data-product-input]:not([hidden])') ?? target)?.focus();
+        target?.focus();
     },
     toggleSegment() {
         this.segmentOpen = !this.segmentOpen;
@@ -760,7 +937,6 @@ export const priceCalculator = () => ({
     referenceText: '',
     costFreightText: '',
     taxReferenceText: '',
-    netMarginText: '',
     netPercentText: '',
     netTotalText: '',
     verdictLabel: '',
@@ -832,7 +1008,7 @@ export const priceCalculator = () => ({
     },
     reset() {
         this.finalText = this.totalText = this.referenceText = this.costFreightText = this.taxReferenceText = '—';
-        this.netMarginText = this.netPercentText = this.netTotalText = '—';
+        this.netPercentText = this.netTotalText = '—';
         this.costLegend = this.freightLegend = this.taxLegend = this.marginLegend = '';
         this.totalLabel = this.texts.total_for?.replace(':quantity :unit', '').trim() ?? '';
         this.verdictLabel = this.texts.no_verdict;
@@ -854,17 +1030,16 @@ export const priceCalculator = () => ({
         this.totalLabel = (texts.total_for ?? '').replace(':quantity', formatMilli(r.quantityMilli)).replace(':unit', unit).trim();
         // Total acima de 2^53 é aproximado (igual ao servidor): a tela mostra "—".
         this.totalText = r.finalTotalCents > 9007199254740991n ? '—' : formatMoney(r.finalTotalCents);
-        const freightUnit = freightPerUnit(r);
-        this.costLegend = formatMoney(r.costCents);
-        this.freightLegend = formatMoney(freightUnit);
-        this.taxLegend = `${formatMoney(r.taxAtFinalCents)} · ${formatPercent(r.taxBp)}`;
-        this.marginLegend = margins ? `${formatMoney(r.marginAtFinalCents)} · ${formatPercent(r.marginBp)}` : formatPercent(r.marginBp);
-        this.referenceText = r.referenceCents === null ? '—' : formatMoney(r.referenceCents);
-        this.costFreightText = r.referenceCents === null ? '—' : formatMoney(r.referenceCents - r.taxAtReferenceCents - r.netMarginCents);
-        this.taxReferenceText = formatMoney(r.taxAtReferenceCents);
-        this.netMarginText = formatMoney(r.netMarginCents);
+        const q = r.quantityMilli;
+        this.costLegend = shownMoney(totalOf(r.costCents, q));
+        this.freightLegend = shownMoney(r.freightCents);
+        this.taxLegend = `${shownMoney(totalOf(r.taxAtFinalCents, q))} · ${formatPercent(r.taxBp)}`;
+        this.marginLegend = margins ? `${shownMoney(totalOf(r.marginAtFinalCents, q))} · ${formatPercent(r.marginBp)}` : formatPercent(r.marginBp);
+        this.referenceText = r.referenceCents === null ? '—' : shownMoney(totalOf(r.referenceCents, q));
+        this.costFreightText = r.referenceCents === null ? '—' : shownMoney(totalOf(r.costCents, q) + r.freightCents);
+        this.taxReferenceText = r.referenceCents === null ? '—' : shownMoney(totalOf(r.taxAtReferenceCents, q));
         this.netPercentText = formatPercent(r.netMarginBp);
-        this.netTotalText = formatMoney(r.netMarginTotalCents);
+        this.netTotalText = shownMoney(r.netMarginTotalCents);
 
         if (r.verdict === null) {
             this.verdictLabel = texts.no_verdict;
@@ -882,7 +1057,7 @@ export const priceCalculator = () => ({
         this.step3Text = steps.step3 ?? texts.how_reference_needed;
 
         const total = Number(r.finalCents);
-        this.bars = [r.costCents, freightUnit, r.taxAtFinalCents, r.marginAtFinalCents].map((part) => Math.max(0, Math.min(100, (Number(part) / total) * 100)));
+        this.bars = [Number(r.costCents) / total, (Number(r.freightCents) * 1000) / (Number(q) * total), Number(r.taxAtFinalCents) / total, Number(r.marginAtFinalCents) / total].map((share) => Math.max(0, Math.min(100, share * 100)));
         this.paint();
         this.paintBadge();
     },

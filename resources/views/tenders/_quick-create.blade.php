@@ -52,7 +52,7 @@
                 </fieldset>
                 <div>
                     <label for="quick-product-segment" class="field-label">{{ __('products.fields.segment') }} <span class="field-required" aria-hidden="true">*</span></label>
-                    <select id="quick-product-segment" name="segment" class="input" required data-segment-select>
+                    <select x-picker id="quick-product-segment" name="segment" class="input" required data-segment-select>
                         <option value="">{{ __('products.segments.title') }}</option>
                         @foreach ($segments as $segment)
                             <option value="{{ $segment->uuid }}">{{ $segment->name }}</option>

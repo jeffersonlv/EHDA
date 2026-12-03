@@ -1,7 +1,7 @@
 import './bootstrap';
 // Build CSP do Alpine: não usa eval/new Function, compatível com "script-src 'self'".
 import Alpine from '@alpinejs/csp';
-import { autoSubmit, confirmSubmit, contactList, credentialCopy, documentPicker, linkPicker, navDrawer, overrideSelect, passwordToggle, permissionMatrix, priceCalculator, quoteSuppliers, resultForm, commitmentItems, productPicker, quickCreate, sessionWarning, tenderItems, userMenu } from './components.js';
+import { autoSubmit, confirmSubmit, contactList, credentialCopy, documentPicker, linkPicker, navDrawer, overrideSelect, passwordToggle, permissionMatrix, priceCalculator, quoteSuppliers, resultForm, commitmentItems, pickerDirective, quickCreate, sessionWarning, tenderItems, userMenu } from './components.js';
 
 Alpine.data('passwordToggle', passwordToggle);
 Alpine.data('confirmSubmit', confirmSubmit);
@@ -10,7 +10,7 @@ Alpine.data('userMenu', userMenu);
 Alpine.data('linkPicker', linkPicker);
 Alpine.data('contactList', contactList);
 Alpine.data('tenderItems', tenderItems);
-Alpine.data('productPicker', productPicker);
+Alpine.directive('picker', pickerDirective);
 Alpine.data('quickCreate', quickCreate);
 Alpine.data('sessionWarning', sessionWarning);
 Alpine.data('documentPicker', documentPicker);

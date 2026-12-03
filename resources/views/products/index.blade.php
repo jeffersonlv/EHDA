@@ -74,7 +74,7 @@
                 </div>
                 <div class="filter-field">
                     <label for="type" class="field-label">{{ __('products.fields.type') }}</label>
-                    <select id="type" name="type" class="input">
+                    <select x-picker id="type" name="type" class="input">
                         <option value="">{{ __('products.all_types') }}</option>
                         @foreach ($types as $type)
                             <option value="{{ $type->value }}" @selected(($filters['type'] ?? null) === $type->value)>{{ $type->label() }}</option>

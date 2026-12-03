@@ -135,13 +135,13 @@
                                     @if ($r['locked'])
                                         {{-- Resultado travado pelo empenho: o select é só exibição; o valor segue num campo oculto. --}}
                                         <input type="hidden" name="items[{{ $i }}][result]" value="{{ $r['result'] }}" data-result>
-                                        <select id="result-{{ $i }}" class="input" disabled>
+                                        <select x-picker id="result-{{ $i }}" class="input" disabled>
                                             @foreach ($options as $value => $label)
                                                 <option value="{{ $value }}" @selected($r['result'] === $value)>{{ $label }}</option>
                                             @endforeach
                                         </select>
                                     @else
-                                        <select id="result-{{ $i }}" name="items[{{ $i }}][result]" class="input" data-result @error("items.{$i}.result") aria-invalid="true" @enderror>
+                                        <select x-picker id="result-{{ $i }}" name="items[{{ $i }}][result]" class="input" data-result @error("items.{$i}.result") aria-invalid="true" @enderror>
                                             @foreach ($options as $value => $label)
                                                 <option value="{{ $value }}" @selected($r['result'] === $value)>{{ $label }}</option>
                                             @endforeach

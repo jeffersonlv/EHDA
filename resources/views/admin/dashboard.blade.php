@@ -13,7 +13,7 @@
             </div>
             <div class="filter-field">
                 <label for="status" class="field-label">{{ __('admin.companies.status') }}</label>
-                <select id="status" name="status" class="input">
+                <select x-picker id="status" name="status" class="input">
                     <option value="">{{ __('admin.companies.all_status') }}</option>
                     @foreach (\App\Enums\CompanyStatus::cases() as $status)
                         <option value="{{ $status->value }}" @selected(($filters['status'] ?? null) === $status->value)>{{ $status->label() }}</option>

@@ -55,7 +55,7 @@
                     <form method="GET" action="{{ $selectUrl }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
                         <div class="min-w-0 flex-1">
                             <label for="quote-pick" class="field-label">{{ __('post_sale.purchase.section_quote') }}</label>
-                            <select id="quote-pick" name="quote" class="input">
+                            <select x-picker id="quote-pick" name="quote" class="input">
                                 <option value="">{{ __('post_sale.purchase.quote_none') }}</option>
                                 @foreach ($quotes as $option)
                                     <option value="{{ $option->uuid }}" @selected($quote?->uuid === $option->uuid)>{{ $option->code() }}@if ($see->suppliers) · {{ $option->supplier?->name }}@endif · {{ Money::format(Money::toCents((string) $option->price)) }}</option>

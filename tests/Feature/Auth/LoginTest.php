@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 it('renders the login page in pt_BR', function () {
     $this->get(route('login'))
         ->assertOk()
-        ->assertSee('<html lang="pt-BR">', false)
+        ->assertSee('<html lang="pt-BR"', false)
         ->assertSee('Entrar')
         ->assertSee('Use o e-mail cadastrado pela sua empresa.')
         ->assertSee('Manter conectado')

@@ -107,7 +107,7 @@
                             @if ($hasContacts)
                                 <div class="min-w-0">
                                     <label for="contact-{{ $supplier->uuid }}" class="sr-only">{{ __('quotes.fields.contact_for', ['name' => $supplier->name]) }}</label>
-                                    <select id="contact-{{ $supplier->uuid }}" name="contacts[{{ $supplier->uuid }}]" class="input" @error('contacts.'.$supplier->uuid) aria-invalid="true" @enderror>
+                                    <select x-picker id="contact-{{ $supplier->uuid }}" name="contacts[{{ $supplier->uuid }}]" class="input" @error('contacts.'.$supplier->uuid) aria-invalid="true" @enderror>
                                         @foreach ($supplier->contacts as $contact)
                                             <option value="{{ $contact->uuid }}" @selected($chosenContact === $contact->uuid)>{{ collect([$contact->name, $contact->displayPhone(), $contact->email])->filter()->implode(' · ') }}</option>
                                         @endforeach

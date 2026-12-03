@@ -3,7 +3,7 @@
 @php $id = $name; @endphp
 <div {{ $attributes->only('class')->merge(['class' => 'min-w-0']) }}>
     <x-label :for="$id" :required="$required">{{ $label }}</x-label>
-    <select id="{{ $id }}" name="{{ $name }}" class="input"
+    <select x-picker id="{{ $id }}" name="{{ $name }}" class="input"
             @if ($required) required @endif @if ($disabled) disabled @endif
             @if ($hint) aria-describedby="{{ $id }}-hint" @endif
             @error($name) aria-invalid="true" @enderror

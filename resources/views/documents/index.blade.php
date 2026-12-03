@@ -45,7 +45,7 @@
             </div>
             <div class="filter-field">
                 <label for="status" class="field-label">{{ __('documents.fields.status') }}</label>
-                <select id="status" name="status" class="input">
+                <select x-picker id="status" name="status" class="input">
                     <option value="">{{ __('documents.all') }}</option>
                     @foreach ($statuses as $status)
                         <option value="{{ $status->value }}" @selected(($filters['status'] ?? null) === $status->value)>{{ $status === DocumentStatus::Expiring ? __('documents.expiring_filter', ['days' => $alertDays]) : $status->label() }}</option>
@@ -54,7 +54,7 @@
             </div>
             <div class="filter-field">
                 <label for="type" class="field-label">{{ __('documents.fields.type') }}</label>
-                <select id="type" name="type" class="input">
+                <select x-picker id="type" name="type" class="input">
                     <option value="">{{ __('documents.all_types') }}</option>
                     @foreach ($types as $type)
                         <option value="{{ $type->value }}" @selected(($filters['type'] ?? null) === $type->value)>{{ $type->label() }}</option>

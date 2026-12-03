@@ -15,7 +15,7 @@
     @php $id = "item-{$index}-tender_item"; $message = $err('tender_item'); @endphp
     <div class="min-w-0">
         <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('post_sale.note.item') }} <span class="field-required" aria-hidden="true">*</span></label>
-        <select id="{{ $id }}" name="items[{{ $index }}][tender_item]" class="input" required x-on:change="pick"
+        <select x-picker id="{{ $id }}" name="items[{{ $index }}][tender_item]" class="input" required x-on:change="pick"
                 @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
             <option value="">{{ __('post_sale.note.item_placeholder') }}</option>
             @foreach ($itemOptions as $option)

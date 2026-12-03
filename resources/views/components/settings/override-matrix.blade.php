@@ -23,7 +23,7 @@
                         @if ($cell)
                             @php $value = $posted[$row['module']->value][$action->value] ?? $cell['override']; @endphp
                             <div class="flex min-w-0 flex-col gap-1">
-                                <select name="overrides[{{ $row['module']->value }}][{{ $action->value }}]" class="input override-select mt-0" data-effect="{{ $value }}"
+                                <select x-picker name="overrides[{{ $row['module']->value }}][{{ $action->value }}]" class="input override-select mt-0" data-effect="{{ $value }}"
                                         x-data="overrideSelect" x-on:change="paint"
                                         aria-label="{{ $row['module']->label() }} · {{ __('permissions.actions.'.$action->value) }}">
                                     @foreach (['inherit', 'allow', 'deny'] as $option)

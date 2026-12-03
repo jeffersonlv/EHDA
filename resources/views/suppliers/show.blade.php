@@ -176,7 +176,7 @@
                         <div class="flex flex-wrap items-end gap-3">
                             <div class="min-w-[12rem] flex-1">
                                 <label for="product-picker" class="field-label">{{ __('suppliers.products.link') }}</label>
-                                <select id="product-picker" x-ref="select" class="input">
+                                <select x-picker id="product-picker" x-ref="select" class="input">
                                     <option value="">{{ __('suppliers.products.select') }}</option>
                                     @foreach ($availableProducts as $product)
                                         <option value="{{ $product->uuid }}" data-name="{{ $product->name }}" data-segment="{{ $product->segment->name }}" data-type="{{ $product->type->label() }}"

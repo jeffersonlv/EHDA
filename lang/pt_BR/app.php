@@ -67,6 +67,11 @@ return [
         'empty_text' => 'Os indicadores de editais, orçamentos, documentos e margens aparecem aqui conforme os módulos forem liberados.',
     ],
 
+    'picker' => [
+        'empty' => 'Nenhum resultado',
+        'more' => 'Há mais :count opções: digite para refinar a busca.',
+    ],
+
     'actions' => [
         'edit' => 'Editar',
         'view' => 'Ver',

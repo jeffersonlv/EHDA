@@ -50,7 +50,7 @@
             </div>
             <div class="filter-field">
                 <label for="tab" class="field-label">{{ __('tenders.filters.result') }}</label>
-                <select id="tab" name="tab" class="input">
+                <select x-picker id="tab" name="tab" class="input">
                     @foreach (Tender::TABS as $key)
                         <option value="{{ $key === 'all' ? '' : $key }}" @selected($tab === $key)>{{ $key === 'all' ? __('tenders.tabs.all') : __('tenders.tabs.'.$key) }}</option>
                     @endforeach
@@ -59,7 +59,7 @@
             @if ($canSeePublicBodies)
                 <div class="filter-field">
                     <label for="public_body" class="field-label">{{ __('tenders.filters.public_body') }}</label>
-                    <select id="public_body" name="public_body" class="input">
+                    <select x-picker id="public_body" name="public_body" class="input">
                         <option value="">{{ __('tenders.filters.all_public_bodies') }}</option>
                         @foreach ($publicBodies as $body)
                             <option value="{{ $body->uuid }}" @selected(($filters['public_body'] ?? null) === $body->uuid)>{{ $body->name }}</option>
@@ -69,7 +69,7 @@
             @endif
             <div class="filter-field">
                 <label for="period" class="field-label">{{ __('tenders.filters.session') }}</label>
-                <select id="period" name="period" class="input">
+                <select x-picker id="period" name="period" class="input">
                     @foreach (Tender::PERIODS as $key)
                         <option value="{{ $key === 'recent' ? '' : $key }}" @selected($period === $key)>{{ __('tenders.periods.'.$key) }}</option>
                     @endforeach

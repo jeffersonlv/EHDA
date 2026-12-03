@@ -15,7 +15,7 @@
             </div>
             <div class="filter-field">
                 <label for="status" class="field-label">{{ __('settings.users.columns.status') }}</label>
-                <select id="status" name="status" class="input">
+                <select x-picker id="status" name="status" class="input">
                     <option value="">{{ __('settings.users.all_status') }}</option>
                     @foreach (['active', 'inactive'] as $status)
                         <option value="{{ $status }}" @selected(($filters['status'] ?? null) === $status)>{{ __("settings.users.status.{$status}") }}</option>

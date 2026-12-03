@@ -35,7 +35,7 @@
             </div>
             <div class="filter-field">
                 <label for="tab" class="field-label">{{ __('quotes.filters.status') }}</label>
-                <select id="tab" name="tab" class="input">
+                <select x-picker id="tab" name="tab" class="input">
                     @foreach (Quote::TABS as $key)
                         <option value="{{ $key === 'all' ? '' : $key }}" @selected($tab === $key)>{{ $key === 'all' ? __('quotes.filters.all_status') : __('quotes.tabs.'.$key) }}</option>
                     @endforeach
@@ -43,7 +43,7 @@
             </div>
             <div class="filter-field">
                 <label for="product" class="field-label">{{ __('quotes.filters.product') }}</label>
-                <select id="product" name="product" class="input">
+                <select x-picker id="product" name="product" class="input">
                     <option value="">{{ __('quotes.filters.all_products') }}</option>
                     @foreach ($products as $product)
                         <option value="{{ $product->uuid }}" @selected(($filters['product'] ?? null) === $product->uuid)>{{ $product->name }}</option>
@@ -52,7 +52,7 @@
             </div>
             <div class="filter-field">
                 <label for="supplier" class="field-label">{{ __('quotes.filters.supplier') }}</label>
-                <select id="supplier" name="supplier" class="input">
+                <select x-picker id="supplier" name="supplier" class="input">
                     <option value="">{{ __('quotes.filters.all_suppliers') }}</option>
                     @foreach ($suppliers as $supplier)
                         <option value="{{ $supplier->uuid }}" @selected(($filters['supplier'] ?? null) === $supplier->uuid)>{{ $supplier->name }}</option>
@@ -62,7 +62,7 @@
             @if ($see->tenders)
                 <div class="filter-field">
                     <label for="tender" class="field-label">{{ __('quotes.filters.tender') }}</label>
-                    <select id="tender" name="tender" class="input">
+                    <select x-picker id="tender" name="tender" class="input">
                         <option value="">{{ __('quotes.filters.all_tenders') }}</option>
                         @foreach ($tenders as $tender)
                             <option value="{{ $tender->uuid }}" @selected(($filters['tender'] ?? null) === $tender->uuid)>{{ $tender->number }}</option>
@@ -72,7 +72,7 @@
             @endif
             <div class="filter-field">
                 <label for="period" class="field-label">{{ __('quotes.filters.requested') }}</label>
-                <select id="period" name="period" class="input">
+                <select x-picker id="period" name="period" class="input">
                     @foreach (Quote::PERIODS as $key)
                         <option value="{{ $key === '30' ? '' : $key }}" @selected($period === $key)>{{ __('quotes.periods.'.$key) }}</option>
                     @endforeach

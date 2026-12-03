@@ -98,7 +98,7 @@
                         <div class="flex flex-wrap items-end gap-3">
                             <div class="min-w-[12rem] flex-1">
                                 <label for="supplier-picker" class="field-label">{{ __('products.fields.link_supplier') }}</label>
-                                <select id="supplier-picker" x-ref="select" class="input">
+                                <select x-picker id="supplier-picker" x-ref="select" class="input">
                                     <option value="">{{ __('products.fields.select_supplier') }}</option>
                                     @foreach ($suppliers as $supplier)
                                         <option value="{{ $supplier->uuid }}" data-name="{{ $supplier->name }}" @disabled(in_array($supplier->uuid, $linkedUuids, true))>{{ $supplier->name }} · {{ $supplier->formattedCnpj() }}</option>

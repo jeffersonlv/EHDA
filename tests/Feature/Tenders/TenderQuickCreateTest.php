@@ -37,10 +37,9 @@ it('keeps the native product select (no-JS fallback) and adds the data the picke
     $html = $this->actingAs($this->admin)->get(route('tenders.create'))->assertOk()->getContent();
 
     expect($html)->toContain('data-product-select')
-        ->and($html)->toContain('data-name="Detergente neutro"')
-        ->and($html)->toContain('data-segment="Limpeza"')
-        ->and($html)->toContain('x-data="productPicker"')
-        ->and($html)->toContain('data-product-input');
+        ->and($html)->toContain('data-label="Detergente neutro"')
+        ->and($html)->toContain('Limpeza')
+        ->and($html)->toContain('x-picker');
 });
 
 it('finds products by segment name in the product list', function () {
@@ -157,8 +156,4 @@ it('turns a unique-index race into the same 422 instead of a 500 (REV10-08)', fu
     $race = fn () => DB::table('segments')->insert(['uuid' => (string) Str::uuid(), 'company_id' => $this->company->id, 'name' => 'Limpeza', 'created_at' => now(), 'updated_at' => now()]);
 
     expect(fn () => $controller->run($race))->toThrow(ValidationException::class);
-});
-
-it('tells the picker how many products are left out of the list (REV10-12)', function () {
-    expect($this->actingAs($this->admin)->get(route('tenders.create'))->getContent())->toContain('data-more-label=');
 });
