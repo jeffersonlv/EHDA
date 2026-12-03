@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\Support\Impersonation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -68,8 +69,15 @@ class LoginController extends Controller
         return $path.(isset($parts['query']) ? '?'.$parts['query'] : '');
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, Impersonation $impersonation): RedirectResponse
     {
+        // REV9-02: sair durante o acesso de suporte encerra o acesso (auditado) e a sessão toda.
+        if (Impersonation::state($request) !== null) {
+            $impersonation->end($request, 'logout', false);
+
+            return redirect()->route('login');
+        }
+
         AuditLog::record('auth.logout');
 
         Auth::guard('web')->logout();

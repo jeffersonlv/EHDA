@@ -43,7 +43,7 @@ function m1qaCompanyModelRoutes(): array
     /** @var RoutingRoute $route */
     foreach (Route::getRoutes()->getRoutes() as $route) {
         // /admin/companies/{company}/roles/... (ADR-0016) tem o próprio teste de isolamento (CompanyMaintenanceTest).
-        if ($route->getName() === null || str_starts_with($route->uri(), '_test') || str_starts_with($route->getName(), 'admin.')) {
+        if ($route->getName() === null || str_starts_with($route->uri(), '_test') || str_starts_with($route->getName(), 'admin.companies.roles.')) {
             continue;
         }
 

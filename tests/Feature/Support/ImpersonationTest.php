@@ -1,10 +1,18 @@
 <?php
 
 use App\Enums\CompanyStatus;
+use App\Http\Middleware\EnforceImpersonation;
+use App\Http\Middleware\SetActingCompany;
 use App\Models\AuditLog;
 use App\Models\Company;
+use App\Models\Document;
 use App\Models\User;
 use App\Services\Support\Impersonation;
+use App\Support\ActingCompany;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /*
 | ADR-0016, item 2: "Acessar como" (suporte). Um mundo com duas empresas; o admin da plataforma entra como
@@ -91,6 +99,8 @@ it('blocks every restricted route with 403 during the support access', function 
         ['get', route('settings.roles.edit', $role)],
         ['put', route('settings.roles.update', $role), ['name' => 'Novo']],
         ['delete', route('settings.roles.destroy', $role)],
+        ['get', route('settings.company.edit')],
+        ['put', route('settings.company.update'), ['document_alert_days' => 20, 'timezone' => 'America/Sao_Paulo']],
         ['get', route('admin.dashboard')],
         ['get', route('admin.companies.edit', $company)],
         ['get', route('admin.companies.users.index', $company)],
@@ -108,7 +118,7 @@ it('blocks every restricted route with 403 during the support access', function 
 
     // O resto continua funcionando como o usuário acessado.
     $this->get(route('dashboard'))->assertOk();
-    $this->get(route('settings.company.edit'))->assertOk()->assertDontSee(route('settings.users.index'), false);
+    $this->get(route('dashboard'))->assertDontSee(route('settings.users.index'), false);
 });
 
 it('expires after 60 minutes and returns to the platform admin company page', function () {
@@ -185,21 +195,22 @@ it('refuses to access an inactive user, a suspended company, a platform admin or
 
 it('writes meta.impersonated_by on audited actions during the access, and never outside it', function () {
     [$platform, $company, $admin] = supportWorld();
+    $body = fn (string $name, string $uasg) => ['name' => $name, 'buying_unit' => 'Secretaria', 'uasg' => $uasg];
 
-    $this->actingAs($admin)->put(route('settings.company.update'), ['document_alert_days' => 20, 'timezone' => 'America/Sao_Paulo'])->assertRedirect();
-    $plain = AuditLog::where('action', 'company.settings_updated')->latest('id')->firstOrFail();
-    expect($plain->meta)->not->toHaveKey('impersonated_by');
+    $this->actingAs($admin)->post(route('public-bodies.store'), $body('Órgão Normal', '111111'))->assertRedirect();
+    $plain = AuditLog::where('action', 'like', 'public_bodies.%')->latest('id')->firstOrFail();
+    expect($plain->meta ?? [])->not->toHaveKey('impersonated_by');
 
     startSupport($this, $platform, $company, $admin);
-    $this->put(route('settings.company.update'), ['document_alert_days' => 45, 'timezone' => 'America/Sao_Paulo'])->assertRedirect();
+    $this->post(route('public-bodies.store'), $body('Órgão Suporte', '222222'))->assertRedirect();
 
-    $log = AuditLog::where('action', 'company.settings_updated')->latest('id')->firstOrFail();
+    $log = AuditLog::where('action', 'like', 'public_bodies.%')->latest('id')->firstOrFail();
     expect($log->id)->not->toBe($plain->id)->and($log->user_id)->toBe($admin->id)->and($log->meta['impersonated_by'])->toBe($platform->id);
 
     // Depois de sair, volta ao normal.
     $this->post(route('support.impersonation.end'));
-    $this->actingAs($admin)->put(route('settings.company.update'), ['document_alert_days' => 30, 'timezone' => 'America/Sao_Paulo'])->assertRedirect();
-    expect(AuditLog::where('action', 'company.settings_updated')->latest('id')->first()->meta)->not->toHaveKey('impersonated_by');
+    $this->actingAs($admin)->post(route('public-bodies.store'), $body('Órgão Depois', '333333'))->assertRedirect();
+    expect(AuditLog::where('action', 'like', 'public_bodies.%')->latest('id')->first()->meta ?? [])->not->toHaveKey('impersonated_by');
 });
 
 it('takes the platform admin identity only from the server session, never from the request', function () {
@@ -239,4 +250,102 @@ it('starts and ends only by POST and protects both with CSRF', function () {
     expect(Impersonation::state())->not->toBeNull()->and(auth()->id())->toBe($operator->id);
     $this->app['env'] = 'testing';
 
+});
+
+it('denies by default: unnamed routes and new settings/account routes answer 403 during the access', function () {
+    [$platform, $company, $admin] = supportWorld();
+    Route::middleware('web')->get('/_test/settings-novo', fn () => 'x')->name('settings.novo');
+    Route::middleware('web')->get('/_test/account-novo', fn () => 'x')->name('account.novo');
+    Route::middleware('web')->get('/_test/sem-nome', fn () => 'x');
+    Route::middleware('web')->get('/_test/modulo', fn () => 'x')->name('tenders.novo');
+
+    $this->actingAs($admin)->get('/_test/settings-novo')->assertOk();
+    startSupport($this, $platform, $company, $admin);
+
+    foreach (['/_test/settings-novo', '/_test/account-novo', '/_test/sem-nome'] as $uri) {
+        $this->get($uri)->assertForbidden();
+    }
+    $this->get('/_test/modulo')->assertOk();
+});
+
+it('classifies every registered route as allowed or denied during the support access', function () {
+    $allowed = [];
+    $denied = [];
+
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        $name = $route->getName();
+
+        if (str_starts_with($route->uri(), '_test')) {
+            continue;
+        }
+
+        $isAllowed = $name !== null && Str::is(EnforceImpersonation::ALLOWED, $name);
+        $isDenied = $name === null || Str::is(['settings.*', 'account.*', 'password.*', 'admin.*', 'support.impersonation.start', 'login'], $name);
+
+        // Rota nova precisa cair numa das duas listas: ou entra em EnforceImpersonation::ALLOWED, ou é negada de propósito.
+        expect($isAllowed xor $isDenied)->toBeTrue('Rota não classificada para o acesso de suporte: '.($name ?? $route->uri()));
+        $isAllowed ? $allowed[] = $name : $denied[] = $name;
+    }
+
+    expect($allowed)->toContain('dashboard', 'tenders.index', 'documents.download', 'logout', 'support.impersonation.end')
+        ->and($denied)->toContain('settings.company.edit', 'password.change', 'admin.dashboard');
+});
+
+it('ends the support access on logout, audits it and keeps the remember token of the user', function () {
+    [$platform, $company, , $operator] = supportWorld();
+    $operator->forceFill(['remember_token' => 'token-do-dono-123'])->save();
+    startSupport($this, $platform, $company, $operator);
+
+    $this->post(route('logout'))->assertRedirect(route('login'));
+
+    expect(auth()->check())->toBeFalse()->and(Impersonation::state())->toBeNull()
+        ->and($operator->fresh()->remember_token)->toBe('token-do-dono-123');
+    $log = AuditLog::where('action', 'support.impersonation.ended')->firstOrFail();
+    expect($log->meta['reason'])->toBe('logout')->and($log->user_id)->toBe($platform->id);
+    expect(AuditLog::where('action', 'auth.logout')->exists())->toBeFalse();
+});
+
+it('answers JSON 401 on expiry for XHR requests and keeps the redirect for navigation', function () {
+    [$platform, $company, , $operator] = supportWorld();
+    startSupport($this, $platform, $company, $operator);
+    $this->travel(61)->minutes();
+
+    $this->getJson(route('dashboard'))->assertStatus(401)->assertJsonPath('code', 'support_expired');
+    expect(auth()->id())->toBe($platform->id)->and(Impersonation::state())->toBeNull();
+    expect(AuditLog::where('action', 'support.impersonation.ended')->count())->toBe(1);
+});
+
+it('audits document downloads during the access, but not ordinary reads', function () {
+    [$platform, $company, $admin] = supportWorld();
+    Storage::fake('local');
+    $document = Document::factory()->create(['company_id' => $company->id]);
+    Storage::disk('local')->put($document->path, '%PDF-1.4 teste');
+    startSupport($this, $platform, $company, $admin);
+
+    $this->get(route('documents.index'))->assertOk();
+    expect(AuditLog::where('action', 'support.download')->count())->toBe(0);
+
+    $this->get(route('documents.download', $document))->assertOk();
+    $log = AuditLog::where('action', 'support.download')->firstOrFail();
+    expect($log->subject_id)->toBe($document->id)->and($log->meta['impersonated_by'])->toBe($platform->id)->and($log->meta['route'])->toBe('documents.download');
+});
+
+it('restores the previous acting company instead of clearing it', function () {
+    [$platform, $companyA] = supportWorld();
+    $companyB = Company::factory()->create();
+    ActingCompany::set($companyA);
+
+    $request = Request::create('/admin/companies/'.$companyB->uuid.'/users');
+    $request->setUserResolver(fn () => $platform);
+    $request->setRouteResolver(fn () => (new Illuminate\Routing\Route('GET', '/admin/companies/{company}/users', []))->bind($request));
+    $seen = null;
+
+    (new SetActingCompany)->handle($request, function () use (&$seen) {
+        $seen = ActingCompany::current()?->getKey();
+
+        return response('ok');
+    });
+
+    expect($seen)->toBe($companyB->id)->and(ActingCompany::current()?->getKey())->toBe($companyA->id);
+    ActingCompany::set(null);
 });

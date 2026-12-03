@@ -88,7 +88,7 @@ class Impersonation
     /**
      * Encerra o acesso e devolve a sessão ao admin da plataforma (nova sessão). Sem admin válido, sai de vez.
      */
-    public function end(Request $request, string $reason): ?User
+    public function end(Request $request, string $reason, bool $restoreAdmin = true): ?User
     {
         $state = self::state($request);
 
@@ -106,8 +106,9 @@ class Impersonation
 
         $request->session()->forget(self::KEY);
 
-        if (! $valid) {
-            Auth::guard('web')->logout();
+        if (! $valid || ! $restoreAdmin) {
+            // REV9-02: sem girar o remember_token do usuário acessado.
+            Auth::guard('web')->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

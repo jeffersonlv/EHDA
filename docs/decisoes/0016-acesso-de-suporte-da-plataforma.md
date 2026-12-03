@@ -39,3 +39,12 @@ Pelo ADR-0012, só o Admin da empresa gerencia usuários, perfis e ajustes; o ad
 - **Guarda:** `EnforceImpersonation` (prioridade antes de `SetActingCompany`, para 403 e não 404) aplica validade de 60 min e fim automático se o usuário acessado não puder mais entrar (volta à página da empresa); 403 em `password.*`, `settings.index/users/roles`, `admin.*` e novo início. `EnsurePasswordChanged` não age durante o acesso. Faixa "Acesso de suporte" em `layouts/base` e nas páginas de erro (não fixa no scroll, para não cobrir menu/barra móvel).
 - **Auditoria:** `AuditLog::record` acrescenta `meta.impersonated_by` (da sessão, só quando o autor é o usuário acessado) e `meta.via`; `support.impersonation.started/ended` (motivo manual/expired/target_inactive) com IP, usuário = admin da plataforma.
 - **Testes:** `tests/Feature/Admin/CompanyMaintenanceTest.php` e `tests/Feature/Support/ImpersonationTest.php`; testes de arquitetura/isolamento ajustados às novas rotas.
+
+### Correções da revisão
+
+- **REV9-01 (negar por padrão):** `EnforceImpersonation::ALLOWED` lista só os módulos de negócio (`dashboard`, `tenders.*`, `quotes.*`, `price-simulations.*`, `suppliers.*`, `public-bodies.*`, `products.*`, `segments.*`, `documents.*`, `home`), o fim do acesso e `logout`; todo o resto (`settings.*` inteiro, inclusive a empresa, `account.*`, `password.*`, `admin.*`, `support.*` exceto o fim, rotas sem nome) responde 403. O item "Configurações" some do menu durante o acesso. Teste de arquitetura percorre todas as rotas e falha se alguma não estiver classificada.
+- **REV9-02:** sair durante o acesso grava `support.impersonation.ended` (motivo `logout`) e encerra a sessão toda, sem girar o `remember_token` do usuário acessado (`logoutCurrentDevice`).
+- **REV9-03:** na expiração/fim automático, requisições JSON/XHR recebem 401 com `code` `support_expired`/`support_target_inactive`; navegação mantém o redirect.
+- **REV9-04:** a exceção da varredura do M1 vale só para `admin.companies.roles.*`, e um teste falha se outra rota `admin.*` ligar a model de empresa.
+- **REV9-05:** download/exportação durante o acesso grava `support.download` (sujeito + rota) com `impersonated_by`; leituras comuns seguem sem auditoria.
+- **REV9-06:** `SetActingCompany` restaura o valor anterior no `finally` e o contexto é zerado no início de cada requisição. Ações de plataforma não devem usar streaming/`afterResponse` (o contexto já foi liberado).

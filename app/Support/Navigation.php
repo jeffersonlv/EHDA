@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\Module;
 use App\Models\User;
 use App\Services\Permissions\PermissionResolver;
+use App\Services\Support\Impersonation;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -58,6 +59,11 @@ class Navigation
     private function visible(User $user, array $item): bool
     {
         if ($item['admin_only'] ?? false) {
+            // Configurações ficam bloqueadas durante o acesso de suporte (ADR-0016).
+            if (Impersonation::state() !== null) {
+                return false;
+            }
+
             return $user->isCompanyAdmin();
         }
 

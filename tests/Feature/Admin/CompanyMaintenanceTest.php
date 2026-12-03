@@ -2,10 +2,13 @@
 
 use App\Models\AuditLog;
 use App\Models\Company;
+use App\Models\Concerns\BelongsToCompany;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\ActingCompany;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 /*
 | ADR-0016, item 1: o admin da plataforma mantém usuários, perfis e ajustes individuais da empresa da URL,
@@ -193,4 +196,20 @@ it('does not let the platform admin reach company-area routes or leak the acting
     $this->actingAs($platform)->get(route('settings.users.index'))->assertNotFound();
     $this->actingAs($platform)->get(route('dashboard'))->assertNotFound();
     expect(Role::query()->count())->toBe(0); // fora da manutenção, o admin da plataforma continua sem enxergar dados de empresa
+});
+
+it('only knows the role routes as admin routes bound to a company model (the M01 sweep exception is exact)', function () {
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        if (! str_starts_with((string) $route->getName(), 'admin.')) {
+            continue;
+        }
+
+        foreach ($route->signatureParameters(['subClass' => Model::class]) as $parameter) {
+            $class = $parameter->getType()?->getName();
+
+            if ($class !== null && in_array(BelongsToCompany::class, class_uses_recursive($class), true)) {
+                expect($route->getName())->toStartWith('admin.companies.roles.');
+            }
+        }
+    }
 });

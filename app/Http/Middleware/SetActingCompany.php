@@ -26,12 +26,13 @@ class SetActingCompany
         $param = $request->route('company');
         $company = $param instanceof Company ? $param : Company::query()->where('uuid', (string) $param)->firstOrFail();
 
+        $previous = ActingCompany::current();
         ActingCompany::set($company);
 
         try {
             return $next($request);
         } finally {
-            ActingCompany::set(null);
+            ActingCompany::set($previous);
         }
     }
 }
