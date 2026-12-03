@@ -39,6 +39,12 @@ dataset('taxed margin cases', function () {
     return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
 });
 
+dataset('consolidated taxed margin cases', function () {
+    $cases = json_decode(file_get_contents(dirname(__DIR__, 2).'/Fixtures/post-sale-cases.json'), true)['consolidated_taxed_margin'];
+
+    return collect($cases)->mapWithKeys(fn (array $case) => [$case['name'] => [$case]])->all();
+});
+
 // As classes puras só aceitam decimal canônico (R1): o teste faz o papel da borda (Form Request) e converte o texto pt-BR do diretor.
 function br(?string $value): ?string
 {
@@ -115,6 +121,19 @@ it('consolida a margem tributada e a diferença só sobre B ∩ C (R9, R11, R12)
     $none = MarginCalculator::consolidate([$item('20.00', '100', '12.00', '100.00', '9', null)]);
     expect([$none->taxedCount, $none->taxedMarginCents, $none->deltaCents, $none->deltaBp, $none->effectiveActualTaxBp])->toBe([0, null, null, null, null]);
 });
+
+// A03 (REV12-09): grupo do diretor; decimais canônicos; item nulo = sem compra/NF. C = itens com tributo real; Δ só sobre os que têm estimado E real.
+it('consolida a margem tributada e a diferença do edital conforme o caso (R11 real, R12)', function (array $case) {
+    $items = array_map(fn ($i) => $i === null ? null : MarginCalculator::item(ItemMarginInput::fromStrings($i['sale_unit_price'], $i['quantity'], $i['unit_cost'], $i['freight'], $i['estimated_tax_pct'], $i['actual_tax_pct'])), $case['items']);
+    $c = MarginCalculator::consolidate($items);
+
+    expect([
+        'total_items' => $c->totalItems, 'taxed_count' => $c->taxedCount, 'delta_count' => $c->deltaCount,
+        'taxed_sale_cents' => $c->taxedSaleCents, 'actual_tax_cents' => $c->actualTaxCents,
+        'taxed_margin_cents' => $c->taxedMarginCents, 'taxed_margin_bp' => $c->taxedMarginBp,
+        'effective_actual_tax_bp' => $c->effectiveActualTaxBp, 'delta_cents' => $c->deltaCents, 'delta_bp' => $c->deltaBp,
+    ])->toBe($case['expected']);
+})->with('consolidated taxed margin cases');
 
 it('consolida a margem do edital conforme o caso (R10)', function (array $case) {
     $c = MarginCalculator::consolidate(array_map(fn ($i) => $i === null ? null : marginFromFixture($i), $case['items']));

@@ -74,9 +74,9 @@ Rodada única do ADR-0015 sobre `A03-revisao.md` (REV12-01 a REV12-11), cada ach
 - **REV12-03 (média):** cancelamento em duas etapas. O GET assinado (validade de 30 dias, `temporarySignedRoute`) só mostra a confirmação; o POST na mesma URL assinada (`digest.unsubscribe.confirm`) desliga. O POST é isento de CSRF (`digest/unsubscribe/*`), porque o "one-click" dos clientes de e-mail não tem sessão nem token: a credencial é a assinatura. Cabeçalhos `List-Unsubscribe` e `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
 - **REV12-04:** a parte de texto simples sai sem escape (`html_entity_decode` do mesmo template; `{!! !!}` segue proibido nas views) e os campos são reduzidos a uma linha.
 - **REV12-05:** `DashboardData::for($user, $onlyKinds)` filtra o tipo antes dos limites (10 e 3 por tipo); o resumo passa só os tipos escolhidos.
-- **REV12-06:** decisão de produto **pendente (Jef/diretor):** o resumo nasce ligado para todos os usuários atuais assim que o SMTP for ligado. Registrado: a mudança de fuso pode saltar um dia (teste de contrato); DST não afeta.
+- **REV12-06 (decisão do diretor):** o resumo diário nasce **ligado** para usuários ativos de empresas ativas quando o SMTP for ligado; a tela "Alertas por e-mail" e o link de cancelamento são a saída. Já é o comportamento, sem mudança de código. A mudança de fuso da empresa pode saltar um dia, como o teste de contrato documenta; DST não afeta.
 - **REV12-07:** `ehda:mail-test` exige `--confirm` para destinatário fora do domínio de `MAIL_FROM_ADDRESS` (na validação da homologação, use `php artisan ehda:mail-test seu@email --confirm`).
 - **REV12-08:** o caminho do PDF do empenho excluído é lido dentro da transação, com a linha travada.
-- **REV12-09:** **pendente do diretor:** grupo `consolidated_taxed_margin` da fixture; sem alteração de código.
+- **REV12-09:** o grupo `consolidated_taxed_margin` (7 casos, `rule_consolidated_taxed`) do diretor é consumido em `PostSaleFixtureTest` contra `MarginCalculator::consolidate`; os 7 casos batem sem alterar a fixture.
 - **REV12-10:** a exceção de `emails/` no `DesignTokensTest` ficou só para cor literal e `style=` inline; `<style>`, `<script>`, `on*=` seguem proibidos e há teste novo proibindo `<img`, `<link`, `<iframe`, `url(` e URLs literais nas views de e-mail.
 - **REV12-11:** texto do desvio do CSV reescrito como "sem efeito prático".
