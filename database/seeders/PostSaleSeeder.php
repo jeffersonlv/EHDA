@@ -24,6 +24,8 @@ use App\Support\Money;
 use App\Support\PostSale\AwardedTotal;
 use App\Support\PostSale\CommitmentArithmetic;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Pós-venda de demonstração do M5a/M5b/A03a (chamado pelo DatabaseSeeder depois do TendersSeeder). Valores sempre pelas
@@ -63,6 +65,9 @@ class PostSaleSeeder
 
         // A03a: nota fiscal do empenho do PE 112 com tributo real de 9,25% nos dois itens (margem tributada do protótipo).
         $this->invoice($pe112, '2026NE000873', 'NF-e 004512', '2026-10-20', '9.25', $user);
+
+        // A03b: anexos de demonstração do PE 112 (PDF do empenho e XML da NF).
+        $this->attachments($pe112, '2026NE000873');
 
         // M6a: painel da homologação com números de hoje (sempre relativos a hoje, no fuso da empresa): o PE 081 ganha um
         // empenho de hoje (cartão "Empenhos do mês") e uma compra com entrega atrasada há 3 dias (cartão e alerta de entregas).
@@ -178,6 +183,29 @@ class PostSaleSeeder
      * Nota fiscal do empenho (idempotente por empenho): valor da NF = soma dos itens e valor de cada item = R2; o mesmo
      * tributo real em todos os itens. Margem tributada nunca é gravada.
      */
+    /**
+     * A03b: grava o PDF do empenho e o XML da NF (arquivos mínimos, só para a demonstração), uma vez só.
+     */
+    private function attachments(Tender $tender, string $noteNumber): void
+    {
+        $company = Company::query()->findOrFail($tender->company_id);
+        $disk = Storage::disk('local');
+        $note = CommitmentNote::query()->forCompany($company)->where('tender_id', $tender->getKey())->where('number', $noteNumber)->firstOrFail();
+        $invoice = Invoice::query()->forCompany($company)->where('commitment_note_id', $note->getKey())->firstOrFail();
+
+        if (! $note->hasAttachment()) {
+            $path = $company->storagePath().'/commitments/'.Str::uuid().'.pdf';
+            $disk->put($path, DemoPdf::make('Nota de empenho '.$noteNumber));
+            $note->forceFill(['attachment_path' => $path, 'attachment_original_name' => "Empenho-{$noteNumber}.pdf", 'attachment_size' => (int) $disk->size($path)])->save();
+        }
+
+        if (! $invoice->hasAttachment()) {
+            $path = $company->storagePath().'/invoices/'.Str::uuid().'.xml';
+            $disk->put($path, '<?xml version="1.0" encoding="UTF-8"?><nfeProc><NFe><infNFe><ide><nNF>004512</nNF></ide></infNFe></NFe></nfeProc>');
+            $invoice->forceFill(['attachment_path' => $path, 'attachment_original_name' => 'NFe-004512.xml', 'attachment_size' => (int) $disk->size($path)])->save();
+        }
+    }
+
     private function invoice(Tender $tender, string $noteNumber, string $number, string $issuedAt, string $taxPct, User $user): void
     {
         $note = CommitmentNote::query()->forCompany($tender->company_id)->where('tender_id', $tender->getKey())->where('number', $noteNumber)->firstOrFail();

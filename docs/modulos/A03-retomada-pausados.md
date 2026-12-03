@@ -26,3 +26,41 @@ Caixa dedicada **ehda@uailabs.net** (plano de e-mail grátis do domínio `uailab
 - **CSV** (`tenders.post-sale.export`, `throttle:exports`, `PostSaleReport` + `PostSaleCsv`, auditoria `post_sale.exported`): uma linha por item de empenho (e por item vencido ainda sem empenho, com o empenho em branco); colunas de compra, tributo e margem só com Margens (ver **e** exportar); fornecedor/orçamento/produto só com o "Ver" do módulo; `CsvNumber` nos números negativos e neutralização de fórmulas.
 - **Desvios/observações:** o plano 3.7 coloca a exportação só em `financials.export`; aqui as colunas exigem também `financials.view`. O passo 3 de quem não tem Margens fica "em andamento" enquanto houver tributo real em branco (estado só por existência, como no plano 2.8). Seed: o PE 112 ganhou a NF-e 004512 com 9,25% nos dois itens.
 - **Verificação:** suíte Pest (1.624 testes), vitest (194), Pint, build, `migrate:fresh --seed` e capturas em 390 e 1440 px com e sem Margens (apagadas).
+
+## Implementação do A03b
+
+**Escopo entregue:** resumo diário por e-mail (o item pausado do M06) e anexos do pós-venda (P13).
+
+### Alertas por e-mail
+
+- **Fontes:** `DigestBuilder` não tem consulta própria: chama `DashboardData::for($user)` (mesmas fontes, limites e regras de "Ver" do painel) com o usuário colocado como autenticado só durante o cálculo, para o escopo da empresa valer. Tipos (`DigestType`): sessões em 7 dias, editais aguardando resultado, orçamentos sem resposta, documentações vencendo/vencidas, entregas atrasadas/previstas. O cartão de empenhos (único com R$) não entra; custo, frete, tributo e margem nunca são lidos pelo painel, logo nunca vão por e-mail. Sem linha para módulo sem "Ver"; sem nada a avisar, nenhum e-mail.
+- **Envio:** `ehda:send-digests` roda a cada minuto (`routes/console.php`, antes do `queue:work`). Para cada empresa ativa cuja hora local está em [`EHDA_DIGEST_HOUR`, +3 h) reserva o dia do usuário com um `UPDATE` condicional em `users.digest_sent_on` (data local) e enfileira `SendDailyDigest` (só o id viaja; situação, preferências, permissões e conteúdo são relidos no envio). Duas execuções, ou o cron repetido, nunca geram dois resumos no mesmo dia. Se o SMTP falhar nas 3 tentativas, o dia fica perdido (vai para `failed_jobs`). Não recebem: usuário inativo, empresa suspensa, admin da plataforma, quem desligou. Com `MAIL_MAILER=log` nada é enfileirado nem reservado.
+- **Preferências:** tela "Alertas por e-mail" em `/account/alerts` (menu da conta; admin da plataforma → 404): liga/desliga e tipos (só os que o perfil enxerga; os invisíveis mantêm o valor). Padrão: ligado, todos os tipos (`users.digest_enabled`, `digest_types` nulo). Auditoria `account.digest_updated`.
+- **Cancelar:** link assinado `GET /digest/unsubscribe/{uuid}` (middleware `signed`, throttle 20/min por IP, sem login) que só desliga o resumo daquele usuário (`account.digest_unsubscribed`); também vai no cabeçalho `List-Unsubscribe`.
+- **Teste de SMTP:** `php artisan ehda:mail-test {email}` envia uma mensagem de texto simples; recusa e-mail inválido e `MAIL_MAILER=log`, e mostra o erro do SMTP sem credenciais.
+
+**Chaves do `.env` (servidor):**
+
+```
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtps
+MAIL_HOST=smtp.hostinger.com
+MAIL_PORT=465
+MAIL_USERNAME=ehda@uailabs.net
+MAIL_PASSWORD=<senha da caixa>
+MAIL_FROM_ADDRESS="ehda@uailabs.net"
+MAIL_FROM_NAME="EHDA"
+QUEUE_CONNECTION=database
+APP_URL=<URL pública, usada nos links do e-mail>
+EHDA_DIGEST_HOUR=8        # hora local da empresa (opcional; padrão 8)
+```
+
+**Validação na homologação:** (1) `php artisan config:clear` depois de editar o `.env`; (2) `php artisan ehda:mail-test seu@email` e conferir a chegada (e a pasta de spam); (3) confirmar o cron de 1 min do `schedule:run`; (4) logar, abrir "Alertas por e-mail" e salvar; (5) para forçar um envio, `EHDA_DIGEST_HOUR` = hora local atual e `php artisan ehda:send-digests` (o e-mail sai em até 1 min pela fila; só sai se houver alertas e se o dia ainda não foi reservado: `UPDATE users SET digest_sent_on = NULL WHERE email = '...'` refaz o teste); (6) clicar em "Deixar de receber" e ver o resumo desligado na tela; (7) repetir o comando e conferir que não chega um segundo e-mail.
+
+### Anexos (P13)
+
+- **Dados:** `attachment_path/original_name/size` em `commitment_notes` e `invoices` (migration `2026_12_09_000002`, reversível); fora do `$fillable` e da auditoria de model. Um arquivo por registro, substituível.
+- **Regras:** PDF do empenho; PDF ou XML da NF. `AttachmentFile` valida pelo conteúdo (extensão, `finfo`, `%PDF-`; XML ≤ 2 MB, bem formado, sem `DOCTYPE`/`ENTITY`), PDF ≤ 10 MB; a extensão gravada vem do conteúdo. `DocumentStorage` ganhou as pastas `commitments`/`invoices`, extensão por pasta, `downloadFile` (PDF/XML, sempre `attachment`) e a soma dos anexos na cota única (`usedBytes`); nome UUID no disco privado. `AttachmentService` usa `createWithQuota` (cota com a empresa travada; troca só apaga o antigo depois do commit).
+- **Rotas** (`tenders.commitment-notes.attachment.*` e `tenders.invoices.attachment.*`, GET/POST/DELETE): baixar = "Ver" em pós-venda; enviar/trocar/remover = "Editar". 404 entre empresas e entre editais; NF inexistente → 404. Auditoria `*.attachment_uploaded/replaced/removed/downloaded` sem caminho. A exclusão do empenho ou da NF apaga o arquivo depois do commit (exclusão bloqueada mantém o arquivo).
+- **Tela:** bloco "Arquivo do empenho" e "Arquivo da nota fiscal" na página de pós-venda (390 e 1440 px conferidos). Seed: o PE 112 ganhou PDF no empenho e XML na NF.
+- **Desvios:** o plano falava em "varredura do nome"; o nome enviado só é guardado saneado para exibição, nunca vira caminho. Testes de arquitetura/rotas e de suporte foram atualizados para as novas rotas (43 rotas `tenders.*`; `digest.unsubscribe` negada no acesso de suporte).

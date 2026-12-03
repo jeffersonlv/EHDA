@@ -141,7 +141,7 @@ it('seeds M1 registrations for both companies, with distinct names and PDFs in e
     expect(Document::withoutGlobalScopes()->count())->toBe(12)
         ->and(Product::withoutGlobalScopes()->count())->toBe($count(Product::class, $a) + 2)
         ->and(SupplierContact::withoutGlobalScopes()->count())->toBe(9)
-        ->and(count(Storage::disk('local')->allFiles()))->toBe(12 + 3) // 12 documentos + 3 PDFs de orçamento do M3
+        ->and(count(Storage::disk('local')->allFiles()))->toBe(12 + 3 + 2) // 12 documentos + 3 PDFs de orçamento do M3 + 2 anexos do pós-venda (A03b)
         ->and(AuditLog::count())->toBe(0);
 });
 
