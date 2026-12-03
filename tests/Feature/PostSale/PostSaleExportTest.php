@@ -45,7 +45,7 @@ it('exports one row per commitment item with every financial column, comma decim
         ->and($row['Edital'])->toBe($this->tender->number)->and($row['Empenho'])->toBe('2026NE000873')->and($row['Total (venda)'])->toBe('27600,00')
         // O fornecedor começa com "=": ganha o apóstrofo; o número que o sistema formatou não.
         ->and($row['Fornecedor'])->toBe("'=HYPERLINK(\"http://x\")")
-        ->and($row['Valor unitário de compra'])->toBe('29,50')->and($row['Frete'])->toBe('850,00')->and($row['Custo'])->toBe('18550,00')
+        ->and($row['Valor unitário de compra'])->toBe('29,50')->and($row['Frete total'])->toBe('850,00')->and($row['Custo'])->toBe('18550,00')
         ->and($row['Margem bruta'])->toBe('9050,00')->and($row['Margem bruta (%)'])->toBe('32,79')
         ->and($row['Margem calculada'])->toBe('6704,00')->and($row['NF'])->toBe('NF-e 004512')->and($row['Tributo real (%)'])->toBe('9,25')
         ->and($row['Margem tributada'])->toBe('6497,00')->and($row['Margem tributada (%)'])->toBe('23,54')
@@ -64,7 +64,7 @@ it('keeps purchase values, taxes and margins out of the file without Margens, bu
     [$response, $lines] = exportCsv($this, $operator);
     $text = $response->streamedContent();
 
-    foreach (['29,50', '850,00', '18550,00', '9050,00', '32,79', '9,25', '6497,00', 'Margem', 'Tributo', 'Custo', 'Frete', 'Diferença'] as $secret) {
+    foreach (['29,50', '850,00', '18550,00', '9050,00', '32,79', '9,25', '6497,00', 'Margem', 'Tributo', 'Custo', 'Frete total', 'Diferença'] as $secret) {
         expect($text)->not->toContain($secret);
     }
 

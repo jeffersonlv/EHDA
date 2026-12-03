@@ -281,7 +281,7 @@ return [
         'delivery_days' => 'Prazo (dias)',
         'delivery_due_at' => 'Entrega prevista',
         'unit_cost' => 'Valor unitário de compra',
-        'freight' => 'Frete',
+        'freight' => 'Frete total',
         'cost' => 'Custo',
         'gross' => 'Margem bruta',
         'gross_pct' => 'Margem bruta (%)',
