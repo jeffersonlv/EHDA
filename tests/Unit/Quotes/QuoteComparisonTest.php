@@ -59,7 +59,6 @@ it('reproduces the prototype: Limpamais lowest price and cost, Hidroclean lowest
         ->and(flags($result, 'lowest_cost'))->toBe([234])
         ->and(flags($result, 'lowest_lead'))->toBe([233])
         ->and($result['best_cost']['total'])->toBe(480000)
-        ->and($result['best_cost']['per_unit'])->toBe(1200)
         ->and(collect($result['rows'])->map(fn ($r) => $r['total'])->all())->toBe([480000, 490000, 496000, null])
         ->and([$result['answered'], $result['total'], $result['waiting'], $result['oldest_waiting_days']])->toBe([3, 4, 1, 2])
         ->and(collect($result['rows'])->last()['quote']->number)->toBe(241);

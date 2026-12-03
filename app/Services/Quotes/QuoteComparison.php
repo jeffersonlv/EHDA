@@ -23,7 +23,7 @@ final class QuoteComparison
      * @return array{
      *     rows: list<array{quote: Quote, total: ?int, lowest_price: bool, lowest_cost: bool, lowest_lead: bool, freight_missing: bool, other_quantity: bool}>,
      *     badges: bool, answered: int, total: int, waiting: int, oldest_waiting_days: ?int,
-     *     best_cost: ?array{total: int, per_unit: ?int, rows: list<Quote>},
+     *     best_cost: ?array{total: int, rows: list<Quote>},
      *     best_lead: ?array{days: int, rows: list<Quote>}
      * }
      */
@@ -84,7 +84,6 @@ final class QuoteComparison
         if ($minCost !== null) {
             $bestCost = [
                 'total' => $minCost,
-                'per_unit' => $quantity === null ? null : self::perUnit($minCost, $quantity),
                 'rows' => array_values(array_map(fn (array $r) => $r['quote'], array_filter($rows, fn (array $r) => $r['total'] === $minCost))),
             ];
         }
@@ -114,20 +113,5 @@ final class QuoteComparison
         $values = array_filter(array_map($value, $rows), fn ($v) => $v !== null);
 
         return $values === [] ? null : min($values);
-    }
-
-    /**
-     * Custo por unidade com frete: total ÷ Q, arredondado ao centavo (null em estouro ou Q zero).
-     */
-    private static function perUnit(int $totalCents, string $quantity): ?int
-    {
-        [$int, $frac] = array_pad(explode('.', $quantity), 2, '');
-        $milli = ((int) $int) * 1000 + (int) str_pad(substr($frac, 0, 3), 3, '0');
-
-        if ($milli <= 0 || $totalCents > intdiv(PHP_INT_MAX, 2000)) {
-            return null;
-        }
-
-        return intdiv($totalCents * 2000 + $milli, 2 * $milli);
     }
 }

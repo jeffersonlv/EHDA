@@ -57,7 +57,7 @@ it('previews with the same numbers without saving or auditing', function () {
     $this->actingAs($this->admin)->post(route('price-simulations.preview'), simulationPayload())
         ->assertOk()->assertSee('R$ 15,69')->assertSee('R$ 6.276,00')->assertSee('R$ 1.752,00')->assertSee('24,47%')->assertSee('Compensa')
         ->assertSee('(R$ 11,20 × 400 + R$ 320,00) ÷ (400 × (100% − 8,5% − 15%)) = R$ 15,69')
-        ->assertSee('R$ 17,90 − R$ 12,00 − R$ 1,52 = R$ 4,38 · 24,47%')
+        ->assertSee('R$ 7.160,00 − R$ 4.800,00 − R$ 608,00 = R$ 1.752,00 · 24,47%')
         ->assertSee('24,47% ≥ 15,00% → Compensa')
         ->assertSee('arredondado para cima');
 

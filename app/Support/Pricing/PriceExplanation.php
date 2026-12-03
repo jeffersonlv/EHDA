@@ -30,11 +30,14 @@ final class PriceExplanation
             return ['step1' => $step1, 'step2' => null, 'step3' => null];
         }
 
-        // Custo + frete por unidade, tal que referência − tributo − (custo + frete) = margem líquida unitária da regra.
-        $costFreight = $i->referenceCents - (int) $r->taxAtReferenceCents - (int) $r->netMarginCents;
+        // Tudo em totais na quantidade: referência × quantidade − (custo × quantidade + frete total) − tributo × quantidade = margem líquida total.
+        $shown = fn (int|float|null $cents) => $cents === null || is_float($cents) ? '—' : Money::format($cents);
+        $referenceTotal = PriceCalculator::totalOf($i->referenceCents, $i->quantityMilli);
+        $costFreightTotal = PriceCalculator::totalOf($i->costCents, $i->quantityMilli) + $i->freightCents;
+        $taxTotal = PriceCalculator::totalOf((int) $r->taxAtReferenceCents, $i->quantityMilli);
 
         $step2 = $margins
-            ? sprintf('%s − %s − %s = %s · %s', Money::format($i->referenceCents), Money::format($costFreight), Money::format((int) $r->taxAtReferenceCents), Money::format((int) $r->netMarginCents), Money::formatPercent((int) $r->netMarginBp))
+            ? sprintf('%s − %s − %s = %s · %s', $shown($referenceTotal), $shown($costFreightTotal), $shown($taxTotal), $shown($r->netMarginTotalCents), Money::formatPercent((int) $r->netMarginBp))
             : null;
 
         $step3 = $margins

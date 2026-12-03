@@ -125,7 +125,7 @@ it('shows margins to the manager and in the cell of the list, with the CSV margi
     $manager = memberFor($this->company, 'manager');
 
     $preview = m4Content($this->actingAs($manager)->post(route('price-simulations.preview'), simulationPayload()));
-    expect($preview)->toContain('data-show-margins="1"')->toContain('R$ 4,38')->toContain('24,47%')->toContain('R$ 1.752,00')->toContain('R$ 2,36 · 15,00%')->toContain('24,47% ≥ 15,00% → Compensa');
+    expect($preview)->toContain('data-show-margins="1"')->toContain('24,47%')->toContain('R$ 1.752,00')->toContain('R$ 944,00 · 15,00%')->toContain('24,47% ≥ 15,00% → Compensa');
     expect(m4Content($this->actingAs($manager)->get(route('price-simulations.saved'))))->toContain('Margem líq.');
 
     $csv = m4Content($this->actingAs($manager)->get(route('price-simulations.export')));

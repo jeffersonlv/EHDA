@@ -75,7 +75,7 @@ return [
         'status' => 'Situação',
         'price' => 'Preço unit.',
         'lead_time' => 'Prazo',
-        'freight' => 'Frete',
+        'freight' => 'Frete total',
         'answered' => 'Respondido',
     ],
 
@@ -119,7 +119,7 @@ return [
         'reference_term' => 'Termo de referência',
         'target_price' => 'Preço-alvo unitário (R$)',
         'target_lead_time' => 'Prazo desejado (dias)',
-        'target_freight' => 'Frete esperado (R$)',
+        'target_freight' => 'Frete total esperado (R$)',
         'price' => 'Preço unitário (R$)',
         'lead_time' => 'Prazo de entrega (dias)',
         'freight' => 'Frete total (R$)',
@@ -141,7 +141,7 @@ return [
         'no_targets' => 'Nenhuma',
         'target_price' => 'preço-alvo :value',
         'target_lead' => 'prazo :count dias',
-        'target_freight' => 'frete :value',
+        'target_freight' => 'frete total :value',
         'current_file' => 'Arquivo atual',
         'replace_file' => 'Substituir PDF',
         'remove_file' => 'Remover o PDF atual',
@@ -156,7 +156,7 @@ return [
 
     'mailto' => [
         'subject' => 'Solicitação de orçamento :code — :product',
-        'body' => "Olá, :name.\n\nGostaríamos de um orçamento de :product, quantidade :quantity :unit.\nPor favor, informe preço unitário, prazo de entrega, frete e tributos.\n\nObrigado,\n:company",
+        'body' => "Olá, :name.\n\nGostaríamos de um orçamento de :product, quantidade :quantity :unit.\nPor favor, informe preço unitário, prazo de entrega, frete total e tributos.\n\nObrigado,\n:company",
     ],
 
     'preview' => [
@@ -190,8 +190,7 @@ return [
         'answers_of' => ':answered de :total',
         'waiting_since' => '{0} Aguardando desde hoje|{1} 1 aguardando há 1 dia|[2,*] Aguardando há :days dias',
         'no_answers' => 'Nenhuma resposta ainda',
-        'no_cost' => 'Nenhuma resposta com frete informado',
-        'per_unit' => ':value/un com frete',
+        'no_cost' => 'Nenhuma resposta com frete total informado',
         'per_unit_short' => '/un',
         'ties' => '{1} e mais :count empatado|[2,*] e mais :count empatados',
         'tax' => 'Tributo',
@@ -201,7 +200,7 @@ return [
         'pdf' => 'PDF',
         'answered_on' => 'respondido :date',
         'requested_on' => 'solicitado :date',
-        'freight_missing' => 'Frete não informado',
+        'freight_missing' => 'Frete total não informado',
         'other_quantity' => 'pedido para :quantity :unit',
         'note' => 'Custo total = preço unitário × quantidade de referência + frete. Tributo exibido como informado pelo fornecedor.',
     ],
@@ -262,7 +261,7 @@ return [
         'target_price' => 'Preço-alvo',
         'price' => 'Preço unitário',
         'lead_time' => 'Prazo (dias)',
-        'freight' => 'Frete',
+        'freight' => 'Frete total',
         'tax' => 'Tributo (%)',
         'total' => 'Custo total do pedido',
         'answered_at' => 'Respondido em',

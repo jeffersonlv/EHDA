@@ -158,7 +158,7 @@ final class PriceCalculator
      * roundDiv(cents×q, 1000): exato em int; acima de 2^53 devolve o double mais próximo do valor exato (soma em
      * blocos de 10^7 e conversão do texto decimal, sem passar por float intermediário).
      */
-    private static function totalOf(int $cents, int $milli): int|float
+    public static function totalOf(int $cents, int $milli): int|float
     {
         $whole = intdiv($milli, 1000);
         $fraction = Money::roundDiv($cents * ($milli % 1000), 1000);

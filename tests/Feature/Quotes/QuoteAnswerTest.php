@@ -68,7 +68,7 @@ it('stores an empty freight as unknown and zero as included', function () {
     $q = Quote::withoutGlobalScopes()->find($this->quote->id);
     expect($q->freight)->toBeNull()->and($q->tax_pct)->toBeNull();
     $this->actingAs($this->admin)->get(route('quotes.index', ['period' => 'all']))->assertSee('Não informado');
-    $this->actingAs($this->admin)->get(route('quotes.show', $this->quote))->assertSee('Frete não informado');
+    $this->actingAs($this->admin)->get(route('quotes.show', $this->quote))->assertSee('Frete total não informado');
 
     $this->actingAs($this->admin)->put(route('quotes.answer', $this->quote), answerBody(['freight' => '0']))->assertRedirect();
     expect(Quote::withoutGlobalScopes()->find($this->quote->id)->freight)->toBe('0.00');

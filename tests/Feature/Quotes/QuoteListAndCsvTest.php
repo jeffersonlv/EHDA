@@ -117,7 +117,7 @@ it('exports the CSV with BOM, semicolons, pt-BR header, decimal commas and the s
 
     expect($response->headers->get('Content-Type'))->toContain('text/csv')->and($response->headers->get('Content-Disposition'))->toContain('orcamentos-2026-11-24.csv')
         ->and($csv)->toStartWith("\xEF\xBB\xBF")
-        ->and($lines[0])->toBe('Código;Produto;Unidade;"Quantidade de referência";Fornecedor;Contato;Telefone;E-mail;Edital;Item;"Solicitado em";Situação;Preço-alvo;"Preço unitário";"Prazo (dias)";Frete;"Tributo (%)";"Custo total do pedido";"Respondido em";"Tempo de resposta (dias)";"Validade da proposta";Anexo;"Solicitado por"')
+        ->and($lines[0])->toBe('Código;Produto;Unidade;"Quantidade de referência";Fornecedor;Contato;Telefone;E-mail;Edital;Item;"Solicitado em";Situação;Preço-alvo;"Preço unitário";"Prazo (dias)";"Frete total";"Tributo (%)";"Custo total do pedido";"Respondido em";"Tempo de resposta (dias)";"Validade da proposta";Anexo;"Solicitado por"')
         ->and($lines)->toHaveCount(3) // cabeçalho + ORC-0003 + ORC-0002
         ->and($csv)->toContain('ORC-0002;"Álcool em gel"')->and($csv)->not->toContain('ORC-0001')
         ->and($csv)->toContain(';11,20;10;320,00;12,00;')->and($csv)->toContain('4800,00') // 11,20 × 400 + 320

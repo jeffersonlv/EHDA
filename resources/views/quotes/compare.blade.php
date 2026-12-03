@@ -41,7 +41,7 @@
             <form method="GET" action="{{ route('quotes.compare') }}" class="filter-bar">
                 <div class="filter-grow">
                     <label for="product" class="field-label">{{ __('quotes.fields.product') }}</label>
-                    <select id="product" name="product" class="input">
+                    <select x-picker id="product" name="product" class="input">
                         @foreach ($products as $option)
                             <option value="{{ $option->uuid }}" @selected($product?->id === $option->id)>{{ $option->name }}</option>
                         @endforeach
@@ -50,7 +50,7 @@
                 @if ($see->tenders && $product)
                     <div class="filter-grow">
                         <label for="tender_item" class="field-label">{{ __('quotes.compare.context') }}</label>
-                        <select id="tender_item" name="tender_item" class="input">
+                        <select x-picker id="tender_item" name="tender_item" class="input">
                             <option value="">{{ __('quotes.compare.no_tender') }}</option>
                             @foreach ($itemOptions as $option)
                                 <option value="{{ $option->uuid }}" @selected($item?->id === $option->id)>{{ __('quotes.tender_item_option', ['tender' => $option->tender->number, 'item' => $option->number, 'quantity' => $option->formattedQuantity(), 'unit' => $option->unit]) }}</option>
@@ -66,7 +66,7 @@
                 @endif
                 <div class="filter-field sm:w-48">
                     <label for="period" class="field-label">{{ __('quotes.compare.period') }}</label>
-                    <select id="period" name="period" class="input">
+                    <select x-picker id="period" name="period" class="input">
                         @foreach (['30', '60', 'all'] as $key)
                             <option value="{{ $key }}" @selected($period === $key)>{{ __('quotes.compare.periods.'.$key) }}</option>
                         @endforeach
@@ -90,7 +90,7 @@
                         @if ($result['best_cost'])
                             @php $best = $result['best_cost']; @endphp
                             <p class="text-xl font-semibold tabular-nums">{{ Money::format($best['total']) }}</p>
-                            <p class="text-sm text-ink-soft [overflow-wrap:anywhere]">{{ $best['rows'][0]->supplier->name }}@if ($best['per_unit'] !== null) · {{ __('quotes.compare.per_unit', ['value' => Money::format($best['per_unit'])]) }}@endif</p>
+                            <p class="text-sm text-ink-soft [overflow-wrap:anywhere]">{{ $best['rows'][0]->supplier->name }}</p>
                             @if (count($best['rows']) > 1)
                                 <p class="text-xs text-ink-muted">{{ trans_choice('quotes.compare.ties', count($best['rows']) - 1, ['count' => count($best['rows']) - 1]) }}</p>
                             @endif

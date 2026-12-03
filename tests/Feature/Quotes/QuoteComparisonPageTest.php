@@ -35,7 +35,7 @@ it('reproduces the prototype with the seed: lowest price and cost, lowest lead, 
 
     expect($html)->toContain('R$ 4.800,00')->and($html)->toContain('R$ 4.900,00')->and($html)->toContain('R$ 4.960,00')
         ->and($html)->toContain('Custo total (400 Galão)')->and($html)->toContain('3 de 4')->and($html)->toContain('Aguardando há 2 dias')
-        ->and($html)->toContain('5 dias')->and($html)->toContain('R$ 12,00/un com frete')->and($html)->toContain('Incluso (CIF)')
+        ->and($html)->toContain('5 dias')->and($html)->toContain('Incluso (CIF)')
         ->and($html)->toContain('Simular')->and(substr_count($html, '>menor<'))->toBe(3);
 
     // O selo de menor preço e de menor custo ficam no Limpamais; o de menor prazo, no Hidroclean (5 dias).

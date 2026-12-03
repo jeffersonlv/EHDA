@@ -1,6 +1,7 @@
 @php
     use App\Models\PriceSimulation;
     use App\Support\Money;
+    use App\Support\Pricing\PriceCalculator;
     use App\Support\Pricing\PriceExplanation;
     $editing = $simulation !== null;
     $margins = $see->margins;
@@ -11,6 +12,8 @@
     $dash = __('app.common.none');
     // Total acima de 2^53 é aproximado (float): a tela mostra "—", como o JS.
     $money = fn (int|float|null $cents) => $cents === null || is_float($cents) ? $dash : Money::format($cents);
+    // Composição e referência em totais na quantidade (frete sempre total).
+    $totalOf = fn (?int $cents) => $r === null || $cents === null ? null : PriceCalculator::totalOf($cents, $i->quantityMilli);
     $pct = fn (?int $bp) => $bp === null ? $dash : Money::formatPercent($bp);
     $steps = $r !== null ? PriceExplanation::steps($r, $margins) : ['step1' => '', 'step2' => null, 'step3' => null];
     $unit = trim((string) ($quote?->unit ?? $item?->unit ?? ''));
@@ -57,7 +60,7 @@
             <form method="GET" action="{{ route('price-simulations.index') }}" class="card-body flex flex-wrap items-end gap-3" x-data="autoSubmit" x-on:change="submit">
                 <div class="min-w-0 flex-1 basis-72">
                     <label for="quote-select" class="field-label">{{ __('price_simulations.from_quote') }}</label>
-                    <select id="quote-select" name="quote" class="input">
+                    <select x-picker id="quote-select" name="quote" class="input">
                         <option value="">{{ __('price_simulations.from_quote_none') }}</option>
                         @foreach ($quotes as $q)
                             <option value="{{ $q->uuid }}" @selected($selectedQuote === $q->uuid)>{{ $q->code() }} · {{ $q->supplier->name }} · {{ $q->product->name }} · {{ Money::format(Money::toCents((string) $q->price)) }}</option>
@@ -115,22 +118,21 @@
                         <p class="field-label">{{ __('price_simulations.composition') }}</p>
                         <x-pricing.composition-bar :result="$r" />
                         <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-800" aria-hidden="true"></span>{{ __('price_simulations.cost_short') }}</dt><dd class="font-medium tabular-nums" x-text="costLegend">{{ $r ? $money($i->costCents) : '' }}</dd></div>
-                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-500" aria-hidden="true"></span>{{ __('price_simulations.freight_short') }}</dt><dd class="font-medium tabular-nums" x-text="freightLegend">{{ $r ? $money($r->freightPerUnitCents()) : '' }}</dd></div>
-                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-warning-border" aria-hidden="true"></span>{{ __('price_simulations.tax_short') }}</dt><dd class="font-medium tabular-nums" x-text="taxLegend">{{ $r ? $money($r->taxAtFinalCents).' · '.$pct($i->taxBp) : '' }}</dd></div>
-                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-success-border" aria-hidden="true"></span>{{ __('price_simulations.margin_short') }}</dt><dd class="font-medium tabular-nums" x-text="marginLegend">{{ $r ? ($margins ? $money($r->marginAtFinalCents).' · ' : '').$pct($i->marginBp) : '' }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-800" aria-hidden="true"></span>{{ __('price_simulations.cost_short') }}</dt><dd class="font-medium tabular-nums" x-text="costLegend">{{ $r ? $money($totalOf($i->costCents)) : '' }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-500" aria-hidden="true"></span>{{ __('price_simulations.freight_short') }}</dt><dd class="font-medium tabular-nums" x-text="freightLegend">{{ $r ? $money($i->freightCents) : '' }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-warning-border" aria-hidden="true"></span>{{ __('price_simulations.tax_short') }}</dt><dd class="font-medium tabular-nums" x-text="taxLegend">{{ $r ? $money($totalOf($r->taxAtFinalCents)).' · '.$pct($i->taxBp) : '' }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-success-border" aria-hidden="true"></span>{{ __('price_simulations.margin_short') }}</dt><dd class="font-medium tabular-nums" x-text="marginLegend">{{ $r ? ($margins ? $money($totalOf($r->marginAtFinalCents)).' · ' : '').$pct($i->marginBp) : '' }}</dd></div>
                         </dl>
                     </div>
 
                     <div class="rounded-lg border border-line bg-surface-alt p-4">
                         <p class="field-label">{{ __('price_simulations.at_reference') }}</p>
                         <dl class="mt-2 flex flex-col gap-1.5 text-sm">
-                            <div class="flex justify-between gap-3"><dt class="text-ink-soft">{{ __('price_simulations.reference_value') }}</dt><dd class="font-medium tabular-nums" x-text="referenceText">{{ $money($i?->referenceCents) }}</dd></div>
-                            <div class="flex justify-between gap-3"><dt class="text-ink-soft">{{ __('price_simulations.minus_cost_freight') }}</dt><dd class="font-medium tabular-nums" x-text="costFreightText">{{ $i?->referenceCents === null ? $dash : $money($i->referenceCents - $r->taxAtReferenceCents - $r->netMarginCents) }}</dd></div>
-                            <div class="flex justify-between gap-3"><dt class="text-ink-soft">{{ __('price_simulations.minus_tax') }}</dt><dd class="font-medium tabular-nums" x-text="taxReferenceText">{{ $money($r?->taxAtReferenceCents) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-ink-soft">{{ __('price_simulations.reference_value') }}</dt><dd class="font-medium tabular-nums" x-text="referenceText">{{ $money($totalOf($i?->referenceCents)) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-ink-soft">{{ __('price_simulations.minus_cost_freight') }}</dt><dd class="font-medium tabular-nums" x-text="costFreightText">{{ $i?->referenceCents === null ? $dash : $money($totalOf($i->costCents) + $i->freightCents) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-ink-soft">{{ __('price_simulations.minus_tax') }}</dt><dd class="font-medium tabular-nums" x-text="taxReferenceText">{{ $money($totalOf($r?->taxAtReferenceCents)) }}</dd></div>
                             @if ($margins)
-                                <div class="flex justify-between gap-3 border-t border-line pt-1.5"><dt class="font-semibold">{{ __('price_simulations.net_margin') }}</dt><dd class="font-semibold tabular-nums"><span x-text="netMarginText">{{ $money($r?->netMarginCents) }}</span> · <span x-text="netPercentText">{{ $pct($r?->netMarginBp) }}</span></dd></div>
-                                <div class="flex justify-between gap-3"><dt class="text-ink-soft">{{ __('price_simulations.net_margin_total') }}</dt><dd class="font-medium tabular-nums" x-text="netTotalText">{{ $money($r?->netMarginTotalCents) }}</dd></div>
+                                <div class="flex justify-between gap-3 border-t border-line pt-1.5"><dt class="font-semibold">{{ __('price_simulations.net_margin_total') }}</dt><dd class="font-semibold tabular-nums"><span x-text="netTotalText">{{ $money($r?->netMarginTotalCents) }}</span> · <span x-text="netPercentText">{{ $pct($r?->netMarginBp) }}</span></dd></div>
                             @endif
                         </dl>
                         <p class="mt-3 text-sm font-medium text-ink-soft" x-text="verdictText">{{ $verdictText }}</p>
