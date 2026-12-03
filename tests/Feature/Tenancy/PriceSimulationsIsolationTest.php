@@ -128,6 +128,6 @@ it('ignores fields of B, client results and identity in the body: the server cal
     ]))->assertRedirect();
 
     $s = PriceSimulation::withoutGlobalScopes()->where('company_id', $this->companyA->id)->latest('id')->firstOrFail();
-    expect((string) $s->final_price)->toBe('15.69')->and($s->product_id)->toBeNull()->and($s->created_by)->toBe($this->adminA->id)->and($s->calculation_version)->toBe(1)
+    expect((string) $s->final_price)->toBe('15.69')->and($s->product_id)->toBeNull()->and($s->created_by)->toBe($this->adminA->id)->and($s->calculation_version)->toBe(2)
         ->and(PriceSimulation::withoutGlobalScopes()->where('company_id', $this->companyB->id)->count())->toBe(1);
 });

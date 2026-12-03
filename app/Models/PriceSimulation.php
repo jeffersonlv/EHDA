@@ -7,8 +7,10 @@ use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasPublicUuid;
 use App\Models\Contracts\GuardsDeletion;
+use App\Support\Pricing\InvalidPriceInput;
 use App\Support\Pricing\PriceCalculator;
 use App\Support\Pricing\PriceInput;
+use App\Support\Pricing\PriceOutOfRange;
 use App\Support\Pricing\PriceResult;
 use App\Support\Pricing\SimulationVisibility;
 use App\Support\Search;
@@ -96,7 +98,7 @@ class PriceSimulation extends Model implements GuardsDeletion
     }
 
     /**
-     * Recalcula das colunas gravadas (versão 1): %, totais, composição e explicação.
+     * Recalcula das colunas gravadas (versão 2: frete total; a 1 era por unidade, convertida pela migration): %, totais, composição e explicação.
      */
     public function result(): PriceResult
     {
@@ -104,6 +106,19 @@ class PriceSimulation extends Model implements GuardsDeletion
             (string) $this->cost, (string) $this->freight, (string) $this->tax_pct, (string) $this->margin_pct,
             $this->reference_price === null ? null : (string) $this->reference_price, (string) $this->quantity,
         ));
+    }
+
+    /**
+     * Como result(), mas null quando os valores gravados ficam fora da faixa da calculadora (ex.: frete total
+     * convertido acima do limite de entrada).
+     */
+    public function tryResult(): ?PriceResult
+    {
+        try {
+            return $this->result();
+        } catch (InvalidPriceInput|PriceOutOfRange) {
+            return null;
+        }
     }
 
     public function origin(): string

@@ -43,7 +43,8 @@ final class PriceSimulationCsv
      */
     public static function row(PriceSimulation $s, array $columns, Company $company, SimulationVisibility $see): array
     {
-        $result = $s->result();
+        // REV10-02: valor gravado fora da faixa (ex.: frete convertido) nunca derruba o CSV: resultados vazios.
+        $result = $s->tryResult();
         $money = fn (int|float|null $cents) => $cents === null || is_float($cents) ? null : str_replace('.', ',', Money::fromCents($cents));
         // REV7-04: CSV sempre sem milhar (vírgula decimal), igual às demais colunas e aos outros CSVs.
         $plain = fn (string $decimal, bool $trim = false) => str_replace('.', ',', $trim && str_contains($decimal, '.') ? rtrim(rtrim($decimal, '0'), '.') : $decimal);
@@ -63,12 +64,12 @@ final class PriceSimulationCsv
             'freight' => $plain((string) $s->freight),
             'tax' => $plain((string) $s->tax_pct),
             'margin' => $plain((string) $s->margin_pct),
-            'final_price' => $money($result->finalCents),
-            'final_total' => $money($result->finalTotalCents),
+            'final_price' => ($result === null ? $plain((string) $s->final_price) : $money($result->finalCents)),
+            'final_total' => $money($result?->finalTotalCents),
             'reference' => $s->reference_price === null ? null : $plain((string) $s->reference_price),
-            'net_margin' => CsvNumber::of($money($result->netMarginCents)),
-            'net_margin_pct' => $result->netMarginBp === null ? null : CsvNumber::of(rtrim(Money::formatPercent($result->netMarginBp), '%')),
-            'net_margin_total' => CsvNumber::of($money($result->netMarginTotalCents)),
+            'net_margin' => CsvNumber::of($money($result?->netMarginCents)),
+            'net_margin_pct' => $result?->netMarginBp === null ? null : CsvNumber::of(rtrim(Money::formatPercent($result->netMarginBp), '%')),
+            'net_margin_total' => CsvNumber::of($money($result?->netMarginTotalCents)),
             'verdict' => $s->verdict()?->label() ?? __('price_simulations.no_verdict'),
             'saved_at' => $s->created_at->setTimezone($company->timezone())->format(__('app.formats.date').' H:i'),
             'saved_by' => $s->relationLoaded('creator') ? $s->creator?->name : null,

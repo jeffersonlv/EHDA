@@ -41,7 +41,7 @@ it('stores the prototype case with the server-calculated results and ignores cli
     expect((string) $s->final_price)->toBe('15.69')
         ->and((string) $s->net_margin)->toBe('4.38')
         ->and($s->worth_it)->toBeTrue()
-        ->and($s->calculation_version)->toBe(1)
+        ->and($s->calculation_version)->toBe(2)
         ->and($s->company_id)->toBe($this->company->id)
         ->and($s->product_id)->toBeNull()
         ->and($s->created_by)->toBe($this->admin->id)
@@ -297,4 +297,29 @@ it('exports simulation numbers in one format, without thousands separators (REV7
     $csv = $this->actingAs($this->admin)->get(route('price-simulations.export'))->assertOk()->streamedContent();
 
     expect($csv)->toContain('1234,56')->toContain('9999,99')->not->toContain('1.234,56')->not->toContain('9.999,99')->not->toContain('1.500');
+});
+
+it('warns when the item quantity differs from the quoted quantity, since the freight is a total (REV10-07)', function () {
+    $this->world['item']->forceFill(['quantity' => '800.000'])->save();
+
+    $this->actingAs($this->admin)->get(route('price-simulations.index', ['quote' => $this->quote->uuid, 'tender_item' => $this->world['item']->uuid]))
+        ->assertOk()->assertSee('O frete do orçamento vale para 400 un e o item tem 800 un')->assertSee('value="320,00"', false);
+});
+
+it('does not warn when the quantities match (REV10-07)', function () {
+    $this->actingAs($this->admin)->get(route('price-simulations.index', ['quote' => $this->quote->uuid]))
+        ->assertOk()->assertDontSee('O frete do orçamento vale para');
+});
+
+it('exports and lists a saved simulation whose total freight is above the input limit without a 500 (REV10-02)', function () {
+    config(['ehda.rate_limits.exports_per_minute' => 100]);
+    $big = PriceSimulation::factory()->standalone()->create(['company_id' => $this->company->id, 'title' => 'Frete enorme', 'cost' => '10.00', 'freight' => '500000000.00', 'quantity' => '1.000', 'reference_price' => '20.00', 'final_price' => '500000010.00', 'net_margin' => null, 'worth_it' => null]);
+    PriceSimulation::factory()->standalone()->create(['company_id' => $this->company->id, 'title' => 'Normal', 'cost' => '10.00', 'freight' => '5.00', 'quantity' => '1.000']);
+
+    expect($big->tryResult())->toBeNull();
+
+    $csv = $this->actingAs($this->admin)->get(route('price-simulations.export'))->assertOk()->streamedContent();
+    expect($csv)->toContain('Frete enorme')->toContain('500000000,00')->toContain('Normal');
+
+    $this->actingAs($this->admin)->get(route('price-simulations.index'))->assertOk()->assertSee('Frete enorme');
 });

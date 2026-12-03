@@ -64,6 +64,14 @@ class PriceSimulationService
                 $freightHint = $totalCents === 0
                     ? __('price_simulations.freight_included')
                     : __('price_simulations.freight_from_quote', ['total' => Money::format($totalCents)]);
+
+                // REV10-07: o frete total vale para a quantidade cotada; avisa se a do item é outra.
+                $quoted = Money::quantityToMilli((string) $quote->reference_quantity);
+                $wanted = $item === null ? null : Money::quantityToMilli((string) $item->quantity);
+
+                if ($totalCents > 0 && $quoted !== null && $wanted !== null && $quoted !== $wanted) {
+                    $notices[] = __('price_simulations.freight_quantity_differs', ['reference' => Money::formatMilli($quoted), 'quantity' => Money::formatMilli($wanted)]);
+                }
             }
 
             if ($quote->tax_pct !== null) {

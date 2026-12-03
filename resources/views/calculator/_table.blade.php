@@ -21,7 +21,7 @@
     <tbody>
         @foreach ($simulations as $s)
             @php
-                $r = $s->result();
+                $r = $s->tryResult(); // REV10-02: fora da faixa, usa o valor gravado e deixa a margem vazia
                 $origin = $s->origin();
                 $item = $see->tenders && $s->relationLoaded('tenderItem') ? $s->tenderItem : null;
                 $quote = $see->quotes && $s->relationLoaded('quote') ? $s->quote : null;
@@ -45,10 +45,10 @@
                         {{ __('price_simulations.standalone') }}
                     @endif
                 </td>
-                <td data-label="{{ __('price_simulations.col_final_price') }}" class="whitespace-nowrap font-semibold tabular-nums">{{ Money::format($r->finalCents) }}</td>
+                <td data-label="{{ __('price_simulations.col_final_price') }}" class="whitespace-nowrap font-semibold tabular-nums">{{ Money::format($r?->finalCents ?? Money::toCents((string) $s->final_price)) }}</td>
                 <td data-label="{{ __('price_simulations.col_reference') }}" class="whitespace-nowrap tabular-nums">{{ $s->reference_price === null ? __('app.common.none') : Money::format(Money::toCents((string) $s->reference_price)) }}</td>
                 @if ($see->margins)
-                    <td data-label="{{ __('price_simulations.col_net_margin') }}" class="whitespace-nowrap tabular-nums">{{ $r->netMarginCents === null ? __('app.common.none') : Money::format($r->netMarginCents).' · '.Money::formatPercent((int) $r->netMarginBp) }}</td>
+                    <td data-label="{{ __('price_simulations.col_net_margin') }}" class="whitespace-nowrap tabular-nums">{{ $r?->netMarginCents === null ? __('app.common.none') : Money::format($r->netMarginCents).' · '.Money::formatPercent((int) $r->netMarginBp) }}</td>
                 @endif
                 <td data-label="{{ __('price_simulations.verdict') }}"><x-pricing.verdict-badge :verdict="$s->verdict()" /></td>
                 <td data-label="{{ __('price_simulations.col_saved_at') }}">

@@ -33,7 +33,7 @@ final class PriceCalculator
     /** Maior inteiro exato em double (2^53 − 1): acima disso o total é aproximado (float). */
     public const MAX_EXACT_TOTAL = 9007199254740991;
 
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     public static function calculate(PriceInput $input): PriceResult
     {
