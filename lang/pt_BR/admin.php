@@ -23,6 +23,8 @@ return [
         'all_status' => 'Todas as situações',
         'new_title' => 'Nova empresa',
         'edit_title' => 'Editar empresa',
+        'in_company' => 'Empresa:',
+        'tab_data' => 'Dados',
         'fields' => [
             'name' => 'Nome fantasia',
             'legal_name' => 'Razão social',

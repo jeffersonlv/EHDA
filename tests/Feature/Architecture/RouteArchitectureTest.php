@@ -89,7 +89,7 @@ it('guards deletion on every model with a destroy route', function () {
     foreach ($destroy as $route) {
         // A compra (M5b) é alcançada pelo item de empenho e a exclusão dela nunca é bloqueada (sem dependentes).
         // O perfil (M6b) é protegido no próprio model (Role::deleting: Admin do sistema e perfil com usuários).
-        if (in_array($route->getName(), ['tenders.purchases.destroy', 'settings.roles.destroy'], true)) {
+        if (in_array($route->getName(), ['tenders.purchases.destroy', 'settings.roles.destroy', 'admin.companies.roles.destroy'], true)) {
             continue;
         }
 
@@ -198,8 +198,8 @@ it('protects every M6b route with auth, scope and an authorization middleware', 
     $settings = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'settings.'));
     $admin = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'admin.'));
 
-    // 19 de Configurações (perfis 6, usuários 10, empresa 2, índice 1) e 8 da plataforma (lista + 7 novas).
-    expect($settings->count())->toBe(19)->and($admin->count())->toBe(8);
+    // 19 de Configurações (perfis 6, usuários 10, empresa 2, índice 1) e 24 da plataforma (8 do M6b + 16 da manutenção da empresa, ADR-0016: perfis 6, usuários 10).
+    expect($settings->count())->toBe(19)->and($admin->count())->toBe(24);
 
     foreach ($settings as $route) {
         expect($route->gatherMiddleware())->toContain('auth', 'company')

@@ -3,12 +3,12 @@
     $title = $editing ? __('settings.users.edit_title') : __('settings.users.new_title');
     $currentRole = old('role', $target->role?->uuid);
 @endphp
-<x-layouts.app :title="$title">
+<x-layouts.settings :routes="$routes" :title="$title">
     <x-page-header :title="$title" :subtitle="$editing ? $target->name : __('app.common.required_hint')" />
 
-    <x-settings.tabs active="users" />
+    <x-settings.tabs active="users" :routes="$routes" />
 
-    <form method="POST" action="{{ $editing ? route('settings.users.update', $target) : route('settings.users.store') }}" class="flex flex-col gap-5" novalidate>
+    <form method="POST" action="{{ $editing ? $routes->url('users.update', $target) : $routes->url('users.store') }}" class="flex flex-col gap-5" novalidate>
         @csrf
         @if ($editing)
             @method('PUT')
@@ -44,8 +44,8 @@
         @endif
 
         <x-form-actions>
-            <a href="{{ route('settings.users.index') }}" class="btn btn-secondary">{{ __('app.actions.cancel') }}</a>
+            <a href="{{ $routes->url('users.index') }}" class="btn btn-secondary">{{ __('app.actions.cancel') }}</a>
             <button type="submit" class="btn btn-primary">{{ $editing ? __('settings.users.save') : __('settings.users.create_save') }}</button>
         </x-form-actions>
     </form>
-</x-layouts.app>
+</x-layouts.settings>

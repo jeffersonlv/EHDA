@@ -1,11 +1,11 @@
-<x-layouts.app :title="__('settings.roles.title')">
+<x-layouts.settings :routes="$routes" :title="__('settings.roles.title')">
     <x-page-header :title="__('settings.title')" :subtitle="__('settings.subtitle')">
         <x-slot:actions>
-            <a href="{{ route('settings.roles.create') }}" class="btn btn-primary">{{ __('settings.roles.new') }}</a>
+            <a href="{{ $routes->url('roles.create') }}" class="btn btn-primary">{{ __('settings.roles.new') }}</a>
         </x-slot:actions>
     </x-page-header>
 
-    <x-settings.tabs active="roles" />
+    <x-settings.tabs active="roles" :routes="$routes" />
 
     <section class="card">
         <div class="card-header">
@@ -26,7 +26,7 @@
                     <tr>
                         <td data-label="{{ __('settings.roles.columns.name') }}" class="cell-main">
                             <span class="flex flex-wrap items-center gap-2">
-                                <a href="{{ route('settings.roles.edit', $role) }}" class="link link-touch">{{ $role->name }}</a>
+                                <a href="{{ $routes->url('roles.edit', $role) }}" class="link link-touch">{{ $role->name }}</a>
                                 @if ($role->isSystemAdmin())
                                     <span class="badge badge-brand">{{ __('settings.roles.system') }}</span>
                                 @endif
@@ -36,9 +36,9 @@
                         <td data-label="{{ __('settings.roles.columns.users') }}" class="tabular-nums">{{ $role->users_count }}</td>
                         <td class="cell-actions">
                             @if ($role->isSystemAdmin())
-                                <x-row-actions :edit-url="route('settings.roles.edit', $role)" :edit-label="__('app.actions.view')" :name="$role->name" />
+                                <x-row-actions :edit-url="$routes->url('roles.edit', $role)" :edit-label="__('app.actions.view')" :name="$role->name" />
                             @else
-                                <x-row-actions :edit-url="route('settings.roles.edit', $role)" :delete-url="route('settings.roles.destroy', $role)" :confirm="__('settings.roles.confirm_delete', ['name' => $role->name])" :name="$role->name" />
+                                <x-row-actions :edit-url="$routes->url('roles.edit', $role)" :delete-url="$routes->url('roles.destroy', $role)" :confirm="__('settings.roles.confirm_delete', ['name' => $role->name])" :name="$role->name" />
                             @endif
                         </td>
                     </tr>
@@ -46,4 +46,4 @@
             </tbody>
         </table>
     </section>
-</x-layouts.app>
+</x-layouts.settings>

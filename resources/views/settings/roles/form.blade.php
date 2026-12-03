@@ -2,12 +2,12 @@
     $editing = $role->exists;
     $title = ! $editing ? __('settings.roles.new_title') : ($readOnly ? __('settings.roles.view_title', ['name' => $role->name]) : __('settings.roles.edit_title', ['name' => $role->name]));
 @endphp
-<x-layouts.app :title="$title">
+<x-layouts.settings :routes="$routes" :title="$title">
     <x-page-header :title="$title" :subtitle="$readOnly ? __('settings.roles.admin_read_only') : __('app.common.required_hint')" />
 
-    <x-settings.tabs active="roles" />
+    <x-settings.tabs active="roles" :routes="$routes" />
 
-    <form method="POST" action="{{ $editing ? route('settings.roles.update', $role) : route('settings.roles.store') }}" class="flex flex-col gap-5" novalidate>
+    <form method="POST" action="{{ $editing ? $routes->url('roles.update', $role) : $routes->url('roles.store') }}" class="flex flex-col gap-5" novalidate>
         @csrf
         @if ($editing)
             @method('PUT')
@@ -37,10 +37,10 @@
         </section>
 
         <x-form-actions>
-            <a href="{{ route('settings.roles.index') }}" class="btn btn-secondary">{{ $readOnly ? __('app.actions.back') : __('app.actions.cancel') }}</a>
+            <a href="{{ $routes->url('roles.index') }}" class="btn btn-secondary">{{ $readOnly ? __('app.actions.back') : __('app.actions.cancel') }}</a>
             @unless ($readOnly)
                 <button type="submit" class="btn btn-primary">{{ __('settings.roles.save') }}</button>
             @endunless
         </x-form-actions>
     </form>
-</x-layouts.app>
+</x-layouts.settings>

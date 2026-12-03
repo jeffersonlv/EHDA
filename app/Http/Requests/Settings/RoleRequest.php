@@ -5,6 +5,7 @@ namespace App\Http\Requests\Settings;
 use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Models\Role;
+use App\Support\ActingCompany;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -21,7 +22,7 @@ class RoleRequest extends FormRequest
     public function rules(): array
     {
         $current = $this->route('role');
-        $companyId = $this->user()->company_id;
+        $companyId = ActingCompany::idFor($this->user());
 
         return [
             'name' => [

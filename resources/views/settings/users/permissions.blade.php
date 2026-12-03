@@ -1,7 +1,7 @@
-<x-layouts.app :title="__('settings.permissions.title', ['name' => $target->name])">
+<x-layouts.settings :routes="$routes" :title="__('settings.permissions.title', ['name' => $target->name])">
     <x-page-header :title="__('settings.permissions.title', ['name' => $target->name])" :subtitle="$readOnly ? __('settings.permissions.admin_ignores') : __('settings.permissions.subtitle')" />
 
-    <x-settings.tabs active="users" />
+    <x-settings.tabs active="users" :routes="$routes" />
 
     <section class="card">
         <dl class="card-body grid gap-4 sm:grid-cols-3">
@@ -23,10 +23,10 @@
     @if ($readOnly)
         <p class="alert alert-warn" role="status">{{ __('settings.permissions.admin_ignores') }}</p>
         <div class="flex justify-end">
-            <a href="{{ route('settings.users.index') }}" class="btn btn-secondary max-sm:w-full">{{ __('settings.permissions.back') }}</a>
+            <a href="{{ $routes->url('users.index') }}" class="btn btn-secondary max-sm:w-full">{{ __('settings.permissions.back') }}</a>
         </div>
     @else
-        <form method="POST" action="{{ route('settings.users.permissions.update', $target) }}" class="flex flex-col gap-5" novalidate>
+        <form method="POST" action="{{ $routes->url('users.permissions.update', $target) }}" class="flex flex-col gap-5" novalidate>
             @csrf
             @method('PUT')
 
@@ -38,9 +38,9 @@
             </section>
 
             <x-form-actions>
-                <a href="{{ route('settings.users.index') }}" class="btn btn-secondary">{{ __('app.actions.cancel') }}</a>
+                <a href="{{ $routes->url('users.index') }}" class="btn btn-secondary">{{ __('app.actions.cancel') }}</a>
                 <button type="submit" class="btn btn-primary">{{ __('settings.permissions.save') }}</button>
             </x-form-actions>
         </form>
     @endif
-</x-layouts.app>
+</x-layouts.settings>

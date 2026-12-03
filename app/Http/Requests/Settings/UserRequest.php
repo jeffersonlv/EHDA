@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Models\User;
+use App\Support\ActingCompany;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -37,7 +38,7 @@ class UserRequest extends FormRequest
     {
         $rules = [
             'name' => ['required', 'string', 'max:120'],
-            'role' => ['required', 'uuid', Rule::exists('roles', 'uuid')->where('company_id', $this->user()->company_id)],
+            'role' => ['required', 'uuid', Rule::exists('roles', 'uuid')->where('company_id', ActingCompany::idFor($this->user()))],
         ];
 
         // O e-mail é o login: definido na criação e não editável depois.

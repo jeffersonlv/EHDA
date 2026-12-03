@@ -5,6 +5,10 @@
 <x-layouts.admin :title="$title">
     <x-page-header :title="$title" :subtitle="$editing ? $company->name : __('app.common.required_hint')" />
 
+    @if ($editing)
+        <x-settings.tabs active="company" :routes="new \App\Support\SettingsRoutes($company)" />
+    @endif
+
     <form method="POST" action="{{ $editing ? route('admin.companies.update', $company) : route('admin.companies.store') }}" class="flex flex-col gap-5" novalidate>
         @csrf
         @if ($editing)

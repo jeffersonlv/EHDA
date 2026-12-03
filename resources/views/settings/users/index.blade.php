@@ -1,14 +1,14 @@
-<x-layouts.app :title="__('settings.users.title')">
+<x-layouts.settings :routes="$routes" :title="__('settings.users.title')">
     <x-page-header :title="__('settings.title')" :subtitle="__('settings.subtitle')">
         <x-slot:actions>
-            <a href="{{ route('settings.users.create') }}" class="btn btn-primary">{{ __('settings.users.new') }}</a>
+            <a href="{{ $routes->url('users.create') }}" class="btn btn-primary">{{ __('settings.users.new') }}</a>
         </x-slot:actions>
     </x-page-header>
 
-    <x-settings.tabs active="users" />
+    <x-settings.tabs active="users" :routes="$routes" />
 
     <section class="card">
-        <form method="GET" action="{{ route('settings.users.index') }}" class="filter-bar" role="search">
+        <form method="GET" action="{{ $routes->url('users.index') }}" class="filter-bar" role="search">
             <div class="filter-grow">
                 <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
                 <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __('settings.users.search_placeholder') }}">
@@ -24,7 +24,7 @@
             </div>
             <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
             @if ($filters !== [])
-                <a href="{{ route('settings.users.index') }}" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.clear') }}</a>
+                <a href="{{ $routes->url('users.index') }}" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.clear') }}</a>
             @endif
         </form>
 
@@ -51,7 +51,7 @@
                         <tr>
                             <td data-label="{{ __('settings.users.columns.user') }}" class="cell-main">
                                 <span class="flex min-w-0 flex-col">
-                                    <a href="{{ route('settings.users.edit', $row) }}" class="link link-touch">{{ $row->name }}@if ($isMe) <span class="font-normal text-ink-muted">{{ __('settings.users.you') }}</span>@endif</a>
+                                    <a href="{{ $routes->url('users.edit', $row) }}" class="link link-touch">{{ $row->name }}@if ($isMe) <span class="font-normal text-ink-muted">{{ __('settings.users.you') }}</span>@endif</a>
                                     <span class="break-all text-xs text-ink-muted">{{ $row->email }}</span>
                                     @if ($row->must_change_password)
                                         <span class="badge badge-warning mt-1 justify-self-start">{{ __('settings.users.must_change') }}</span>
@@ -74,21 +74,21 @@
                             <td data-label="{{ __('settings.users.columns.status') }}">
                                 <span @class(['badge justify-self-start', 'badge-success' => $row->active, 'badge-neutral' => ! $row->active])>{{ $row->active ? __('settings.users.status.active') : __('settings.users.status.inactive') }}</span>
                             </td>
-                            <td data-label="{{ __('settings.users.columns.last_login') }}" class="whitespace-nowrap tabular-nums">{{ $row->last_login_at?->timezone(auth()->user()->company->timezone())->format(__('app.formats.datetime')) ?? __('settings.users.never') }}</td>
+                            <td data-label="{{ __('settings.users.columns.last_login') }}" class="whitespace-nowrap tabular-nums">{{ $row->last_login_at?->timezone($routes->timezone())->format(__('app.formats.datetime')) ?? __('settings.users.never') }}</td>
                             <td class="cell-actions">
-                                <x-row-actions :edit-url="route('settings.users.edit', $row)" :name="$row->name">
+                                <x-row-actions :edit-url="$routes->url('users.edit', $row)" :name="$row->name">
                                     @unless ($row->role->isSystemAdmin())
-                                        <a href="{{ route('settings.users.permissions.edit', $row) }}" class="btn btn-secondary">{{ __('settings.users.permissions') }}<span class="sr-only"> {{ $row->name }}</span></a>
+                                        <a href="{{ $routes->url('users.permissions.edit', $row) }}" class="btn btn-secondary">{{ __('settings.users.permissions') }}<span class="sr-only"> {{ $row->name }}</span></a>
                                     @endunless
                                     @if ($row->active)
                                         @unless ($isMe || $isOnlyAdmin)
-                                            <x-confirm-form :action="route('settings.users.active', $row)" method="PATCH" :confirm="__('settings.users.confirm_deactivate', ['name' => $row->name])">
+                                            <x-confirm-form :action="$routes->url('users.active', $row)" method="PATCH" :confirm="__('settings.users.confirm_deactivate', ['name' => $row->name])">
                                                 <input type="hidden" name="active" value="0">
                                                 <button type="submit" class="btn btn-secondary text-danger-fg">{{ __('settings.users.deactivate') }}<span class="sr-only"> {{ $row->name }}</span></button>
                                             </x-confirm-form>
                                         @endunless
                                     @else
-                                        <form method="POST" action="{{ route('settings.users.active', $row) }}">
+                                        <form method="POST" action="{{ $routes->url('users.active', $row) }}">
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="active" value="1">
@@ -96,10 +96,15 @@
                                         </form>
                                     @endif
                                     @unless ($isMe)
-                                        <x-confirm-form :action="route('settings.users.reset-password', $row)" :confirm="__('settings.users.confirm_reset', ['name' => $row->name])">
+                                        <x-confirm-form :action="$routes->url('users.reset-password', $row)" :confirm="__('settings.users.confirm_reset', ['name' => $row->name])">
                                             <button type="submit" class="btn btn-secondary">{{ __('settings.users.reset_password') }}<span class="sr-only"> {{ $row->name }}</span></button>
                                         </x-confirm-form>
                                     @endunless
+                                    @if ($routes->platform() && $row->active && $routes->company()->isActive() && ! $row->isPlatformAdmin())
+                                        <x-confirm-form :action="route('support.impersonation.start', [$routes->company(), $row])" :confirm="__('support.start.confirm', ['name' => $row->name])">
+                                            <button type="submit" class="btn btn-secondary">{{ __('support.start.button') }}<span class="sr-only"> {{ $row->name }}</span></button>
+                                        </x-confirm-form>
+                                    @endif
                                 </x-row-actions>
                             </td>
                         </tr>
@@ -109,4 +114,4 @@
             <x-list-footer :paginator="$users" :label="trans_choice('settings.users.count', $users->total(), ['count' => $users->total()])" />
         @endif
     </section>
-</x-layouts.app>
+</x-layouts.settings>

@@ -11,6 +11,7 @@ use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Support\ActingCompany;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -272,7 +273,10 @@ class PermissionManager
             return;
         }
 
-        if ($companyId === null || ! $actor->belongsToCompanyId($companyId)) {
+        // Admin da plataforma só age na empresa da URL (ADR-0016); usuário de empresa, na própria.
+        $allowed = ActingCompany::idFor($actor);
+
+        if ($companyId === null || $allowed === null || (int) $allowed !== (int) $companyId) {
             throw CrossCompanyException::make();
         }
     }

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Auth\PasswordManager;
 use App\Services\Permissions\PermissionManager;
+use App\Support\ActingCompany;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,7 +28,8 @@ class UserService
     {
         return DB::transaction(function () use ($actor, $name, $email, $role) {
             $user = new User(['name' => $name, 'email' => $email]);
-            $user->company_id = $actor->company_id;
+            // A empresa vem de quem age: a própria (Admin) ou a da URL (plataforma, ADR-0016); nunca do request.
+            $user->company_id = ActingCompany::idFor($actor) ?? throw new \LogicException('Empresa de quem age não definida.');
             $user->role_id = $role->getKey();
             $user->active = true;
             $user->password = PasswordManager::generateTemporary(); // substituída logo abaixo

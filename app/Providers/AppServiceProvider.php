@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Permissions\PermissionResolver;
 use App\Support\NavigationBadges;
 use App\Support\ProductionHardening;
+use App\Support\SettingsRoutes;
 use Carbon\Carbon;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -35,6 +37,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Telas de usuários/perfis/ajustes: sem contexto explícito valem as Configurações da empresa (ADR-0016).
+        View::composer('settings.*', function ($view) {
+            if (! array_key_exists('routes', $view->getData())) {
+                $view->with('routes', new SettingsRoutes);
+            }
+        });
+
         // Produção: URLs sempre de APP_URL (sem Host do request), cookie secure, debug desligado.
         ProductionHardening::apply($this->app->environment(['production', 'staging'])); // homologação pública = mesmas proteções
 

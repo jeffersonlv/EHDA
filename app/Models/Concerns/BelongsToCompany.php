@@ -4,6 +4,7 @@ namespace App\Models\Concerns;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Support\ActingCompany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
@@ -30,14 +31,15 @@ trait BelongsToCompany
     {
         static::addGlobalScope('company', function (Builder $builder) {
             $user = Auth::user();
+            $companyId = $user instanceof User ? ActingCompany::idFor($user) : null;
 
-            if (! $user instanceof User || $user->company_id === null) {
+            if ($companyId === null) {
                 $builder->whereRaw('1 = 0');
 
                 return;
             }
 
-            $builder->where($builder->getModel()->qualifyColumn('company_id'), $user->company_id);
+            $builder->where($builder->getModel()->qualifyColumn('company_id'), $companyId);
         });
 
         static::creating(function ($model) {
@@ -50,6 +52,13 @@ trait BelongsToCompany
             if ($user->company_id === null) {
                 if ($model->company_id === null) {
                     throw new LogicException('Registro de empresa sem empresa definida.');
+                }
+
+                // Manutenção pela plataforma (ADR-0016): só na empresa da URL.
+                $acting = ActingCompany::idFor($user);
+
+                if ($acting !== null && (int) $model->company_id !== $acting) {
+                    throw new LogicException('Tentativa de gravar registro em outra empresa.');
                 }
 
                 return;

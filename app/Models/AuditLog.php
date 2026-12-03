@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Support\Impersonation;
+use App\Support\ActingCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
@@ -32,11 +34,22 @@ class AuditLog extends Model
         $user ??= Auth::user();
         $request = app()->runningInConsole() && ! app()->runningUnitTests() ? null : request();
 
+        // ADR-0016: manutenção pela plataforma e ações durante o acesso de suporte ficam marcadas no servidor.
+        if (ActingCompany::viaPlatform($user)) {
+            $meta['via'] = 'platform';
+        }
+
+        $impersonator = Impersonation::adminIdFor($user);
+
+        if ($impersonator !== null) {
+            $meta['impersonated_by'] = $impersonator;
+        }
+
         return static::query()->create([
             'user_id' => $user?->getKey(),
             'company_id' => $subject instanceof Company
                 ? $subject->getKey()
-                : ($subject?->getAttribute('company_id') ?? $user?->company_id),
+                : ($subject?->getAttribute('company_id') ?? $user?->company_id ?? ActingCompany::idFor($user)),
             'action' => $action,
             'subject_type' => $subject ? $subject::class : null,
             'subject_id' => $subject?->getKey(),
