@@ -1247,5 +1247,232 @@
         "delta_bp": -35
       }
     }
+  ],
+  "rule_consolidated_taxed": "Consolidado tributado (A03, R11 real e R12): C = itens com tributo real na NF; soma de valores por item já arredondados; bp sobre ΣS de C; tributo efetivo real = roundDiv(Σtributo real × 10000, ΣS de C). Δ consolidado só sobre D = itens que têm tributo estimado E real: delta_cents = Σmargem tributada(D) − Σmargem calculada(D); delta_bp = bp(Σtributada,ΣS de D) − bp(Σcalculada,ΣS de D). Sem itens no conjunto ⇒ nulos. Gerado pelo diretor com Python (inteiros).",
+  "consolidated_taxed_margin": [
+    {
+      "name": "PE 112 consolidado tributado",
+      "items": [
+        {
+          "sale_unit_price": "46.00",
+          "quantity": "600",
+          "unit_cost": "29.50",
+          "freight": "850.00",
+          "estimated_tax_pct": "8.5",
+          "actual_tax_pct": "9.25"
+        },
+        {
+          "sale_unit_price": "17.50",
+          "quantity": "1200",
+          "unit_cost": "11.25",
+          "freight": "600.00",
+          "estimated_tax_pct": "8.5",
+          "actual_tax_pct": "9.25"
+        }
+      ],
+      "expected": {
+        "total_items": 2,
+        "taxed_count": 2,
+        "delta_count": 2,
+        "taxed_sale_cents": 4860000,
+        "actual_tax_cents": 449550,
+        "taxed_margin_cents": 1145450,
+        "taxed_margin_bp": 2357,
+        "effective_actual_tax_bp": 925,
+        "delta_cents": -36450,
+        "delta_bp": -75
+      }
+    },
+    {
+      "name": "um item sem NF",
+      "items": [
+        {
+          "sale_unit_price": "46.00",
+          "quantity": "600",
+          "unit_cost": "29.50",
+          "freight": "850.00",
+          "estimated_tax_pct": "8.5",
+          "actual_tax_pct": "9.25"
+        },
+        null
+      ],
+      "expected": {
+        "total_items": 2,
+        "taxed_count": 1,
+        "delta_count": 1,
+        "taxed_sale_cents": 2760000,
+        "actual_tax_cents": 255300,
+        "taxed_margin_cents": 649700,
+        "taxed_margin_bp": 2354,
+        "effective_actual_tax_bp": 925,
+        "delta_cents": -20700,
+        "delta_bp": -75
+      }
+    },
+    {
+      "name": "um item com NF sem tributo",
+      "items": [
+        {
+          "sale_unit_price": "46.00",
+          "quantity": "600",
+          "unit_cost": "29.50",
+          "freight": "850.00",
+          "estimated_tax_pct": "8.5",
+          "actual_tax_pct": "9.25"
+        },
+        {
+          "sale_unit_price": "20.00",
+          "quantity": "100",
+          "unit_cost": "12.00",
+          "freight": "100.00",
+          "estimated_tax_pct": "9",
+          "actual_tax_pct": null
+        }
+      ],
+      "expected": {
+        "total_items": 2,
+        "taxed_count": 1,
+        "delta_count": 1,
+        "taxed_sale_cents": 2760000,
+        "actual_tax_cents": 255300,
+        "taxed_margin_cents": 649700,
+        "taxed_margin_bp": 2354,
+        "effective_actual_tax_bp": 925,
+        "delta_cents": -20700,
+        "delta_bp": -75
+      }
+    },
+    {
+      "name": "NF sem estimado (delta so do outro)",
+      "items": [
+        {
+          "sale_unit_price": "46.00",
+          "quantity": "600",
+          "unit_cost": "29.50",
+          "freight": "850.00",
+          "estimated_tax_pct": "8.5",
+          "actual_tax_pct": "9.25"
+        },
+        {
+          "sale_unit_price": "20.00",
+          "quantity": "100",
+          "unit_cost": "12.00",
+          "freight": "100.00",
+          "estimated_tax_pct": null,
+          "actual_tax_pct": "9"
+        }
+      ],
+      "expected": {
+        "total_items": 2,
+        "taxed_count": 2,
+        "delta_count": 1,
+        "taxed_sale_cents": 2960000,
+        "actual_tax_cents": 273300,
+        "taxed_margin_cents": 701700,
+        "taxed_margin_bp": 2371,
+        "effective_actual_tax_bp": 923,
+        "delta_cents": -20700,
+        "delta_bp": -75
+      }
+    },
+    {
+      "name": "nenhuma NF",
+      "items": [
+        {
+          "sale_unit_price": "20.00",
+          "quantity": "100",
+          "unit_cost": "12.00",
+          "freight": "100.00",
+          "estimated_tax_pct": "9",
+          "actual_tax_pct": null
+        }
+      ],
+      "expected": {
+        "total_items": 1,
+        "taxed_count": 0,
+        "delta_count": 0,
+        "taxed_sale_cents": null,
+        "actual_tax_cents": null,
+        "taxed_margin_cents": null,
+        "taxed_margin_bp": null,
+        "effective_actual_tax_bp": null,
+        "delta_cents": null,
+        "delta_bp": null
+      }
+    },
+    {
+      "name": "real menor e maior misturados",
+      "items": [
+        {
+          "sale_unit_price": "20.00",
+          "quantity": "100",
+          "unit_cost": "12.00",
+          "freight": "100.00",
+          "estimated_tax_pct": "10",
+          "actual_tax_pct": "7.5"
+        },
+        {
+          "sale_unit_price": "10.00",
+          "quantity": "50",
+          "unit_cost": "9.00",
+          "freight": "40.00",
+          "estimated_tax_pct": "5",
+          "actual_tax_pct": "12"
+        },
+        {
+          "sale_unit_price": "20.00",
+          "quantity": "100",
+          "unit_cost": "12.00",
+          "freight": "100.00",
+          "estimated_tax_pct": "9",
+          "actual_tax_pct": "9"
+        }
+      ],
+      "expected": {
+        "total_items": 3,
+        "taxed_count": 3,
+        "delta_count": 3,
+        "taxed_sale_cents": 450000,
+        "actual_tax_cents": 39000,
+        "taxed_margin_cents": 102000,
+        "taxed_margin_bp": 2267,
+        "effective_actual_tax_bp": 867,
+        "delta_cents": 1500,
+        "delta_bp": 34
+      }
+    },
+    {
+      "name": "fracionada com negativa",
+      "items": [
+        {
+          "sale_unit_price": "2.37",
+          "quantity": "7.123",
+          "unit_cost": "1.19",
+          "freight": "3.40",
+          "estimated_tax_pct": "8.75",
+          "actual_tax_pct": "9.1"
+        },
+        {
+          "sale_unit_price": "10.00",
+          "quantity": "50",
+          "unit_cost": "9.00",
+          "freight": "40.00",
+          "estimated_tax_pct": "5",
+          "actual_tax_pct": "12"
+        }
+      ],
+      "expected": {
+        "total_items": 2,
+        "taxed_count": 2,
+        "delta_count": 2,
+        "taxed_sale_cents": 51688,
+        "actual_tax_cents": 6154,
+        "taxed_margin_cents": -4654,
+        "taxed_margin_bp": -900,
+        "effective_actual_tax_bp": 1191,
+        "delta_cents": -3506,
+        "delta_bp": -678
+      }
+    }
   ]
 }
