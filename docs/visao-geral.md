@@ -13,7 +13,7 @@ Atualizado em 27/11/2026. As decisões formais, com contexto e alternativas, fic
 4. Calculadora de precificação: simulação para decidir se a negociação compensa.
 
 **Venda (órgãos públicos e editais)**
-1. Órgão público: UASG e unidade compradora.
+1. Órgão público: nome (a UASG é informada em cada edital).
 2. Edital: itens/produtos, documentações, data/horário da sessão, posição, esclarecimentos e status.
 3. Na data da sessão, o sistema pede a atualização do status.
 4. Se venceu: nota de empenho → compra do produto no fornecedor → emissão de nota fiscal → tributo real vs. calculado → margem tributada.

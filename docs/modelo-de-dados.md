@@ -114,13 +114,13 @@ erDiagram
     ORGAO_PUBLICO {
         int id PK
         int empresa_id FK
-        string uasg UK
-        string unidade_compradora
+        string nome
     }
     EDITAL {
         int id PK
         int orgao_publico_id FK
         string numero
+        string uasg
         datetime data_hora_sessao
         int posicao
         text esclarecimento
