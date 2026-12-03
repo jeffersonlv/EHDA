@@ -70,6 +70,8 @@
         </div>
     @endif
 
+    {{-- Cadastro rápido (A01): os modais ficam FORA do formulário do edital (formulário dentro de formulário não existe). --}}
+    <div x-data="quickCreate" data-failed="{{ __('tenders.quick.failed') }}">
     <form id="tender-form" method="POST" action="{{ $editing ? route('tenders.update', $tender) : route('tenders.store') }}" class="flex flex-col gap-5" novalidate>
         @csrf
         @if ($editing)
@@ -94,7 +96,7 @@
                         <x-input-error name="public_body" />
                     @endif
                     @if ($canCreatePublicBody && $canSeePublicBodies)
-                        <p class="field-hint">{{ __('tenders.fields.public_body_missing') }} <a href="{{ route('public-bodies.create') }}" class="link link-touch">{{ __('tenders.fields.public_body_create') }}</a></p>
+                        <p class="field-hint">{{ __('tenders.fields.public_body_missing') }} <a href="{{ route('public-bodies.create') }}" class="link link-touch" x-on:click="openBody">+ {{ __('tenders.quick.new') }}<span class="sr-only"> {{ __('tenders.quick.body_title') }}</span></a></p>
                     @endif
                 </div>
 
@@ -152,9 +154,6 @@
                     @if ($canSeeProducts)
                         <button type="button" x-on:click="add" class="btn btn-secondary border-dashed max-sm:w-full">+ {{ __('tenders.items.add') }}</button>
                     @endif
-                    @if ($canCreateProduct && $canSeeProducts)
-                        <a href="{{ route('products.create') }}" class="link link-touch text-sm">{{ __('tenders.items.create_product') }}</a>
-                    @endif
                 </div>
                 <p class="field-hint">{{ __('tenders.items.unit_hint') }}</p>
             </div>
@@ -175,4 +174,8 @@
             <button type="submit" class="btn btn-primary">{{ $editing ? __('tenders.save_changes') : __('tenders.save') }}</button>
         </x-form-actions>
     </form>
+    @if (($canCreatePublicBody && $canSeePublicBodies) || ($canCreateProduct && $canSeeProducts))
+        @include('tenders._quick-create')
+    @endif
+    </div>
 </x-layouts.app>

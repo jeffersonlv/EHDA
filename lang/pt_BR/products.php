@@ -8,7 +8,7 @@ return [
     'view_title' => 'Produto/serviço',
     'count_in' => '{0} Nenhum item em :segment|{1} 1 item em :segment|[2,*] :count itens em :segment',
     'count' => '{0} Nenhum item|{1} 1 item|[2,*] :count itens',
-    'search_placeholder' => 'Nome do produto ou serviço',
+    'search_placeholder' => 'Nome do produto, serviço ou segmento',
     'all_types' => 'Todos',
     'empty_title' => 'Nenhum produto ou serviço',
     'empty_text' => 'Cadastre os produtos e serviços que sua empresa oferece nos editais.',

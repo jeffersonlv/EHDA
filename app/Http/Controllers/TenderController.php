@@ -9,6 +9,7 @@ use App\Http\Requests\Tenders\TenderRequest;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\PublicBody;
+use App\Models\Segment;
 use App\Models\Tender;
 use App\Services\AuditLogger;
 use App\Services\Permissions\PermissionResolver;
@@ -215,7 +216,8 @@ class TenderController extends Controller
             'canSeePublicBodies' => $see['publicBodies'],
             'canSeeProducts' => $see['products'],
             'publicBodies' => $see['publicBodies'] ? PublicBody::query()->orderBy('name')->get(['id', 'uuid', 'name']) : collect(),
-            'products' => $see['products'] ? Product::query()->orderBy('name')->get(['id', 'uuid', 'name', 'unit', 'type']) : collect(),
+            'products' => $see['products'] ? Product::query()->with('segment:id,name')->orderBy('name')->get(['id', 'uuid', 'name', 'unit', 'type', 'segment_id']) : collect(),
+            'segments' => $see['products'] && $resolver->allows($user, Module::Products, 'create') ? Segment::query()->orderBy('name')->get(['id', 'uuid', 'name']) : collect(),
             'canCreatePublicBody' => $resolver->allows($user, Module::PublicBodies, 'create'),
             'canCreateProduct' => $resolver->allows($user, Module::Products, 'create'),
             'nowLocal' => now($company->timezone())->format('Y-m-d\TH:i'),

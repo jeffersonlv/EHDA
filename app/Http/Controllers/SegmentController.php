@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Products\SegmentRequest;
 use App\Models\Segment;
 use App\Services\DeletionGuard;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -20,11 +21,16 @@ class SegmentController extends Controller
         return view('segments.form', ['segment' => new Segment, 'canSave' => true]);
     }
 
-    public function store(SegmentRequest $request): RedirectResponse
+    public function store(SegmentRequest $request): RedirectResponse|JsonResponse
     {
         $this->authorize('create', Segment::class);
 
         $segment = Segment::query()->create($request->validated());
+
+        // A01: cadastro rápido dentro do modal de produto do edital.
+        if ($request->expectsJson()) {
+            return response()->json(['uuid' => $segment->uuid, 'name' => $segment->name], 201);
+        }
 
         return redirect()->route('products.index', ['segment' => $segment->uuid])->with('status', __('products.segments.flash.created'));
     }

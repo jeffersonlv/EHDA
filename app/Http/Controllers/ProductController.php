@@ -15,6 +15,7 @@ use App\Services\Products\ProductService;
 use App\Support\CsvExporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -84,11 +85,25 @@ class ProductController extends Controller
         return $this->form($product, $segment?->uuid, true);
     }
 
-    public function store(ProductRequest $request, ProductService $service): RedirectResponse
+    public function store(ProductRequest $request, ProductService $service): RedirectResponse|JsonResponse
     {
         $this->authorize('create', Product::class);
 
         $product = $service->save(new Product, $request->validated());
+
+        // A01: cadastro rápido dentro do formulário do edital (mesma rota, mesma validação e auditoria).
+        if ($request->expectsJson()) {
+            $product->load('segment:id,name');
+
+            return response()->json([
+                'uuid' => $product->uuid,
+                'name' => $product->name,
+                'unit' => $product->unit,
+                'type' => $product->type->value,
+                'type_label' => $product->type->label(),
+                'segment' => $product->segment->name,
+            ], 201);
+        }
 
         return redirect()->route('products.index', ['segment' => $product->segment()->value('uuid')])->with('status', __('products.flash.created'));
     }

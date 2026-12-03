@@ -107,6 +107,12 @@
     }
     .drawer-dialog::backdrop { @apply bg-ink/40; }
 
+    /* Janela de cadastro rápido (<dialog>): centralizada, cabe em 390 px. */
+    .modal-dialog {
+        @apply m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-line bg-surface p-0 text-ink shadow-xl;
+    }
+    .modal-dialog::backdrop { @apply bg-ink/40; }
+
     /* Lista de definição (Dados do edital). */
     .data-list { @apply grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2; }
     .data-list dt { @apply text-xs font-semibold uppercase tracking-wide text-ink-muted; }

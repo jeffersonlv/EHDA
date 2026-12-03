@@ -229,7 +229,8 @@ export const tenderItems = () => ({
         this.$refs.list.appendChild(fragment);
         this.count = this.rows().length;
         const rows = this.rows();
-        rows[rows.length - 1]?.querySelector('select')?.focus();
+        const last = rows[rows.length - 1];
+        (last?.querySelector('[data-product-input]:not([hidden])') ?? last?.querySelector('select'))?.focus();
     },
     remove(event) {
         const row = event.target.closest('[data-item]');
@@ -282,6 +283,351 @@ export const sessionWarning = () => ({
     },
     get future() {
         return !this.past;
+    },
+});
+
+// Busca de produto no item do edital (A01). O <select> nativo continua no HTML (sem JS ele
+// funciona); com JS ele fica oculto e um campo com lista (combobox ARIA) filtra as mesmas
+// opções por nome, tipo e segmento (sem acento/caixa). O <select> segue sendo o valor enviado.
+let pickerSeq = 0;
+const fold = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+
+export const productPicker = () => ({
+    isOpen: false,
+    active: -1,
+    results: [],
+    uid: '',
+    init() {
+        const { pickSelect: select, pickInput: input, pickSearch: wrap, pickList: list } = this.$refs;
+        if (!select || !input || !wrap || !list) {
+            return;
+        }
+        this.uid = `product-picker-${++pickerSeq}`;
+        input.id = `${this.uid}-input`;
+        list.id = `${this.uid}-list`;
+        input.setAttribute('aria-controls', list.id);
+        const label = this.$root.querySelector(`label[for="${select.id}"]`);
+        if (label) {
+            label.htmlFor = input.id;
+        }
+        input.required = select.required;
+        input.disabled = select.disabled;
+        wrap.classList.remove('hidden');
+        select.classList.add('hidden');
+        select.addEventListener('change', () => this.sync());
+        this.sync();
+    },
+    options() {
+        return Array.from(this.$refs.pickSelect?.options ?? []).filter((option) => option.value !== '');
+    },
+    selectedLabel() {
+        const option = this.$refs.pickSelect?.selectedOptions?.[0];
+        return option && option.value !== '' ? (option.dataset.name ?? option.textContent.trim()) : '';
+    },
+    sync() {
+        if (this.$refs.pickInput) {
+            this.$refs.pickInput.value = this.selectedLabel();
+        }
+    },
+    search(term) {
+        const needle = fold(term);
+        const label = this.selectedLabel();
+        // Campo igual ao produto escolhido (ao abrir/focar): lista tudo, não só o escolhido.
+        const all = needle === '' || (label !== '' && fold(label) === needle);
+        return this.options().filter((option) => all || fold(`${option.dataset.name ?? option.textContent} ${option.dataset.type ?? ''} ${option.dataset.segment ?? ''}`).includes(needle)).slice(0, 100);
+    },
+    render() {
+        const list = this.$refs.pickList;
+        list.replaceChildren();
+        if (this.results.length === 0) {
+            const empty = document.createElement('li');
+            empty.className = 'px-3 py-2 text-sm text-ink-muted';
+            empty.textContent = this.$root.dataset.emptyLabel ?? '';
+            list.appendChild(empty);
+            return;
+        }
+        this.results.forEach((option, index) => {
+            const item = document.createElement('li');
+            item.id = `${this.uid}-opt-${index}`;
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', index === this.active ? 'true' : 'false');
+            item.className = index === this.active ? 'cursor-pointer bg-brand-50 px-3 py-2 text-sm' : 'cursor-pointer px-3 py-2 text-sm hover:bg-surface-alt';
+            const name = document.createElement('span');
+            name.className = 'block font-medium';
+            name.textContent = option.dataset.name ?? option.textContent;
+            const meta = document.createElement('span');
+            meta.className = 'block text-xs text-ink-muted';
+            meta.textContent = [option.dataset.type, option.dataset.segment].filter(Boolean).join(' · ');
+            item.append(name, meta);
+            // mousedown (não click): escolhe antes de o campo perder o foco.
+            item.addEventListener('mousedown', (event) => {
+                event.preventDefault();
+                this.choose(index);
+            });
+            this.$refs.pickList.appendChild(item);
+        });
+    },
+    openList(term) {
+        this.results = this.search(term);
+        const current = this.results.findIndex((option) => option.value === this.$refs.pickSelect.value);
+        this.active = this.results.length === 0 ? -1 : Math.max(current, 0);
+        this.isOpen = true;
+        this.render();
+        this.$refs.pickList.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
+    },
+    show(event) {
+        event.target.select?.();
+        this.openList(event.target.value);
+    },
+    typed(event) {
+        this.openList(event.target.value);
+        this.active = this.results.length === 0 ? -1 : 0;
+        this.render();
+    },
+    move(step) {
+        if (!this.isOpen) {
+            this.openList(this.$refs.pickInput.value);
+            return;
+        }
+        if (this.results.length === 0) {
+            return;
+        }
+        this.active = (this.active + step + this.results.length) % this.results.length;
+        this.render();
+        this.$refs.pickList.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
+    },
+    keydown(event) {
+        switch (event.key) {
+            case 'ArrowDown':
+                event.preventDefault();
+                this.move(1);
+                break;
+            case 'ArrowUp':
+                event.preventDefault();
+                this.move(-1);
+                break;
+            case 'Enter':
+                if (this.isOpen) {
+                    event.preventDefault();
+                    if (this.active >= 0) {
+                        this.choose(this.active);
+                    }
+                }
+                break;
+            case 'Escape':
+                if (this.isOpen) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.closeList();
+                    this.sync();
+                }
+                break;
+            default:
+        }
+    },
+    choose(index) {
+        const option = this.results[index];
+        if (!option) {
+            return;
+        }
+        const select = this.$refs.pickSelect;
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        this.closeList();
+    },
+    leave() {
+        this.closeList();
+        const input = this.$refs.pickInput;
+        if (input.value.trim() === '' && this.$refs.pickSelect.value !== '') {
+            // Campo limpo = sem produto (o servidor exige escolher).
+            this.$refs.pickSelect.value = '';
+            this.$refs.pickSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        this.sync();
+    },
+    closeList() {
+        this.isOpen = false;
+        this.active = -1;
+    },
+    get closed() {
+        return !this.isOpen;
+    },
+    get expanded() {
+        return this.isOpen ? 'true' : 'false';
+    },
+    get activeId() {
+        return this.isOpen && this.active >= 0 ? `${this.uid}-opt-${this.active}` : '';
+    },
+});
+
+// Cadastro rápido no formulário do edital (A01): modais (<dialog>) de órgão e de produto
+// (este com segmento na hora). Enviam por fetch (JSON) às rotas normais, que reaproveitam
+// Form Request, policy e auditoria; ao salvar, a opção nova entra nos <select> e já vem
+// escolhida, sem recarregar a página (o que foi digitado no edital fica).
+const quickHeaders = (form) => ({
+    Accept: 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+    'X-CSRF-TOKEN': form.querySelector('input[name="_token"]')?.value ?? document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+});
+
+const quickPost = async (form, url, data) => {
+    try {
+        const response = await fetch(url, { method: 'POST', headers: quickHeaders(form), body: data, credentials: 'same-origin' });
+        const body = await response.json().catch(() => ({}));
+        return { ok: response.ok, status: response.status, body };
+    } catch {
+        return { ok: false, status: 0, body: {} };
+    }
+};
+
+const addOption = (select, value, label, dataset = {}) => {
+    if (!select || Array.from(select.options).some((option) => option.value === value)) {
+        return;
+    }
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    Object.entries(dataset).forEach(([key, val]) => {
+        option.dataset[key] = val ?? '';
+    });
+    select.appendChild(option);
+};
+
+export const quickCreate = () => ({
+    row: null,
+    segmentOpen: false,
+    clearErrors(form) {
+        form.querySelectorAll('[data-error-for], [data-error-general], [data-segment-error]').forEach((el) => {
+            el.hidden = true;
+            el.textContent = '';
+        });
+        form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+    },
+    showErrors(form, result) {
+        const errors = result.status === 422 ? (result.body.errors ?? {}) : {};
+        let shown = false;
+        Object.entries(errors).forEach(([field, messages]) => {
+            const target = form.querySelector(`[data-error-for="${field}"]`);
+            if (target) {
+                target.textContent = messages[0];
+                target.hidden = false;
+                form.querySelector(`[name="${field}"]`)?.setAttribute('aria-invalid', 'true');
+                shown = true;
+            }
+        });
+        if (!shown) {
+            const general = form.querySelector('[data-error-general]');
+            if (general) {
+                general.textContent = result.status === 422 ? (result.body.message ?? '') : (this.$root.dataset.failed ?? '');
+                general.hidden = false;
+            }
+        }
+        form.querySelector('[aria-invalid="true"]')?.focus();
+    },
+    openDialog(dialog) {
+        const form = dialog?.querySelector('form');
+        if (!dialog || !form) {
+            return;
+        }
+        form.reset();
+        this.clearErrors(form);
+        this.segmentOpen = false;
+        const box = dialog.querySelector('#quick-segment-box');
+        if (box) {
+            box.hidden = true;
+        }
+        dialog.showModal?.();
+        form.querySelector('input[type="text"]')?.focus();
+    },
+    openBody(event) {
+        event.preventDefault();
+        this.openDialog(this.$refs.bodyDialog);
+    },
+    openProduct(event) {
+        event.preventDefault();
+        this.row = event.target.closest('[data-item]');
+        this.openDialog(this.$refs.productDialog);
+    },
+    close(event) {
+        event.target.closest('dialog')?.close();
+    },
+    cancelled() {
+        this.segmentOpen = false;
+    },
+    async submitBody(event) {
+        const form = event.target;
+        this.clearErrors(form);
+        const result = await quickPost(form, form.action, new FormData(form));
+        if (!result.ok) {
+            this.showErrors(form, result);
+            return;
+        }
+        const select = document.getElementById('public_body');
+        addOption(select, result.body.uuid, result.body.name);
+        if (select) {
+            select.value = result.body.uuid;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        form.closest('dialog').close();
+        select?.focus();
+    },
+    async submitProduct(event) {
+        const form = event.target;
+        this.clearErrors(form);
+        const result = await quickPost(form, form.action, new FormData(form));
+        if (!result.ok) {
+            this.showErrors(form, result);
+            return;
+        }
+        const product = result.body;
+        const dataset = { unit: product.unit, name: product.name, type: product.type_label, segment: product.segment };
+        const label = `${product.name} · ${product.type_label}`;
+        // A opção entra em todos os itens, inclusive no modelo das linhas novas.
+        const selects = Array.from(this.$root.querySelectorAll('select[data-product-select]'));
+        this.$root.querySelectorAll('template').forEach((template) => {
+            selects.push(...template.content.querySelectorAll('select[data-product-select]'));
+        });
+        selects.forEach((select) => addOption(select, product.uuid, label, dataset));
+        const target = this.row?.querySelector('select[data-product-select]');
+        if (target) {
+            target.value = product.uuid;
+            target.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        form.closest('dialog').close();
+        (this.row?.querySelector('[data-product-input]:not([hidden])') ?? target)?.focus();
+    },
+    toggleSegment() {
+        this.segmentOpen = !this.segmentOpen;
+        this.$refs.segmentBox.hidden = !this.segmentOpen;
+        if (this.segmentOpen) {
+            this.$refs.segmentName.focus();
+        }
+    },
+    async createSegment(event) {
+        const form = event.target.closest('form');
+        const input = this.$refs.segmentName;
+        const error = form.querySelector('[data-segment-error]');
+        error.hidden = true;
+        const data = new FormData();
+        data.append('name', input.value);
+        data.append('_token', form.querySelector('input[name="_token"]')?.value ?? '');
+        const result = await quickPost(form, form.dataset.segmentUrl, data);
+        if (!result.ok) {
+            error.textContent = result.status === 422 ? ((result.body.errors?.name ?? [])[0] ?? result.body.message ?? '') : (this.$root.dataset.failed ?? '');
+            error.hidden = false;
+            input.focus();
+            return;
+        }
+        const select = form.querySelector('[data-segment-select]');
+        addOption(select, result.body.uuid, result.body.name);
+        select.value = result.body.uuid;
+        input.value = '';
+        this.segmentOpen = false;
+        this.$refs.segmentBox.hidden = true;
+        select.focus();
+    },
+    get segmentExpanded() {
+        return this.segmentOpen ? 'true' : 'false';
     },
 });
 

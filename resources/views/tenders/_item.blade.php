@@ -19,7 +19,7 @@
         </div>
 
         @php $id = "item-{$index}-product"; $message = $err('product'); @endphp
-        <div class="col-span-2 min-w-0 sm:col-span-1">
+        <div class="col-span-2 min-w-0 sm:col-span-1" @if ($canSeeProducts) x-data="productPicker" data-empty-label="{{ __('tenders.items.product_search_empty') }}" @endif>
             <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('tenders.items.product') }} <span class="field-required" aria-hidden="true">*</span></label>
             @if (! $canSeeProducts)
                 {{-- Regra do M1 (SEC1-01): sem "Ver" em Produtos o item mantém o produto salvo (o servidor descarta o campo). --}}
@@ -29,13 +29,24 @@
                 @if ($locked)
                     <input type="hidden" name="items[{{ $index }}][product]" value="{{ $item['product'] ?? '' }}">
                 @endif
-                <select id="{{ $id }}" @unless ($locked) name="items[{{ $index }}][product]" @endunless class="input sm:mt-0" required x-on:change="fillUnit" @disabled($locked)
+                {{-- Busca de produto (A01): com JS o campo abaixo substitui o <select>; sem JS o <select> segue funcionando. --}}
+                <div x-ref="pickSearch" class="relative hidden">
+                    <input type="text" x-ref="pickInput" data-product-input role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" spellcheck="false"
+                           placeholder="{{ __('tenders.items.product_search_placeholder') }}" class="input sm:mt-0"
+                           x-on:input="typed" x-on:focus="show" x-on:blur="leave" x-on:keydown="keydown" x-bind:aria-expanded="expanded" x-bind:aria-activedescendant="activeId">
+                    <ul x-ref="pickList" role="listbox" hidden x-bind:hidden="closed"
+                        class="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border border-line bg-surface py-1 shadow-lg"></ul>
+                </div>
+                <select id="{{ $id }}" x-ref="pickSelect" data-product-select @unless ($locked) name="items[{{ $index }}][product]" @endunless class="input sm:mt-0" required x-on:change="fillUnit" @disabled($locked)
                         @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
                     <option value="">{{ __('tenders.items.product_placeholder') }}</option>
                     @foreach ($products as $product)
-                        <option value="{{ $product->uuid }}" data-unit="{{ $product->unit }}" @selected(($item['product'] ?? null) === $product->uuid)>{{ $product->name }} · {{ $product->type->label() }}</option>
+                        <option value="{{ $product->uuid }}" data-unit="{{ $product->unit }}" data-name="{{ $product->name }}" data-type="{{ $product->type->label() }}" data-segment="{{ $product->segment?->name }}" @selected(($item['product'] ?? null) === $product->uuid)>{{ $product->name }} · {{ $product->type->label() }}</option>
                     @endforeach
                 </select>
+                @if ($canCreateProduct && ! $locked)
+                    <p class="mt-1 text-sm"><a href="{{ route('products.create') }}" class="link link-touch" x-on:click="openProduct">+ {{ __('tenders.quick.new') }}<span class="sr-only"> {{ __('tenders.quick.product_title') }}</span></a></p>
+                @endif
             @endif
             @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
         </div>

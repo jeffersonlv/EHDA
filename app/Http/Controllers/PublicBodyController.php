@@ -8,6 +8,7 @@ use App\Models\PublicBody;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
 use App\Support\CsvExporter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -64,11 +65,16 @@ class PublicBodyController extends Controller
         return view('public-bodies.form', ['publicBody' => new PublicBody, 'canSave' => true]);
     }
 
-    public function store(PublicBodyRequest $request): RedirectResponse
+    public function store(PublicBodyRequest $request): RedirectResponse|JsonResponse
     {
         $this->authorize('create', PublicBody::class);
 
-        PublicBody::query()->create($request->validated());
+        $publicBody = PublicBody::query()->create($request->validated());
+
+        // A01: cadastro rápido dentro do formulário do edital (mesma rota, mesma validação e auditoria).
+        if ($request->expectsJson()) {
+            return response()->json(['uuid' => $publicBody->uuid, 'name' => $publicBody->name], 201);
+        }
 
         return redirect()->route('public-bodies.index')->with('status', __('public_bodies.flash.created'));
     }

@@ -133,6 +133,16 @@ return [
         'errors_count' => '{1} Corrija o campo destacado abaixo.|[2,*] Corrija os :count campos destacados abaixo.',
     ],
 
+    'quick' => [
+        'new' => 'Novo',
+        'body_title' => 'Novo órgão público',
+        'product_title' => 'Novo produto ou serviço',
+        'new_segment' => 'Novo segmento',
+        'segment_name' => 'Nome do segmento',
+        'create_segment' => 'Criar segmento',
+        'failed' => 'Não foi possível salvar agora. Tente de novo.',
+    ],
+
     'items' => [
         'title' => 'Itens (:count)',
         'hint' => 'O resultado é informado por item após a sessão',
@@ -140,6 +150,8 @@ return [
         'number_label' => 'Item nº',
         'product' => 'Produto / serviço',
         'product_placeholder' => 'Selecione o produto ou serviço',
+        'product_search_placeholder' => 'Digite parte do nome para buscar',
+        'product_search_empty' => 'Nenhum produto encontrado.',
         'quantity' => 'Quantidade',
         'unit' => 'Unidade',
         'reference_price' => 'Valor de referência (un.)',

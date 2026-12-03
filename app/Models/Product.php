@@ -101,7 +101,15 @@ class Product extends Model implements GuardsDeletion
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        Search::apply($query, ['name'], $filters['q'] ?? null);
+        // A01: a busca também acha o produto pelo nome do segmento.
+        $term = trim((string) ($filters['q'] ?? ''));
+
+        if ($term !== '') {
+            $query->where(function (Builder $inner) use ($term) {
+                Search::apply($inner, ['name'], $term);
+                $inner->orWhereIn('segment_id', Search::apply(Segment::query()->select('id'), ['name'], $term));
+            });
+        }
 
         if (! empty($filters['segment'])) {
             $query->whereIn('segment_id', Segment::query()->select('id')->where('uuid', $filters['segment']));

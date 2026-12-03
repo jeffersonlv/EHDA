@@ -73,6 +73,7 @@ return [
         'delete' => 'Excluir',
         'export' => 'Exportar',
         'cancel' => 'Cancelar',
+        'close' => 'Fechar',
         'save' => 'Salvar',
         'search' => 'Buscar',
         'filter' => 'Filtrar',
