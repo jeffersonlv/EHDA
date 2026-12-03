@@ -1005,5 +1005,247 @@
         "effective_estimated_tax_bp": 1557
       }
     }
+  ],
+  "rule_taxed": "R9/R11/R12 (A03): tributo real da NF = roundDiv(S×t_real_bp,10000); margem tributada = G − tributo real (G = S − custo − frete, como em rule_margins); bp sobre S; delta = margem tributada − margem calculada (e delta_bp = diferença dos bp já arredondados). t_real nulo ⇒ tributada nula; t_est nulo ⇒ calculada e delta nulos. Percentual com mais de 2 casas é invalido. Gerado pelo diretor com Python (inteiros).",
+  "taxed_margin": [
+    {
+      "name": "PE 112 Luva (est 8,5 real 9,25)",
+      "input": {
+        "sale_unit_price": "46.00",
+        "quantity": "600",
+        "unit_cost": "29.50",
+        "freight": "850.00",
+        "estimated_tax_pct": "8.5",
+        "actual_tax_pct": "9.25"
+      },
+      "expected": {
+        "sale_cents": 2760000,
+        "cost_cents": 1855000,
+        "gross_margin_cents": 905000,
+        "gross_margin_bp": 3279,
+        "estimated_tax_cents": 234600,
+        "calculated_margin_cents": 670400,
+        "calculated_margin_bp": 2429,
+        "actual_tax_cents": 255300,
+        "taxed_margin_cents": 649700,
+        "taxed_margin_bp": 2354,
+        "delta_cents": -20700,
+        "delta_bp": -75
+      }
+    },
+    {
+      "name": "PE 112 Alcool (est 8,5 real 9,25)",
+      "input": {
+        "sale_unit_price": "17.50",
+        "quantity": "1200",
+        "unit_cost": "11.25",
+        "freight": "600.00",
+        "estimated_tax_pct": "8.5",
+        "actual_tax_pct": "9.25"
+      },
+      "expected": {
+        "sale_cents": 2100000,
+        "cost_cents": 1410000,
+        "gross_margin_cents": 690000,
+        "gross_margin_bp": 3286,
+        "estimated_tax_cents": 178500,
+        "calculated_margin_cents": 511500,
+        "calculated_margin_bp": 2436,
+        "actual_tax_cents": 194250,
+        "taxed_margin_cents": 495750,
+        "taxed_margin_bp": 2361,
+        "delta_cents": -15750,
+        "delta_bp": -75
+      }
+    },
+    {
+      "name": "real menor que estimado",
+      "input": {
+        "sale_unit_price": "20.00",
+        "quantity": "100",
+        "unit_cost": "12.00",
+        "freight": "100.00",
+        "estimated_tax_pct": "10",
+        "actual_tax_pct": "7.5"
+      },
+      "expected": {
+        "sale_cents": 200000,
+        "cost_cents": 130000,
+        "gross_margin_cents": 70000,
+        "gross_margin_bp": 3500,
+        "estimated_tax_cents": 20000,
+        "calculated_margin_cents": 50000,
+        "calculated_margin_bp": 2500,
+        "actual_tax_cents": 15000,
+        "taxed_margin_cents": 55000,
+        "taxed_margin_bp": 2750,
+        "delta_cents": 5000,
+        "delta_bp": 250
+      }
+    },
+    {
+      "name": "real igual ao estimado",
+      "input": {
+        "sale_unit_price": "20.00",
+        "quantity": "100",
+        "unit_cost": "12.00",
+        "freight": "100.00",
+        "estimated_tax_pct": "9",
+        "actual_tax_pct": "9"
+      },
+      "expected": {
+        "sale_cents": 200000,
+        "cost_cents": 130000,
+        "gross_margin_cents": 70000,
+        "gross_margin_bp": 3500,
+        "estimated_tax_cents": 18000,
+        "calculated_margin_cents": 52000,
+        "calculated_margin_bp": 2600,
+        "actual_tax_cents": 18000,
+        "taxed_margin_cents": 52000,
+        "taxed_margin_bp": 2600,
+        "delta_cents": 0,
+        "delta_bp": 0
+      }
+    },
+    {
+      "name": "sem tributo estimado, com real",
+      "input": {
+        "sale_unit_price": "20.00",
+        "quantity": "100",
+        "unit_cost": "12.00",
+        "freight": "100.00",
+        "estimated_tax_pct": null,
+        "actual_tax_pct": "9"
+      },
+      "expected": {
+        "sale_cents": 200000,
+        "cost_cents": 130000,
+        "gross_margin_cents": 70000,
+        "gross_margin_bp": 3500,
+        "estimated_tax_cents": null,
+        "calculated_margin_cents": null,
+        "calculated_margin_bp": null,
+        "actual_tax_cents": 18000,
+        "taxed_margin_cents": 52000,
+        "taxed_margin_bp": 2600,
+        "delta_cents": null,
+        "delta_bp": null
+      }
+    },
+    {
+      "name": "com estimado, NF sem tributo",
+      "input": {
+        "sale_unit_price": "20.00",
+        "quantity": "100",
+        "unit_cost": "12.00",
+        "freight": "100.00",
+        "estimated_tax_pct": "9",
+        "actual_tax_pct": null
+      },
+      "expected": {
+        "sale_cents": 200000,
+        "cost_cents": 130000,
+        "gross_margin_cents": 70000,
+        "gross_margin_bp": 3500,
+        "estimated_tax_cents": 18000,
+        "calculated_margin_cents": 52000,
+        "calculated_margin_bp": 2600,
+        "actual_tax_cents": null,
+        "taxed_margin_cents": null,
+        "taxed_margin_bp": null,
+        "delta_cents": null,
+        "delta_bp": null
+      }
+    },
+    {
+      "name": "margem tributada negativa",
+      "input": {
+        "sale_unit_price": "10.00",
+        "quantity": "50",
+        "unit_cost": "9.00",
+        "freight": "40.00",
+        "estimated_tax_pct": "5",
+        "actual_tax_pct": "12"
+      },
+      "expected": {
+        "sale_cents": 50000,
+        "cost_cents": 49000,
+        "gross_margin_cents": 1000,
+        "gross_margin_bp": 200,
+        "estimated_tax_cents": 2500,
+        "calculated_margin_cents": -1500,
+        "calculated_margin_bp": -300,
+        "actual_tax_cents": 6000,
+        "taxed_margin_cents": -5000,
+        "taxed_margin_bp": -1000,
+        "delta_cents": -3500,
+        "delta_bp": -700
+      }
+    },
+    {
+      "name": "tributo real maximo",
+      "input": {
+        "sale_unit_price": "100.00",
+        "quantity": "1",
+        "unit_cost": "10.00",
+        "freight": "0",
+        "estimated_tax_pct": "10",
+        "actual_tax_pct": "99.99"
+      },
+      "expected": {
+        "sale_cents": 10000,
+        "cost_cents": 1000,
+        "gross_margin_cents": 9000,
+        "gross_margin_bp": 9000,
+        "estimated_tax_cents": 1000,
+        "calculated_margin_cents": 8000,
+        "calculated_margin_bp": 8000,
+        "actual_tax_cents": 9999,
+        "taxed_margin_cents": -999,
+        "taxed_margin_bp": -999,
+        "delta_cents": -8999,
+        "delta_bp": -8999
+      }
+    },
+    {
+      "name": "tributo real com 3 casas (invalido)",
+      "input": {
+        "sale_unit_price": "3.33",
+        "quantity": "0.5",
+        "unit_cost": "1.11",
+        "freight": "0",
+        "estimated_tax_pct": "17",
+        "actual_tax_pct": "17.005"
+      },
+      "expected": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "quantidade fracionada",
+      "input": {
+        "sale_unit_price": "2.37",
+        "quantity": "7.123",
+        "unit_cost": "1.19",
+        "freight": "3.40",
+        "estimated_tax_pct": "8.75",
+        "actual_tax_pct": "9.1"
+      },
+      "expected": {
+        "sale_cents": 1688,
+        "cost_cents": 1188,
+        "gross_margin_cents": 500,
+        "gross_margin_bp": 2962,
+        "estimated_tax_cents": 148,
+        "calculated_margin_cents": 352,
+        "calculated_margin_bp": 2085,
+        "actual_tax_cents": 154,
+        "taxed_margin_cents": 346,
+        "taxed_margin_bp": 2050,
+        "delta_cents": -6,
+        "delta_bp": -35
+      }
+    }
   ]
 }
