@@ -44,9 +44,10 @@ class DashboardData
     public function __construct(private readonly PermissionResolver $permissions, private readonly NavigationBadges $badges) {}
 
     /**
+     * @param  list<string>|null  $onlyKinds  só estes tipos de alerta (null = todos)
      * @return array{today: CarbonImmutable, cards: list<array<string, mixed>>, alerts: list<array<string, mixed>>}
      */
-    public function for(User $user): array
+    public function for(User $user, ?array $onlyKinds = null): array
     {
         $company = $user->company;
         $today = $company->today();
@@ -81,6 +82,11 @@ class DashboardData
             [$card, $rows] = $this->purchases($today);
             $cards[] = $card;
             $alerts = $alerts->concat($rows);
+        }
+
+        // REV12-05: o filtro por tipo (resumo por e-mail) vale ANTES dos limites, para tipos desligados não ocuparem vagas.
+        if ($onlyKinds !== null) {
+            $alerts = $alerts->filter(fn (array $alert) => in_array($alert['kind'], $onlyKinds, true));
         }
 
         $alerts = $alerts->sortBy([['rank', 'asc'], ['date', 'asc']])->groupBy('kind')->flatMap(fn ($group) => $group->take(self::PER_KIND))

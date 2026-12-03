@@ -30,22 +30,21 @@ class DigestBuilder
             return null;
         }
 
-        $data = $this->dashboardFor($user);
+        $kinds = array_map(fn (DigestType $type) => $type->alertKind(), $wanted);
+        $data = $this->dashboardFor($user, $kinds);
         $cards = collect($data['cards'])->keyBy('key');
         $summary = [];
-        $kinds = [];
 
         foreach ($wanted as $type) {
-            $kinds[] = $type->alertKind();
             $card = $cards->get($type->cardKey());
 
             if ($card !== null && (int) $card['value'] > 0) {
-                $summary[] = ['label' => (string) $card['label'], 'value' => (int) $card['value'], 'hint' => ($card['caption'] ?? null) ?: ($card['hint'] ?? null)];
+                $summary[] = ['label' => self::line((string) $card['label']), 'value' => (int) $card['value'], 'hint' => ($hint = ($card['caption'] ?? null) ?: ($card['hint'] ?? null)) === null ? null : self::line((string) $hint)];
             }
         }
 
         $alerts = collect($data['alerts'])->filter(fn (array $alert) => in_array($alert['kind'], $kinds, true))
-            ->map(fn (array $alert) => collect($alert)->only(['title', 'detail', 'tag', 'tone', 'href'])->all())->values()->all();
+            ->map(fn (array $alert) => ['title' => self::line((string) $alert['title']), 'detail' => self::line((string) $alert['detail']), 'tag' => self::line((string) $alert['tag']), 'tone' => $alert['tone'], 'href' => $alert['href']])->values()->all();
 
         if ($summary === [] && $alerts === []) {
             return null;
@@ -55,21 +54,30 @@ class DigestBuilder
             'date' => $data['today'],
             'summary' => $summary,
             'alerts' => $alerts,
-            'unsubscribe' => URL::signedRoute('digest.unsubscribe', ['user' => $user->uuid]),
+            'unsubscribe' => URL::temporarySignedRoute('digest.unsubscribe', now()->addDays(30), ['user' => $user->uuid]),
             'preferences' => route('account.alerts.edit'),
         ];
     }
 
     /**
+     * REV12-04: uma linha só (nome de documento com quebra de linha não forja linhas no texto do e-mail).
+     */
+    public static function line(string $text): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
+    }
+
+    /**
+     * @param  list<string>  $kinds
      * @return array{today: CarbonImmutable, cards: list<array<string, mixed>>, alerts: list<array<string, mixed>>}
      */
-    private function dashboardFor(User $user): array
+    private function dashboardFor(User $user, array $kinds): array
     {
         $previous = Auth::user();
         Auth::setUser($user);
 
         try {
-            return $this->dashboard->for($user);
+            return $this->dashboard->for($user, $kinds);
         } finally {
             $previous instanceof User ? Auth::setUser($previous) : Auth::forgetUser();
         }

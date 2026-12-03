@@ -24,7 +24,7 @@ Caixa dedicada **ehda@uailabs.net** (plano de e-mail grátis do domínio `uailab
 - **Fluxo:** `InvoiceService`/`InvoiceController`/`InvoiceRequest`/`InvoicePolicy` (rotas `tenders.invoices.*` aninhadas no empenho). O valor da NF diferente do empenho é só aviso. Depois da NF o empenho fica travado (edição redireciona/erra, exclusão bloqueada com "Há nota fiscal registrada"). Auditoria: `invoices.{created,updated,deleted}` e `invoices.items_synced` (com os valores). O stepper tem 4 passos reais; a Margem só conclui com a NF completa (2.8).
 - **Visibilidade:** número, data, valor e itens da NF com "Ver" em pós-venda; tributo real e todas as margens só com "Margens". Sem Margens o campo `items` é descartado da entrada e o tributo gravado é preservado (testado, inclusive por query string).
 - **CSV** (`tenders.post-sale.export`, `throttle:exports`, `PostSaleReport` + `PostSaleCsv`, auditoria `post_sale.exported`): uma linha por item de empenho (e por item vencido ainda sem empenho, com o empenho em branco); colunas de compra, tributo e margem só com Margens (ver **e** exportar); fornecedor/orçamento/produto só com o "Ver" do módulo; `CsvNumber` nos números negativos e neutralização de fórmulas.
-- **Desvios/observações:** o plano 3.7 coloca a exportação só em `financials.export`; aqui as colunas exigem também `financials.view`. O passo 3 de quem não tem Margens fica "em andamento" enquanto houver tributo real em branco (estado só por existência, como no plano 2.8). Seed: o PE 112 ganhou a NF-e 004512 com 9,25% nos dois itens.
+- **Desvios/observações:** o plano 3.7 coloca a exportação só em `financials.export`; aqui as colunas exigem também `financials.view` (sem efeito prático: Exportar sem Ver não existe no `PermissionResolver`, REV12-11). O passo 3 de quem não tem Margens fica "em andamento" enquanto houver tributo real em branco (estado só por existência, como no plano 2.8). Seed: o PE 112 ganhou a NF-e 004512 com 9,25% nos dois itens.
 - **Verificação:** suíte Pest (1.624 testes), vitest (194), Pint, build, `migrate:fresh --seed` e capturas em 390 e 1440 px com e sem Margens (apagadas).
 
 ## Implementação do A03b
@@ -64,3 +64,19 @@ EHDA_DIGEST_HOUR=8        # hora local da empresa (opcional; padrão 8)
 - **Rotas** (`tenders.commitment-notes.attachment.*` e `tenders.invoices.attachment.*`, GET/POST/DELETE): baixar = "Ver" em pós-venda; enviar/trocar/remover = "Editar". 404 entre empresas e entre editais; NF inexistente → 404. Auditoria `*.attachment_uploaded/replaced/removed/downloaded` sem caminho. A exclusão do empenho ou da NF apaga o arquivo depois do commit (exclusão bloqueada mantém o arquivo).
 - **Tela:** bloco "Arquivo do empenho" e "Arquivo da nota fiscal" na página de pós-venda (390 e 1440 px conferidos). Seed: o PE 112 ganhou PDF no empenho e XML na NF.
 - **Desvios:** o plano falava em "varredura do nome"; o nome enviado só é guardado saneado para exibição, nunca vira caminho. Testes de arquitetura/rotas e de suporte foram atualizados para as novas rotas (43 rotas `tenders.*`; `digest.unsubscribe` negada no acesso de suporte).
+
+## Correções da revisão
+
+Rodada única do ADR-0015 sobre `A03-revisao.md` (REV12-01 a REV12-11), cada achado com teste de regressão.
+
+- **REV12-01 (média):** `SendDailyDigest` leva a data reservada e o fim da janela local (`retryUntil`). `failed()`, o `dispatch` que lança e o `MAIL_MAILER=log` no job devolvem a reserva (`DigestScheduler::release`, só se ainda for a daquela data) e registram `Log::warning` sem dados pessoais; a próxima execução reenfileira uma única vez, dentro da janela de 3 h.
+- **REV12-02 (média):** `AttachmentFile` recusa BOM (UTF-8/16/32), NUL e `encoding` declarado diferente de UTF-8/ISO-8859-1; o DOCTYPE é decidido pelo parser (`DOMDocument`, `LIBXML_NONET`, sem `NOENT`/`DTDLOAD`) além da regex. Testes: UTF-16 LE/BE com DOCTYPE/ENTITY, `<!doctype` minúsculo depois de comentário; NF-e com namespace, CDATA e ISO-8859-1 aceita.
+- **REV12-03 (média):** cancelamento em duas etapas. O GET assinado (validade de 30 dias, `temporarySignedRoute`) só mostra a confirmação; o POST na mesma URL assinada (`digest.unsubscribe.confirm`) desliga. O POST é isento de CSRF (`digest/unsubscribe/*`), porque o "one-click" dos clientes de e-mail não tem sessão nem token: a credencial é a assinatura. Cabeçalhos `List-Unsubscribe` e `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
+- **REV12-04:** a parte de texto simples sai sem escape (`html_entity_decode` do mesmo template; `{!! !!}` segue proibido nas views) e os campos são reduzidos a uma linha.
+- **REV12-05:** `DashboardData::for($user, $onlyKinds)` filtra o tipo antes dos limites (10 e 3 por tipo); o resumo passa só os tipos escolhidos.
+- **REV12-06:** decisão de produto **pendente (Jef/diretor):** o resumo nasce ligado para todos os usuários atuais assim que o SMTP for ligado. Registrado: a mudança de fuso pode saltar um dia (teste de contrato); DST não afeta.
+- **REV12-07:** `ehda:mail-test` exige `--confirm` para destinatário fora do domínio de `MAIL_FROM_ADDRESS` (na validação da homologação, use `php artisan ehda:mail-test seu@email --confirm`).
+- **REV12-08:** o caminho do PDF do empenho excluído é lido dentro da transação, com a linha travada.
+- **REV12-09:** **pendente do diretor:** grupo `consolidated_taxed_margin` da fixture; sem alteração de código.
+- **REV12-10:** a exceção de `emails/` no `DesignTokensTest` ficou só para cor literal e `style=` inline; `<style>`, `<script>`, `on*=` seguem proibidos e há teste novo proibindo `<img`, `<link`, `<iframe`, `url(` e URLs literais nas views de e-mail.
+- **REV12-11:** texto do desvio do CSV reescrito como "sem efeito prático".

@@ -46,7 +46,12 @@ Route::middleware(['auth', 'company'])->prefix('account')->group(function () {
 });
 
 // Cancelar o resumo diário pelo link do e-mail: URL assinada, sem login, só desliga o resumo do usuário do link.
-Route::get('/digest/unsubscribe/{user}', DigestUnsubscribeController::class)->middleware(['signed', 'throttle:digest-unsubscribe'])->name('digest.unsubscribe');
+// REV12-03: em duas etapas. O GET assinado (validade de 30 dias) só mostra a confirmação, para que filtros de e-mail que abrem
+// links não descadastrem ninguém; o POST (botão da página ou "one-click" dos clientes de e-mail, RFC 8058) é quem desliga.
+Route::middleware(['signed', 'throttle:digest-unsubscribe'])->group(function () {
+    Route::get('/digest/unsubscribe/{user}', [DigestUnsubscribeController::class, 'show'])->name('digest.unsubscribe');
+    Route::post('/digest/unsubscribe/{user}', [DigestUnsubscribeController::class, 'store'])->name('digest.unsubscribe.confirm');
+});
 
 /*
 |--------------------------------------------------------------------------

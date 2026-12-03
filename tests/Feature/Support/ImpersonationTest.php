@@ -280,7 +280,7 @@ it('classifies every registered route as allowed or denied during the support ac
         }
 
         $isAllowed = $name !== null && Str::is(EnforceImpersonation::ALLOWED, $name);
-        $isDenied = $name === null || Str::is(['settings.*', 'account.*', 'password.*', 'admin.*', 'support.impersonation.start', 'login', 'digest.unsubscribe'], $name);
+        $isDenied = $name === null || Str::is(['settings.*', 'account.*', 'password.*', 'admin.*', 'support.impersonation.start', 'login', 'digest.*'], $name);
 
         // Rota nova precisa cair numa das duas listas: ou entra em EnforceImpersonation::ALLOWED, ou é negada de propósito.
         expect($isAllowed xor $isDenied)->toBeTrue('Rota não classificada para o acesso de suporte: '.($name ?? $route->uri()));

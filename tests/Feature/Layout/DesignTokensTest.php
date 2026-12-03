@@ -15,7 +15,7 @@ function bladeViews(): array
 
 it('uses no literal hex colors in Blade views', function () {
     foreach (bladeViews() as $name => $content) {
-        // E-mails (A03b) não carregam o CSS do sistema: cores e estilos ficam inline, por exigência dos clientes de e-mail.
+        // E-mails (A03b): cores literais só nas views de e-mail (inline, exigência dos clientes); o resto das regras vale para elas (ver teste abaixo).
         if (str_starts_with($name, 'emails/')) {
             continue;
         }
@@ -33,17 +33,25 @@ it('never uses unescaped Blade output', function () {
 
 it('uses no inline styles or scripts (CSP)', function () {
     foreach (bladeViews() as $name => $content) {
-        // A CSP vale para as páginas do sistema; o e-mail (A03b) é aberto fora dele e precisa de estilo inline.
-        if (str_starts_with($name, 'emails/')) {
-            expect($content)->not->toMatch('/<script\b/', $name);
-
-            continue;
+        // REV12-10: a ÚNICA concessão do e-mail (A03b) é o atributo style= inline; <style>, <script> e on*= continuam proibidos.
+        if (! str_starts_with($name, 'emails/')) {
+            expect($content)->not->toMatch('/\sstyle=/', $name);
         }
 
-        expect($content)->not->toMatch('/\sstyle=/', $name)
-            ->and($content)->not->toMatch('/<style\b/', $name)
+        expect($content)->not->toMatch('/<style\b/', $name)
             ->and($content)->not->toMatch('/<script\b/', $name)
             ->and($content)->not->toMatch('/\son[a-z]+=/', $name);
+    }
+});
+
+it('keeps e-mail views free of images, remote resources and literal URLs', function () {
+    $emails = array_filter(bladeViews(), fn ($name) => str_starts_with($name, 'emails/'), ARRAY_FILTER_USE_KEY);
+
+    expect($emails)->not->toBeEmpty();
+
+    foreach ($emails as $name => $content) {
+        expect($content)->not->toMatch('/<(img|link|iframe|object|embed|video|audio|form)\b/i', $name)
+            ->and($content)->not->toMatch('/url\s*\(|@import|https?:\/\//i', $name);
     }
 });
 

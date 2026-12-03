@@ -37,6 +37,13 @@ return [
         'saved' => 'Preferências de alertas salvas.',
     ],
 
+    'confirm' => [
+        'title' => 'Deixar de receber o resumo diário?',
+        'text' => 'Confirme para desligar o resumo diário por e-mail desta conta. Você pode ligar de novo em "Alertas por e-mail", no menu da sua conta.',
+        'button' => 'Confirmar',
+        'cancel' => 'Manter o resumo e ir para o sistema',
+    ],
+
     'unsubscribed' => [
         'title' => 'Resumo diário desligado',
         'text' => 'Você não vai mais receber o resumo diário por e-mail. Para voltar a receber, entre no sistema e use "Alertas por e-mail" no menu da sua conta.',

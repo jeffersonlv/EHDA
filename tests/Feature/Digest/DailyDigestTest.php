@@ -13,6 +13,7 @@ use App\Models\Purchase;
 use App\Models\Quote;
 use App\Models\Tender;
 use App\Models\User;
+use App\Services\Dashboard\DashboardData;
 use App\Services\Digest\DigestBuilder;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Mail;
@@ -212,24 +213,155 @@ it('never mixes data of another company into the digest', function () {
     expect($html)->toContain('SES AAA')->not->toContain('BBB');
 });
 
-it('unsubscribes only the user of a valid signed link', function () {
+it('unsubscribes in two steps: the signed GET only asks, the POST turns off only the user of the link', function () {
     $company = Company::factory()->create();
     $user = companyAdminFor($company);
     $other = companyAdminFor($company);
-    $url = URL::signedRoute('digest.unsubscribe', ['user' => $user->uuid]);
+    $url = URL::temporarySignedRoute('digest.unsubscribe', now()->addDays(30), ['user' => $user->uuid]);
 
-    $this->get($url)->assertOk()->assertSee('Resumo diário desligado');
+    // REV12-03: abrir o link (filtro de e-mail, pré-visualização) não muda nada.
+    $this->get($url)->assertOk()->assertSee('Deixar de receber o resumo diário?')->assertSee('method="POST"', false);
+    $this->get($url)->assertOk();
+    expect($user->fresh()->digest_enabled)->toBeTrue();
+
+    // POST na URL assinada (botão ou "one-click" do cliente de e-mail, sem token CSRF).
+    $this->post($url)->assertOk()->assertSee('Resumo diário desligado');
 
     expect($user->fresh()->digest_enabled)->toBeFalse()->and($other->fresh()->digest_enabled)->toBeTrue()
         ->and(AuditLog::query()->where('action', 'account.digest_unsubscribed')->count())->toBe(1);
 
-    // Mesmo link de novo: igual, sem erro nem nova auditoria. Link adulterado ou sem assinatura: 403 e nada muda.
-    $this->get($url)->assertOk();
-    $this->get(route('digest.unsubscribe', ['user' => $other->uuid]))->assertForbidden();
+    $this->post($url)->assertOk();
+    expect(AuditLog::query()->where('action', 'account.digest_unsubscribed')->count())->toBe(1);
+
+    // Sem assinatura, UUID trocado, assinatura sem validade (permanente) ou link vencido: 403 e nada muda.
+    $this->post(route('digest.unsubscribe.confirm', ['user' => $other->uuid]))->assertForbidden();
+    $this->post(str_replace($user->uuid, $other->uuid, $url))->assertForbidden();
     $this->get(str_replace($user->uuid, $other->uuid, $url))->assertForbidden();
-    $this->get(URL::signedRoute('digest.unsubscribe', ['user' => 'nao-existe']))->assertOk();
+    $fresh = URL::temporarySignedRoute('digest.unsubscribe', now()->addDays(30), ['user' => $other->uuid]);
+    $this->travel(31)->days();
+    $this->post($fresh)->assertForbidden();
+    $this->get($fresh)->assertForbidden();
+    $this->travelBack();
 
     expect($other->fresh()->digest_enabled)->toBeTrue();
+    $this->post(URL::temporarySignedRoute('digest.unsubscribe', now()->addDays(30), ['user' => 'nao-existe']))->assertOk();
+});
+
+it('puts a 30-day signed link and the one-click headers on the e-mail', function () {
+    $company = Company::factory()->create();
+    digestWorld($company);
+    $user = companyAdminFor($company);
+
+    $this->artisan('ehda:send-digests')->assertSuccessful();
+
+    $mail = sentTo($user->email)->first();
+    $headers = $mail->headers()->text;
+    expect($headers['List-Unsubscribe-Post'])->toBe('List-Unsubscribe=One-Click')->and($mail->digest['unsubscribe'])->toContain('expires=');
+    parse_str((string) parse_url($mail->digest['unsubscribe'], PHP_URL_QUERY), $query);
+    expect((int) $query['expires'])->toBe(now()->addDays(30)->getTimestamp());
+});
+
+it('releases the reserved day when the job fails for good and re-enqueues exactly once on the next run (REV12-01)', function () {
+    $company = Company::factory()->create();
+    digestWorld($company);
+    $user = companyAdminFor($company);
+
+    $this->app->bind(DigestBuilder::class, fn () => new class(app(DashboardData::class)) extends DigestBuilder
+    {
+        public function build(User $user): ?array
+        {
+            throw new RuntimeException('SMTP fora');
+        }
+    });
+
+    // Fila síncrona: a falha chama failed() e sobe; o scheduler a captura e a reserva volta a nulo.
+    $this->artisan('ehda:send-digests')->assertSuccessful();
+    expect($user->fresh()->digest_sent_on)->toBeNull();
+    Mail::assertNothingSent();
+
+    $this->app->forgetInstance(DigestBuilder::class);
+    $this->app->offsetUnset(DigestBuilder::class);
+    $this->app->bind(DigestBuilder::class, fn () => new DigestBuilder(app(DashboardData::class)));
+
+    $this->artisan('ehda:send-digests')->assertSuccessful();
+    $this->artisan('ehda:send-digests')->assertSuccessful();
+
+    expect(sentTo($user->email))->toHaveCount(1)->and($user->fresh()->digest_sent_on?->toDateString())->toBe('2026-12-02');
+});
+
+it('releases the day through failed(), when the mailer turns to log and only for the reserved date', function () {
+    $company = Company::factory()->create();
+    $user = companyAdminFor($company);
+    User::query()->whereKey($user->id)->update(['digest_sent_on' => '2026-12-02']);
+
+    // Reserva de outro dia não é tocada.
+    (new SendDailyDigest($user->id, '2026-12-01', 0))->failed(new RuntimeException('x'));
+    expect($user->fresh()->digest_sent_on?->toDateString())->toBe('2026-12-02');
+
+    (new SendDailyDigest($user->id, '2026-12-02', 0))->failed(new RuntimeException('x'));
+    expect($user->fresh()->digest_sent_on)->toBeNull();
+
+    User::query()->whereKey($user->id)->update(['digest_sent_on' => '2026-12-02']);
+    config(['mail.default' => 'log']);
+    (new SendDailyDigest($user->id, '2026-12-02', 0))->handle(app(DigestBuilder::class));
+    expect($user->fresh()->digest_sent_on)->toBeNull();
+});
+
+it('does not send on a day already reserved, even after a company timezone change (documented one-day skip, REV12-06)', function () {
+    $company = Company::factory()->create();
+    digestWorld($company);
+    $user = companyAdminFor($company);
+    User::query()->whereKey($user->id)->update(['digest_sent_on' => '2026-12-03']);
+
+    $this->artisan('ehda:send-digests')->assertSuccessful();
+
+    Mail::assertNothingSent();
+});
+
+it('shows names with &, apostrophes, tags and line breaks literally in the text part and escaped in the HTML (REV12-04)', function () {
+    $company = Company::factory()->create();
+    $w = cadastrosFor($company, 'T');
+    Document::factory()->create(['company_id' => $company->id, 'name' => "Certidão D'água & <b>Cia</b>\nlinha2", 'valid_until' => CarbonImmutable::now($company->timezone())->subDays(2)->toDateString()]);
+    $user = companyAdminFor($company, ['name' => "Ana <script> & O'Neil"]);
+
+    $this->artisan('ehda:send-digests')->assertSuccessful();
+
+    $mail = sentTo($user->email)->first();
+    $text = $mail->plainText();
+    $html = $mail->render();
+    expect($text)->toContain("Certidão D'água & <b>Cia</b> linha2")->toContain("Ana <script> & O'Neil")->not->toContain('&amp;')->not->toContain('&#039;')
+        ->and($html)->toContain('D&#039;água &amp; &lt;b&gt;Cia&lt;/b&gt; linha2')->not->toContain('<script>');
+});
+
+it('filters by alert type before the dashboard cap so disabled types do not take the slots (REV12-05)', function () {
+    $company = Company::factory()->create();
+    $w = cadastrosFor($company, 'F');
+    $local = CarbonImmutable::now($company->timezone());
+
+    for ($i = 1; $i <= 12; $i++) {
+        Tender::factory()->forPublicBody($w['publicBody'])->scheduled(3)->create(['number' => "SES F{$i}"]);
+    }
+
+    Document::factory()->create(['company_id' => $company->id, 'name' => 'Doc F1', 'valid_until' => $local->addDays(3)->toDateString()]);
+    Document::factory()->create(['company_id' => $company->id, 'name' => 'Doc F2', 'valid_until' => $local->addDays(4)->toDateString()]);
+    $user = companyAdminFor($company);
+    $user->forceFill(['digest_types' => ['documents']])->save();
+
+    $this->artisan('ehda:send-digests')->assertSuccessful();
+
+    $alerts = sentTo($user->email)->first()->digest['alerts'];
+    expect(collect($alerts)->pluck('title')->all())->toBe(['Doc F1', 'Doc F2']);
+});
+
+it('requires --confirm to send the test message outside the sender domain (REV12-07)', function () {
+    config(['mail.from.address' => 'ehda@uailabs.net', 'mail.default' => 'array']);
+
+    $this->artisan('ehda:mail-test', ['email' => 'qa@gmail.com'])->assertFailed();
+    Mail::assertNothingSent();
+
+    $this->artisan('ehda:mail-test', ['email' => 'qa@gmail.com', '--confirm' => true])->assertSuccessful();
+    $this->artisan('ehda:mail-test', ['email' => 'qa@uailabs.net'])->assertSuccessful();
+    Mail::assertSent(MailTestMessage::class, 2);
 });
 
 it('lets each user edit only their own alert preferences, and keeps choices for types the profile cannot see', function () {
@@ -263,10 +395,10 @@ it('sends a plain test message with ehda:mail-test and refuses invalid addresses
     $this->artisan('ehda:mail-test', ['email' => 'not-an-email'])->assertFailed();
 
     config(['mail.default' => 'log']);
-    $this->artisan('ehda:mail-test', ['email' => 'qa@example.test'])->expectsOutputToContain('MAIL_MAILER=log')->assertFailed();
+    $this->artisan('ehda:mail-test', ['email' => 'qa@example.test', '--confirm' => true])->expectsOutputToContain('MAIL_MAILER=log')->assertFailed();
 
     config(['mail.default' => 'array']);
-    $this->artisan('ehda:mail-test', ['email' => 'qa@example.test'])->expectsOutputToContain('qa@example.test')->assertSuccessful();
+    $this->artisan('ehda:mail-test', ['email' => 'qa@example.test', '--confirm' => true])->expectsOutputToContain('qa@example.test')->assertSuccessful();
 
     Mail::assertSent(MailTestMessage::class, fn (MailTestMessage $m) => $m->hasTo('qa@example.test'));
 });

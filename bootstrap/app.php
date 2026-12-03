@@ -49,6 +49,9 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsurePasswordChanged::class,
         ]);
 
+        // O POST de cancelamento do resumo não tem sessão (o cliente de e-mail o envia sozinho): a credencial é a URL assinada.
+        $middleware->validateCsrfTokens(except: ['digest/unsubscribe/*']);
+
         $middleware->alias([
             'company' => EnsureUserBelongsToCompany::class,
             'acting-company' => SetActingCompany::class,
