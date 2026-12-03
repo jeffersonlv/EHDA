@@ -188,7 +188,7 @@ function answerPayload(Company $company, array $overrides = []): array
 }
 
 /**
- * Corpo válido da calculadora (M4): o caso do protótipo (11,20 · 0,80 · 8,5% · 15% · ref 17,90 · 400 un → 15,69).
+ * Corpo válido da calculadora (M4): o caso do protótipo (11,20 · frete total 320,00 · 8,5% · 15% · ref 17,90 · 400 un → 15,69).
  *
  * @param  array<string, mixed>  $overrides
  * @return array<string, mixed>
@@ -196,7 +196,7 @@ function answerPayload(Company $company, array $overrides = []): array
 function simulationPayload(array $overrides = []): array
 {
     return array_merge([
-        'cost' => '11,20', 'freight' => '0,80', 'tax_pct' => '8,5', 'margin_pct' => '15', 'reference_price' => '17,90', 'quantity' => '400',
+        'cost' => '11,20', 'freight' => '320,00', 'tax_pct' => '8,5', 'margin_pct' => '15', 'reference_price' => '17,90', 'quantity' => '400',
     ], $overrides);
 }
 

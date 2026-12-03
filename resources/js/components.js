@@ -1,4 +1,4 @@
-import { awardedTotal, calculate, explain, formatMilli, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity } from './pricing.js';
+import { awardedTotal, calculateTyped, explain, formatMilli, freightPerUnit, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity } from './pricing.js';
 
 // Componentes Alpine do EHDA. Build CSP (@alpinejs/csp): sem eval/new Function, então
 // toda a lógica fica aqui e o HTML só referencia propriedades e métodos.
@@ -775,7 +775,7 @@ export const priceCalculator = () => ({
         }
 
         try {
-            this.show(calculate(input));
+            this.show(calculateTyped(input));
             this.error = '';
         } catch (e) {
             this.error = e.code === 'price_out_of_range' ? this.texts.out_of_range : e.field === 'margin_pct' && parsePercent(input.marginPct) !== null && parsePercent(input.taxPct) !== null ? this.texts.sum : this.texts.js_invalid;
@@ -812,13 +812,15 @@ export const priceCalculator = () => ({
 
         this.finalText = formatMoney(r.finalCents);
         this.totalLabel = (texts.total_for ?? '').replace(':quantity', formatMilli(r.quantityMilli)).replace(':unit', unit).trim();
-        this.totalText = formatMoney(r.finalTotalCents);
+        // Total acima de 2^53 é aproximado (igual ao servidor): a tela mostra "—".
+        this.totalText = r.finalTotalCents > 9007199254740991n ? '—' : formatMoney(r.finalTotalCents);
+        const freightUnit = freightPerUnit(r);
         this.costLegend = formatMoney(r.costCents);
-        this.freightLegend = formatMoney(r.freightCents);
+        this.freightLegend = formatMoney(freightUnit);
         this.taxLegend = `${formatMoney(r.taxAtFinalCents)} · ${formatPercent(r.taxBp)}`;
         this.marginLegend = margins ? `${formatMoney(r.marginAtFinalCents)} · ${formatPercent(r.marginBp)}` : formatPercent(r.marginBp);
         this.referenceText = r.referenceCents === null ? '—' : formatMoney(r.referenceCents);
-        this.costFreightText = r.referenceCents === null ? '—' : formatMoney(r.costCents + r.freightCents);
+        this.costFreightText = r.referenceCents === null ? '—' : formatMoney(r.referenceCents - r.taxAtReferenceCents - r.netMarginCents);
         this.taxReferenceText = formatMoney(r.taxAtReferenceCents);
         this.netMarginText = formatMoney(r.netMarginCents);
         this.netPercentText = formatPercent(r.netMarginBp);
@@ -840,7 +842,7 @@ export const priceCalculator = () => ({
         this.step3Text = steps.step3 ?? texts.how_reference_needed;
 
         const total = Number(r.finalCents);
-        this.bars = [r.costCents, r.freightCents, r.taxAtFinalCents, r.marginAtFinalCents].map((part) => Math.max(0, Math.min(100, (Number(part) / total) * 100)));
+        this.bars = [r.costCents, freightUnit, r.taxAtFinalCents, r.marginAtFinalCents].map((part) => Math.max(0, Math.min(100, (Number(part) / total) * 100)));
         this.paint();
         this.paintBadge();
     },

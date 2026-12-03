@@ -17,21 +17,24 @@ final class PriceExplanation
     public static function steps(PriceResult $r, bool $margins): array
     {
         $i = $r->input;
-        $base = $i->costCents + $i->freightCents;
-        $divisor = PriceCalculator::BASIS - $i->taxBp - $i->marginBp;
+        $quantity = Money::formatMilli($i->quantityMilli);
 
+        // A01: o frete é total. (custo × quantidade + frete total) ÷ (quantidade × (100% − tributo − margem)).
         $step1 = sprintf(
-            '(%s + %s) ÷ (100%% − %s − %s) = %s ÷ %s = %s',
-            Money::format($i->costCents), Money::format($i->freightCents), self::typed($i->taxBp), self::typed($i->marginBp),
-            Money::format($base), Money::formatPercent($divisor), Money::format($r->finalCents),
+            '(%s × %s + %s) ÷ (%s × (100%% − %s − %s)) = %s',
+            Money::format($i->costCents), $quantity, Money::format($i->freightCents), $quantity, self::typed($i->taxBp), self::typed($i->marginBp),
+            Money::format($r->finalCents),
         );
 
         if ($r->verdict === null || $i->referenceCents === null) {
             return ['step1' => $step1, 'step2' => null, 'step3' => null];
         }
 
+        // Custo + frete por unidade, tal que referência − tributo − (custo + frete) = margem líquida unitária da regra.
+        $costFreight = $i->referenceCents - (int) $r->taxAtReferenceCents - (int) $r->netMarginCents;
+
         $step2 = $margins
-            ? sprintf('%s − %s − %s = %s · %s', Money::format($i->referenceCents), Money::format($base), Money::format((int) $r->taxAtReferenceCents), Money::format((int) $r->netMarginCents), Money::formatPercent((int) $r->netMarginBp))
+            ? sprintf('%s − %s − %s = %s · %s', Money::format($i->referenceCents), Money::format($costFreight), Money::format((int) $r->taxAtReferenceCents), Money::format((int) $r->netMarginCents), Money::formatPercent((int) $r->netMarginBp))
             : null;
 
         $step3 = $margins

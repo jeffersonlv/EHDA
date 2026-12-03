@@ -8,7 +8,7 @@
 @endphp
 <div class="flex h-3 w-full overflow-hidden rounded-full bg-surface-alt" role="img" aria-label="{{ __('price_simulations.composition') }}">
     <span x-ref="barCost" class="{{ $width($i?->costCents) }} h-full bg-brand-800"></span>
-    <span x-ref="barFreight" class="{{ $width($i?->freightCents) }} h-full bg-brand-500"></span>
+    <span x-ref="barFreight" class="{{ $width($result?->freightPerUnitCents()) }} h-full bg-brand-500"></span>
     <span x-ref="barTax" class="{{ $width($result?->taxAtFinalCents) }} h-full bg-warning-border"></span>
     <span x-ref="barMargin" class="{{ $width($result?->marginAtFinalCents) }} h-full bg-success-border"></span>
 </div>

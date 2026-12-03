@@ -44,7 +44,7 @@ final class PriceSimulationCsv
     public static function row(PriceSimulation $s, array $columns, Company $company, SimulationVisibility $see): array
     {
         $result = $s->result();
-        $money = fn (?int $cents) => $cents === null ? null : str_replace('.', ',', Money::fromCents($cents));
+        $money = fn (int|float|null $cents) => $cents === null || is_float($cents) ? null : str_replace('.', ',', Money::fromCents($cents));
         // REV7-04: CSV sempre sem milhar (vírgula decimal), igual às demais colunas e aos outros CSVs.
         $plain = fn (string $decimal, bool $trim = false) => str_replace('.', ',', $trim && str_contains($decimal, '.') ? rtrim(rtrim($decimal, '0'), '.') : $decimal);
         $quote = $s->relationLoaded('quote') ? $s->quote : null;

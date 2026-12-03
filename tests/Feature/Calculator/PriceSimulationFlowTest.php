@@ -26,8 +26,7 @@ it('shows the server result on the initial page, before any JavaScript', functio
     $this->actingAs($this->admin)->get(route('price-simulations.index', ['quote' => $this->quote->uuid]))
         ->assertOk()
         ->assertSee('value="11,20"', false)
-        ->assertSee('value="0,80"', false)
-        ->assertSee('R$ 320,00 ÷ 400 Galão')
+        ->assertSee('value="320,00"', false)
         ->assertSee('value="12"', false)
         ->assertSee('value="400"', false)
         ->assertSee('Tributo destacado pelo fornecedor');
@@ -57,7 +56,7 @@ it('previews with the same numbers without saving or auditing', function () {
 
     $this->actingAs($this->admin)->post(route('price-simulations.preview'), simulationPayload())
         ->assertOk()->assertSee('R$ 15,69')->assertSee('R$ 6.276,00')->assertSee('R$ 1.752,00')->assertSee('24,47%')->assertSee('Compensa')
-        ->assertSee('(R$ 11,20 + R$ 0,80) ÷ (100% − 8,5% − 15%) = R$ 12,00 ÷ 76,50% = R$ 15,69')
+        ->assertSee('(R$ 11,20 × 400 + R$ 320,00) ÷ (400 × (100% − 8,5% − 15%)) = R$ 15,69')
         ->assertSee('R$ 17,90 − R$ 12,00 − R$ 1,52 = R$ 4,38 · 24,47%')
         ->assertSee('24,47% ≥ 15,00% → Compensa')
         ->assertSee('arredondado para cima');
@@ -103,7 +102,7 @@ it('accepts the limit sum 49,99 + 50 and stores no reference as no verdict', fun
     expect((string) $s->final_price)->toBe('10000.00')->and($s->net_margin)->toBeNull()->and($s->worth_it)->toBeNull();
 });
 
-it('prefills from a quote: freight per unit, tax hint, item reference and quantity', function () {
+it('prefills from a quote: total freight, tax hint, item reference and quantity', function () {
     $this->world['item']->forceFill(['reference_price' => '17.90'])->save();
 
     $this->actingAs($this->admin)->get(route('price-simulations.index', ['quote' => $this->quote->uuid]))
@@ -111,9 +110,9 @@ it('prefills from a quote: freight per unit, tax hint, item reference and quanti
         ->assertSee('name="quote" value="'.$this->quote->uuid.'"', false)->assertSee('name="tender_item" value="'.$this->world['item']->uuid.'"', false);
 });
 
-it('divides a quote freight by the quantity rounding half up, shows zero as included and a missing freight as a warning', function () {
+it('copies the quote total freight without dividing, shows zero as included and a missing freight as a warning', function () {
     $this->quote->forceFill(['freight' => '100.00', 'reference_quantity' => '3.000'])->save();
-    $this->actingAs($this->admin)->get(route('price-simulations.index', ['quote' => $this->quote->uuid, 'tender_item' => null]))->assertSee('value="33,33"', false);
+    $this->actingAs($this->admin)->get(route('price-simulations.index', ['quote' => $this->quote->uuid, 'tender_item' => null]))->assertSee('value="100,00"', false)->assertDontSee('value="33,33"', false);
 
     $this->quote->forceFill(['freight' => '0.00'])->save();
     $this->actingAs($this->admin)->get(route('price-simulations.index', ['quote' => $this->quote->uuid]))->assertSee('value="0,00"', false)->assertSee('Incluso');
@@ -214,10 +213,10 @@ it('exports the CSV with BOM, semicolons, decimal commas, neutralized formulas a
     $csv = $response->streamedContent();
 
     expect(str_starts_with($csv, "\xEF\xBB\xBF"))->toBeTrue()
-        ->and($csv)->toContain('Simulação;Origem;Orçamento;Fornecedor;Edital;Item;Produto;Quantidade;"Custo unitário";"Frete por unidade"')
+        ->and($csv)->toContain('Simulação;Origem;Orçamento;Fornecedor;Edital;Item;Produto;Quantidade;"Custo unitário";"Frete total"')
         ->and($csv)->toContain('"Margem líquida unitária";"Margem líquida (%)";"Margem líquida total";Veredito')
         ->and($csv)->toContain("'=HYPERLINK")
-        ->and($csv)->toContain(';11,20;0,80;12,00;15,00;16,44;6576,00;17,90;3,75;20,95;1500,00;Compensa;');
+        ->and($csv)->toContain(';11,20;320,00;12,00;15,00;16,44;6576,00;17,90;3,75;20,95;1500,00;Compensa;');
 
     $log = AuditLog::query()->where('action', 'price_simulations.exported')->firstOrFail();
     expect($log->meta['rows'])->toBe(1)->and($log->meta['with_margins'])->toBeTrue();

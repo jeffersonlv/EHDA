@@ -27,7 +27,7 @@ class PriceSimulationFactory extends Factory
         return [
             'company_id' => Company::factory(),
             'cost' => '11.20',
-            'freight' => '0.80',
+            'freight' => '320.00',
             'tax_pct' => '8.50',
             'margin_pct' => '15.00',
             'reference_price' => '17.90',
@@ -55,13 +55,12 @@ class PriceSimulationFactory extends Factory
     }
 
     /**
-     * Custo, frete por unidade (frete total ÷ quantidade, meio-para-cima), tributo e quantidade do orçamento.
+     * Custo, frete TOTAL (o do orçamento, sem dividir), tributo e quantidade do orçamento.
      */
     public function fromQuote(Quote $quote): static
     {
         return $this->state(function () use ($quote) {
-            $milli = Money::quantityToMilli((string) $quote->reference_quantity) ?? 1000;
-            $freight = $quote->freight === null ? 0 : Money::roundDiv(Money::toCents((string) $quote->freight) * 1000, $milli);
+            $freight = $quote->freight === null ? 0 : Money::toCents((string) $quote->freight);
 
             return [
                 'company_id' => $quote->company_id,

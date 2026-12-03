@@ -3,6 +3,9 @@
 
 export const BASIS = 10000n;
 export const MAX_FINAL_CENTS = 99999999999999n;
+export const MAX_INPUT_CENTS = 9999999999n;
+export const MAX_QUANTITY_MILLI = 9999999999999n;
+const MAX_EXACT_TOTAL = 9007199254740991n;
 const MAX_INT64 = 9223372036854775807n;
 
 export class PricingError extends Error {
@@ -118,18 +121,39 @@ export function formatTyped(bp) {
     return `${(value / 100n).toString()}${frac === '' ? '' : `,${frac}`}%`;
 }
 
+// Decimal CANÔNICO (ponto, sem milhar, sem sinal) → inteiro escalado; null se inválido. Espelho de Money::scaled:
+// o PriceCalculator do servidor só recebe canônico ("7.125" são 7,125); o que a pessoa digita passa antes por calculateTyped.
+export function canonical(value, decimals) {
+    const match = new RegExp(`^(\\d{1,12})(?:\\.(\\d{1,${decimals}}))?$`).exec(String(value ?? ''));
+    if (!match) {
+        return null;
+    }
+
+    return BigInt(match[1]) * 10n ** BigInt(decimals) + BigInt((match[2] ?? '').padEnd(decimals, '0') || '0');
+}
+
 /**
- * @param {{cost: string, freight: string, taxPct: string, marginPct: string, referencePrice?: string|null, quantity: string}} input
+ * Texto digitado em pt-BR ("1.234,56", "7.125" = sete mil cento e vinte e cinco) → mesmos campos em decimal canônico,
+ * como o Form Request faz no servidor (BrazilianNumber::parse), e então calcula.
+ */
+export function calculateTyped(input) {
+    const fix = (value) => (value === null || value === undefined ? value : normalize(value));
+
+    return calculate({ ...input, cost: fix(input.cost), freight: fix(input.freight), taxPct: fix(input.taxPct), marginPct: fix(input.marginPct), referencePrice: fix(input.referencePrice), quantity: fix(input.quantity) });
+}
+
+/**
+ * @param {{cost: string, freight: string, taxPct: string, marginPct: string, referencePrice?: string|null, quantity: string}} input decimais canônicos
  * Lança PricingError (Error com `code` 'invalid_input' | 'price_out_of_range' e `field`).
  */
 export function calculate(input) {
-    const cost = parseMoney(input.cost) ?? (() => { throw invalid('cost'); })();
-    const freight = parseMoney(input.freight) ?? (() => { throw invalid('freight'); })();
-    const tax = parsePercent(input.taxPct) ?? (() => { throw invalid('tax_pct'); })();
-    const margin = parsePercent(input.marginPct) ?? (() => { throw invalid('margin_pct'); })();
-    const quantity = parseQuantity(input.quantity) ?? (() => { throw invalid('quantity'); })();
+    const cost = canonical(input.cost, 2) ?? (() => { throw invalid('cost'); })();
+    const freight = canonical(input.freight, 2) ?? (() => { throw invalid('freight'); })();
+    const tax = canonical(input.taxPct, 2) ?? (() => { throw invalid('tax_pct'); })();
+    const margin = canonical(input.marginPct, 2) ?? (() => { throw invalid('margin_pct'); })();
+    const quantity = canonical(input.quantity, 3) ?? (() => { throw invalid('quantity'); })();
     const hasReference = input.referencePrice !== null && input.referencePrice !== undefined && String(input.referencePrice).trim() !== '';
-    const reference = hasReference ? (parseMoney(input.referencePrice) ?? (() => { throw invalid('reference_price'); })()) : null;
+    const reference = hasReference ? (canonical(input.referencePrice, 2) ?? (() => { throw invalid('reference_price'); })()) : null;
 
     if (cost <= 0n) {
         throw invalid('cost');
@@ -146,8 +170,14 @@ export function calculate(input) {
         throw invalid('margin_pct');
     }
 
-    const base = cost + freight;
-    const final = ceilDiv(base * BASIS, divisor);
+    // Mesmos limites do servidor (PriceCalculator): custo, frete e referência ≤ 99.999.999,99; quantidade ≤ 9.999.999.999,999.
+    if (cost > MAX_INPUT_CENTS || freight > MAX_INPUT_CENTS || (reference !== null && reference > MAX_INPUT_CENTS) || quantity > MAX_QUANTITY_MILLI) {
+        throw new PricingError('price_out_of_range');
+    }
+
+    // A01: o frete é TOTAL. F = frete × 1000 (escala dos milésimos da quantidade q).
+    const f = freight * 1000n;
+    const final = ceilDiv((cost * quantity + f) * BASIS, quantity * divisor);
     if (final > MAX_FINAL_CENTS) {
         throw new PricingError('price_out_of_range');
     }
@@ -161,9 +191,15 @@ export function calculate(input) {
 
     if (reference !== null) {
         taxAtReference = roundDiv(reference * tax, BASIS);
-        netMargin = reference - base - taxAtReference;
-        netBp = roundDiv(netMargin * BASIS, reference);
-        netTotal = multiplyMilli(netMargin, quantity);
+        const perUnit = reference - taxAtReference - cost;
+        const num = perUnit * quantity - f;
+        // Mesmos limites de 64 bits do servidor: perUnit×q e num×10000 (até a metade do inteiro).
+        if (abs(perUnit * quantity) > MAX_INT64 || abs(num * BASIS) > MAX_INT64 / 2n) {
+            throw new PricingError('price_out_of_range');
+        }
+        netMargin = roundDiv(num, quantity);
+        netBp = roundDiv(num * BASIS, reference * quantity);
+        netTotal = roundDiv(num, 1000n);
         verdict = netBp >= margin ? 'worth_it' : 'not_worth_it';
     }
 
@@ -176,8 +212,8 @@ export function calculate(input) {
         quantityMilli: quantity,
         finalCents: final,
         taxAtFinalCents: taxAtFinal,
-        marginAtFinalCents: final - base - taxAtFinal,
-        finalTotalCents: multiplyMilli(final, quantity),
+        marginAtFinalCents: roundDiv((final - taxAtFinal - cost) * quantity - f, quantity),
+        finalTotalCents: approximate(roundDiv(final * quantity, 1000n)),
         taxAtReferenceCents: taxAtReference,
         netMarginCents: netMargin,
         netMarginBp: netBp,
@@ -186,6 +222,12 @@ export function calculate(input) {
     };
 }
 
+// Totais acima de 2^53 − 1 ficam aproximados ao double mais próximo (como o float do servidor); a tela mostra "—".
+export const approximate = (value) => (value > MAX_EXACT_TOTAL ? BigInt(Number(value)) : value);
+
+// Frete por unidade (centavos) = frete total ÷ quantidade, só para exibir composição e etapas.
+export const freightPerUnit = (result) => roundDiv(result.freightCents * 1000n, result.quantityMilli);
+
 const LABELS = { worth_it: 'Compensa', not_worth_it: 'Não compensa' };
 
 /**
@@ -193,16 +235,16 @@ const LABELS = { worth_it: 'Compensa', not_worth_it: 'Não compensa' };
  * `labels` traz os rótulos traduzidos do veredito (padrão: pt-BR).
  */
 export function explain(result, showMargins, labels = LABELS) {
-    const base = result.costCents + result.freightCents;
-    const divisor = BASIS - result.taxBp - result.marginBp;
-    const step1 = `(${formatMoney(result.costCents)} + ${formatMoney(result.freightCents)}) ÷ (100% − ${formatTyped(result.taxBp)} − ${formatTyped(result.marginBp)}) = ${formatMoney(base)} ÷ ${formatPercent(divisor)} = ${formatMoney(result.finalCents)}`;
+    const step1 = `(${formatMoney(result.costCents)} × ${formatMilli(result.quantityMilli)} + ${formatMoney(result.freightCents)}) ÷ (${formatMilli(result.quantityMilli)} × (100% − ${formatTyped(result.taxBp)} − ${formatTyped(result.marginBp)})) = ${formatMoney(result.finalCents)}`;
 
     if (result.verdict === null) {
         return { step1, step2: null, step3: null };
     }
 
+    // Custo + frete por unidade, tal que referência − tributo − (custo + frete) = margem líquida unitária da regra.
+    const costFreight = result.referenceCents - result.taxAtReferenceCents - result.netMarginCents;
     const step2 = showMargins
-        ? `${formatMoney(result.referenceCents)} − ${formatMoney(base)} − ${formatMoney(result.taxAtReferenceCents)} = ${formatMoney(result.netMarginCents)} · ${formatPercent(result.netMarginBp)}`
+        ? `${formatMoney(result.referenceCents)} − ${formatMoney(costFreight)} − ${formatMoney(result.taxAtReferenceCents)} = ${formatMoney(result.netMarginCents)} · ${formatPercent(result.netMarginBp)}`
         : null;
     const label = labels[result.verdict];
     const step3 = showMargins

@@ -41,14 +41,14 @@ class PriceSimulationsSeeder
         $this->reference($item1, '17.90');
         $this->reference($item2, '17.20');
 
-        // Detergente a partir do ORC-0234 (frete R$ 320,00 ÷ 400 = 0,80): 15,69 · 24,47% · Compensa.
-        $this->simulate($company, $user, ['cost' => '11.20', 'freight' => '0.80', 'tax_pct' => '8.5', 'margin_pct' => '15', 'reference_price' => '17.90', 'quantity' => '400'], $quote(234), $item1);
-        // Desinfetante a partir do orçamento da Brilho Sul (ORC-0231, frete R$ 150,00 ÷ 300 = 0,50): Não compensa.
-        $this->simulate($company, $user, ['cost' => '8.90', 'freight' => '0.50', 'tax_pct' => '12', 'margin_pct' => '40', 'reference_price' => '17.20', 'quantity' => '300'], $quote(231), $item2);
+        // Detergente a partir do ORC-0234 (frete total R$ 320,00): 15,69 · 24,47% · Compensa.
+        $this->simulate($company, $user, ['cost' => '11.20', 'freight' => '320.00', 'tax_pct' => '8.5', 'margin_pct' => '15', 'reference_price' => '17.90', 'quantity' => '400'], $quote(234), $item1);
+        // Desinfetante a partir do orçamento da Brilho Sul (ORC-0231, frete total R$ 150,00): Não compensa.
+        $this->simulate($company, $user, ['cost' => '8.90', 'freight' => '150.00', 'tax_pct' => '12', 'margin_pct' => '40', 'reference_price' => '17.20', 'quantity' => '300'], $quote(231), $item2);
         // Avulsa, sem referência: sem veredito.
-        $this->simulate($company, $user, ['title' => 'Monitor 24"', 'cost' => '620.00', 'freight' => '25.00', 'tax_pct' => '10', 'margin_pct' => '18', 'reference_price' => null, 'quantity' => '5'], null, null);
+        $this->simulate($company, $user, ['title' => 'Monitor 24"', 'cost' => '620.00', 'freight' => '125.00', 'tax_pct' => '10', 'margin_pct' => '18', 'reference_price' => null, 'quantity' => '5'], null, null);
         // Luva nitrílica do PE 088: Compensa.
-        $this->simulate($company, $user, ['cost' => '31.50', 'freight' => '1.20', 'tax_pct' => '9', 'margin_pct' => '15', 'reference_price' => '48.00', 'quantity' => '120'], null, $this->reference($item('PE 088/2026', 1), '48.00'));
+        $this->simulate($company, $user, ['cost' => '31.50', 'freight' => '144.00', 'tax_pct' => '9', 'margin_pct' => '15', 'reference_price' => '48.00', 'quantity' => '120'], null, $this->reference($item('PE 088/2026', 1), '48.00'));
     }
 
     private function companyB(Company $company, User $user): void
@@ -58,8 +58,8 @@ class PriceSimulationsSeeder
         $quote = Quote::query()->forCompany($company)->where('number', 1)->firstOrFail();
 
         $this->reference($item, '520.00');
-        // Frete R$ 450,00 ÷ 240 = 1,875 → 1,88.
-        $this->simulate($company, $user, ['cost' => '389.90', 'freight' => '1.88', 'tax_pct' => '12', 'margin_pct' => '15', 'reference_price' => '520.00', 'quantity' => '240'], $quote, $item);
+        // Frete total R$ 450,00.
+        $this->simulate($company, $user, ['cost' => '389.90', 'freight' => '450.00', 'tax_pct' => '12', 'margin_pct' => '15', 'reference_price' => '520.00', 'quantity' => '240'], $quote, $item);
     }
 
     private function reference(TenderItem $item, string $price): TenderItem

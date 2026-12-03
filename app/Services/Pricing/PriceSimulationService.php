@@ -59,11 +59,11 @@ class PriceSimulationService
                 $notices[] = __('price_simulations.freight_missing');
             } else {
                 $totalCents = Money::toCents((string) $quote->freight);
-                $milli = Money::quantityToMilli((string) $quote->reference_quantity) ?? 1000;
-                $values['freight'] = Money::input(Money::fromCents($totalCents === 0 ? 0 : Money::roundDiv($totalCents * 1000, $milli)));
+                // A01: o frete do orçamento já é total e vai como está (sem dividir pela quantidade).
+                $values['freight'] = Money::input(Money::fromCents($totalCents));
                 $freightHint = $totalCents === 0
                     ? __('price_simulations.freight_included')
-                    : __('price_simulations.freight_from_quote', ['total' => Money::format($totalCents), 'quantity' => Money::inputTrim((string) $quote->reference_quantity), 'unit' => $quote->unit]);
+                    : __('price_simulations.freight_from_quote', ['total' => Money::format($totalCents)]);
             }
 
             if ($quote->tax_pct !== null) {

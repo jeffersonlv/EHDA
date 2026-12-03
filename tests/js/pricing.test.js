@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { calculate, explain, formatMilli, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity, roundDiv } from '../../resources/js/pricing.js';
+import { calculate, calculateTyped, explain, formatMilli, formatMoney, formatPercent, parseMoney, parsePercent, parseQuantity, roundDiv } from '../../resources/js/pricing.js';
 import { priceCalculator } from '../../resources/js/components.js';
 
-const prototype = { cost: '11,20', freight: '0,80', taxPct: '8,5', marginPct: '15', referencePrice: '17,90', quantity: '400' };
+// A01: o frete é TOTAL (R$ 0,80 por unidade × 400 = R$ 320,00).
+const prototype = { cost: '11,20', freight: '320,00', taxPct: '8,5', marginPct: '15', referencePrice: '17,90', quantity: '400' };
 
 describe('pricing.js helpers', () => {
     it('roundDiv is symmetric half away from zero (Math.round would give -2)', () => {
@@ -25,6 +26,20 @@ describe('pricing.js helpers', () => {
         expect(parseQuantity('12,5')).toBe(12500n);
     });
 
+    it('reads canonical decimals only in calculate(); calculateTyped() applies the pt-BR rules first', () => {
+        // "7.125" canônico são 7,125 (o servidor recebe o texto já normalizado); digitado, são sete mil cento e vinte e cinco.
+        const input = { cost: '2.37', freight: '15.00', taxPct: '9.25', marginPct: '12', referencePrice: '4.10', quantity: '7.125' };
+        expect(calculate(input).quantityMilli).toBe(7125n);
+        expect(calculateTyped(input).quantityMilli).toBe(7125000n);
+        expect(calculateTyped({ ...input, quantity: '7,125' }).quantityMilli).toBe(7125n);
+        expect(() => calculate({ ...input, cost: '2,37' })).toThrow();
+    });
+
+    it('takes the freight as a total: the same total gives the same price for any quantity split', () => {
+        const one = calculate({ cost: '10.00', freight: '100.00', taxPct: '10', marginPct: '20', referencePrice: null, quantity: '3' });
+        expect(one.finalCents).toBe(6191n); // ⌈(10,00×3 + 100,00) ÷ (3 × 70%)⌉, sem arredondar o frete por unidade
+    });
+
     it('formats money, percentage and quantity', () => {
         expect(formatMoney(627600n)).toBe('R$ 6.276,00');
         expect(formatMoney(-1100n)).toBe('-R$ 11,00');
@@ -36,7 +51,7 @@ describe('pricing.js helpers', () => {
     });
 
     it('rounds the final price UP (P3): 1,00 / 17% / 15% = 1,48 and worth it at that reference', () => {
-        const result = calculate({ cost: '1', freight: '0', taxPct: '17', marginPct: '15', referencePrice: '1,48', quantity: '1' });
+        const result = calculateTyped({ cost: '1', freight: '0', taxPct: '17', marginPct: '15', referencePrice: '1,48', quantity: '1' });
         expect(result.finalCents).toBe(148n);
         expect(result.netMarginCents).toBe(23n);
         expect(result.verdict).toBe('worth_it');
@@ -45,19 +60,19 @@ describe('pricing.js helpers', () => {
 
 describe('explain (same strings as PriceExplanation::steps in PHP)', () => {
     it('writes the 3 steps of the prototype', () => {
-        const steps = explain(calculate(prototype), true);
-        expect(steps.step1).toBe('(R$ 11,20 + R$ 0,80) ÷ (100% − 8,5% − 15%) = R$ 12,00 ÷ 76,50% = R$ 15,69');
+        const steps = explain(calculateTyped(prototype), true);
+        expect(steps.step1).toBe('(R$ 11,20 × 400 + R$ 320,00) ÷ (400 × (100% − 8,5% − 15%)) = R$ 15,69');
         expect(steps.step2).toBe('R$ 17,90 − R$ 12,00 − R$ 1,52 = R$ 4,38 · 24,47%');
         expect(steps.step3).toBe('24,47% ≥ 15,00% → Compensa');
     });
 
     it('hides the margin numbers without Margens and has no steps 2-3 without reference', () => {
-        const hidden = explain(calculate(prototype), false);
+        const hidden = explain(calculateTyped(prototype), false);
         expect(hidden.step2).toBeNull();
         expect(hidden.step3).toBe('Compensa');
         expect(JSON.stringify(hidden)).not.toContain('24,47');
 
-        const none = explain(calculate({ ...prototype, referencePrice: '' }), true);
+        const none = explain(calculateTyped({ ...prototype, referencePrice: '' }), true);
         expect(none.step2).toBeNull();
         expect(none.step3).toBeNull();
     });
@@ -80,7 +95,7 @@ describe('priceCalculator component contract', () => {
         return { component, bars };
     }
 
-    const form = { cost: '11,20', freight: '0,80', tax_pct: '8,5', margin_pct: '15', reference_price: '17,90', quantity: '400' };
+    const form = { cost: '11,20', freight: '320,00', tax_pct: '8,5', margin_pct: '15', reference_price: '17,90', quantity: '400' };
 
     it('calculates live with every getter the Blade binds to', () => {
         const { component, bars } = mount(form);
