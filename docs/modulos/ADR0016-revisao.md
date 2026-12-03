@@ -60,3 +60,7 @@ O contexto da empresa é estado estático de processo. Verificado: é definido s
 ## Correções e aceite
 
 Pendente: REV9-01 e REV9-02 (médias) e, de preferência na mesma rodada, REV9-03 a REV9-06. REV9-01 pede decisão do diretor (bloquear `settings.company.*` durante o acesso? e adotar negar-por-padrão); REV9-05 pede decisão sobre auditar leituras. Nenhum bloqueio para homologação além das duas médias.
+
+## Correções e aceite (03/12/2026)
+
+REV9-01 a REV9-06 corrigidas pelo dev numa rodada única (commit 620d2ab), cada uma com teste. Decisão do diretor em REV9-01: durante o acesso de suporte vale **negar por padrão**, com lista explícita das rotas de negócio permitidas e teste de arquitetura que obriga a classificar toda rota nova. Suíte: 1542 Pest. **ADR-0016 aceito.**
