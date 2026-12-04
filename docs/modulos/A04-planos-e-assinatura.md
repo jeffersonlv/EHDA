@@ -88,3 +88,36 @@ Empresa sem assinatura = Diamond cortesia (as atuais), marcada `source=manual`.
 3. **Ciclo:** mensal só, ou mensal e anual com desconto (2 meses grátis é o padrão)?
 4. **Quem recebe a cobrança:** o Admin da empresa, ou um e-mail financeiro à parte no cadastro?
 5. **Silver sem e-mail:** o resumo some por completo, ou mando um por semana só com "você tem N pendências" para manter o hábito? (eu manteria algo)
+
+## 9. Respostas de Jef (04/12/2026)
+
+**Preços, em R$ (real brasileiro):** Silver 49 · Gold 79 · Diamond 89 · IA 129, por mês.
+
+**Ciclos:** mensal, trimestral, semestral e anual. Desconto proposto pelo diretor (a confirmar): 5% no trimestral, 10% no semestral e **2 meses grátis** no anual (paga 10, leva 12).
+
+| Plano | Mensal | Trimestral | Semestral | Anual |
+|---|---|---|---|---|
+| Silver | 49 | 140 (46,67/mês) | 265 (44,17/mês) | 490 (40,83/mês) |
+| Gold | 79 | 225 (75,00/mês) | 427 (71,17/mês) | 790 (65,83/mês) |
+| Diamond | 89 | 254 (84,67/mês) | 481 (80,17/mês) | 890 (74,17/mês) |
+| IA | 129 | 368 (122,67/mês) | 697 (116,17/mês) | 1.290 (107,50/mês) |
+
+São 16 preços no Stripe (4 planos × 4 ciclos), mais o modo de teste. Troca de ciclo e de plano no meio do período fica a cargo do Stripe (proration), que é o comportamento padrão dele.
+
+**Teste grátis:** 1 mês. Decisões do diretor: o teste é no **Diamond** (o cliente sente o produto inteiro), **sem pedir cartão**, e ao terminar **cai para Silver** em vez de bloquear — pela regra do item 2, nada é apagado e nenhum usuário perde acesso; só não dá para criar mais nem subir arquivos. Um teste por CNPJ.
+
+**Cobrança:** o Stripe envia recibo e fatura para o e-mail informado no checkout, que vem preenchido com o do Admin da empresa e pode ser trocado lá (financeiro). O sistema não envia cobrança nem guarda cartão.
+
+**Silver sem e-mail:** confirmado por Jef, nenhum e-mail de alerta. Quem quiser saber as pendências entra no sistema. (O resumo por e-mail passa a ser o argumento de venda do Gold.)
+
+## 10. Observação do diretor sobre a tabela de preços
+
+**Gold (79) e Diamond (89) estão a 12,7% de distância** para uma diferença grande de entrega: 3× mais usuários, 4× mais espaço e alerta diário em vez de semanal. Na prática quase todo cliente que cabe no Gold vai pagar os R$ 10 a mais e assinar o Diamond — e o Gold vira uma vitrine que ninguém compra. Três saídas, em ordem de preferência:
+
+1. **Afastar os dois:** Gold 79 e Diamond 119 (ou 129), com o IA acima disso.
+2. **Aproximar por baixo:** Gold 69 e Diamond 89.
+3. **Deixar como está de propósito**, usando o Gold como isca e o Diamond como destino — é uma tática válida, desde que seja escolha e não acidente.
+
+Em qualquer caso, **o IA a 129 fica perto demais do Diamond a 89** para o que ele é: o MCP é o recurso mais caro de construir e manter (consumo de IA por cliente). Eu o colocaria em 199, ou cobraria por uso.
+
+Decisão de Jef pendente — não bloqueia o A04a, porque os preços só entram no A04b (Stripe).
