@@ -121,3 +121,37 @@ São 16 preços no Stripe (4 planos × 4 ciclos), mais o modo de teste. Troca de
 Em qualquer caso, **o IA a 129 fica perto demais do Diamond a 89** para o que ele é: o MCP é o recurso mais caro de construir e manter (consumo de IA por cliente). Eu o colocaria em 199, ou cobraria por uso.
 
 Decisão de Jef pendente — não bloqueia o A04a, porque os preços só entram no A04b (Stripe).
+
+## 11. Estratégia: o plano IA é o destino (Jef, 04/12/2026)
+
+A escada de planos existe para levar o cliente ao plano IA. Isso muda o desenho em três pontos.
+
+### 11.1 Quem paga os tokens — a decisão que define a margem
+
+Há dois produtos possíveis sob o mesmo nome:
+
+- **(a) MCP: o cliente conecta a IA dele** (Claude, ChatGPT) ao EHDA. Nós expomos um servidor MCP com token por empresa; os tokens de IA são pagos pela assinatura de IA **do cliente**. Nosso custo marginal é quase zero — só servidor e suporte. **R$ 129 é seguro, e até sobra margem.**
+- **(b) IA embutida: relatórios gerados pelo servidor** com a nossa chave de API. Aí **nós** pagamos por uso, e um cliente pesado pode custar mais do que paga. A R$ 129 só fecha com teto de uso (N operações/mês, depois pacote extra ou limite).
+
+O pedido de Jef ("um mcp para conectar com ia") é o (a). **Recomendo fixar o (a) como o plano IA** e tratar o (b), se vier, como pacote separado com franquia. Decisão a confirmar.
+
+### 11.2 A escada deve apontar para o IA
+
+- **O plano IA aparece para todos**, desde o Silver: item "Conectar IA" visível e bloqueado no menu, com uma linha do que ele faz. Vitrine permanente, sem incomodar.
+- **No teste de 1 mês, o IA entra junto, em modo leitura.** O cliente sente o produto completo e sabe o que perde ao cair para o Silver. É o maior gatilho de conversão que existe aqui.
+- **Amostra no Diamond:** um relatório gerado por IA por mês, dentro do sistema, como demonstração — só se a decisão 11.1 for (b) ou se houver uma franquia pequena nossa para isso.
+
+### 11.3 Preços, relidos com esse objetivo
+
+Com o IA como destino, a compressão Gold/Diamond atrapalha: o cliente sobe de 79 para 89, sente que já está no topo e para ali. A escada precisa de um degrau claro antes do salto final:
+
+| | Hoje | Proposta do diretor |
+|---|---|---|
+| Silver | 49 | 49 |
+| Gold | 79 | 79 |
+| Diamond | 89 | **99** |
+| IA | 129 | **129** |
+
+Assim cada degrau tem sentido (49 → 79 → 99 → 129, +30 / +20 / +30), o Diamond deixa de ser "o Gold por mais 10" e o salto para o IA fica em 30% sobre o Diamond — pequeno diante de conectar a própria IA ao sistema. Se o MCP for mesmo o modelo (a), **129 está barato**: dá para subir depois, nunca descer.
+
+**Decisão de Jef pendente:** confirmar (a) ou (b) em 11.1 e o preço do Diamond. Nenhuma das duas bloqueia o A04a.
