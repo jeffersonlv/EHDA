@@ -155,3 +155,11 @@ Com o IA como destino, a compressão Gold/Diamond atrapalha: o cliente sobe de 7
 Assim cada degrau tem sentido (49 → 79 → 99 → 129, +30 / +20 / +30), o Diamond deixa de ser "o Gold por mais 10" e o salto para o IA fica em 30% sobre o Diamond — pequeno diante de conectar a própria IA ao sistema. Se o MCP for mesmo o modelo (a), **129 está barato**: dá para subir depois, nunca descer.
 
 **Decisão de Jef pendente:** confirmar (a) ou (b) em 11.1 e o preço do Diamond. Nenhuma das duas bloqueia o A04a.
+
+## 12. Decisão de Jef (04/12/2026)
+
+**11.1: opção (a).** O plano IA é o **MCP**: a empresa conecta a própria IA (Claude, ChatGPT) ao EHDA, com token por empresa; os tokens são pagos pela assinatura de IA do cliente. Nenhuma chamada de IA sai do nosso servidor e nenhuma chave de IA nossa entra no produto — custo marginal quase zero. A opção (b) (relatórios gerados pelo servidor) fica fora do escopo; se um dia entrar, será pacote separado com franquia.
+
+Consequências para o A04c: o módulo é um **servidor MCP** com autenticação por token da empresa, escopo preso às permissões do usuário dono do token (ADR-0012), isolamento por empresa (ADR-0003), limites de requisição e auditoria de tudo o que a IA ler ou gravar. Leitura primeiro; escrita depois, com confirmação.
+
+**Status: nada começa agora.** O A04 inteiro (a, b e c) fica aguardando o aval de Jef. Preço do Diamond (89 ou 99) segue em aberto e não bloqueia nada.
