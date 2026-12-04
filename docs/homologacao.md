@@ -11,7 +11,7 @@ Ambiente de demonstração para o cliente, no ar desde 02/12/2026 (M0–M5a).
 | Banco | MySQL `u671917614_ehda` (usuário `u671917614_ehda`, host 127.0.0.1); senha só no `.env` do servidor |
 | Ambiente | `APP_ENV=staging`, `APP_DEBUG=false`, `DEMO_SEED=true` (dados fictícios das empresas A e B) |
 | Cron | `* * * * * php artisan schedule:run` (status dos editais + fila), criado pelo conector da Hostinger |
-| E-mail | `MAIL_MAILER=log` (alertas por e-mail pausados) |
+| E-mail | Caixa **ehda@uailabs.net** (plano de e-mail do domínio, criada em 04/12/2026 pelo conector). `.env`: `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtps`, `MAIL_HOST=smtp.hostinger.com`, `MAIL_PORT=465`, usuário e remetente `ehda@uailabs.net`. Envio validado com `ehda:mail-test` em 04/12/2026. Resumo diário às 8h (fuso da empresa) pelo cron |
 
 ## Usuários de demonstração
 
