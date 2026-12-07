@@ -315,3 +315,21 @@ Mesma régua dos outros módulos: um teste por regra, mais os de borda. Quem imp
 39. No 10º dia ainda funciona; no 11º a empresa está suspensa.
 40. Webhook de pagamento confirmado: faixa some, exportação e MCP voltam na mesma requisição seguinte.
 41. A faixa não quebra o layout em 390 px nem cobre o menu (captura nos dois tamanhos).
+
+## 17. Plano na criação da empresa (Jef, 07/12/2026)
+
+**Decisão:** novas empresas podem ser criadas em qualquer plano, sem Stripe. Isso resolve a lacuna do item 16: a venda acontece antes de a cobrança automática existir.
+
+- **RA35** — O plano é **campo obrigatório na criação da empresa** pelo admin da plataforma (sem padrão, para ninguém nascer no Diamond por descuido). A assinatura nasce com `source=manual`, `status=active`, sem data de fim.
+- **RA36** — Depois de criada, o admin da plataforma pode **subir** o plano de uma empresa manual (o cliente passou a pagar mais), auditado. **Nunca descer** — segue valendo a decisão do item 16.
+- **RA37** — Plano manual não expira sozinho. Se o cliente parar de pagar uma venda feita por fora, a ferramenta é a **suspensão** no /admin, não o rebaixamento: ninguém entra, nada é apagado, e reativar devolve tudo.
+- **RA38** — Se uma empresa de plano manual assinar pelo Stripe, a assinatura do Stripe **passa a ser a fonte da verdade** e encerra a linha manual (auditado). Se o plano escolhido no checkout for menor, a capacidade cai — mas aí é escolha do próprio cliente, feita por ele, e não uma redução imposta pelo sistema. *(Decisão do diretor; avisar na tela de planos antes de confirmar.)*
+- **RA39** — Empresas legado (as de hoje) continuam Diamond e não podem ser rebaixadas por nenhuma das ações acima.
+
+### Testes acrescentados
+
+42. Criar empresa sem escolher plano é recusado; criar em cada um dos quatro planos funciona e já aplica os limites na primeira tela.
+43. Subir o plano manual de Silver para Gold é permitido e auditado; descer de Gold para Silver é recusado.
+44. Empresa manual que assina no Stripe passa a seguir o Stripe, com a linha manual encerrada e auditada.
+45. Empresa legado continua Diamond depois de qualquer tentativa de alteração.
+46. Suspender e reativar uma empresa de plano manual não altera o plano dela.
