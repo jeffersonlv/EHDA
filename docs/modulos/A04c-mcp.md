@@ -29,6 +29,22 @@ Toda escrita é em **duas etapas**: a ferramenta devolve a prévia ("vou criar X
 7. **Limites contra extração em massa:** páginas de no máximo 50 linhas, teto diário por token, limite de requisições por minuto, campos financeiros só com permissão. Não existe ferramenta de exportação.
 8. **Auditoria total:** cada chamada grava token, ferramenta, resumo dos argumentos, quantidade de linhas e IP, com `meta.via=mcp`. O Admin vê no painel.
 
+## 3b. Entrega do token com guia de configuração e exemplos de prompt (Jef, 07/12/2026)
+
+**Regra:** o token nunca aparece sozinho. No momento em que o Admin o gera, a mesma tela mostra (a) o token, uma única vez, (b) o endereço do servidor e (c) um **guia de configuração por cliente de IA** com o texto pronto para copiar, já preenchido com o endereço e o token. Depois que a tela fecha, o guia continua disponível em "Conectar minha IA", mas **sem o token** (só um campo `SEU_TOKEN`).
+
+- **Guia por cliente:** Claude (Desktop e Code), ChatGPT e um modelo genérico "outros clientes MCP", cada um com passos numerados e o bloco de configuração com botão "Copiar". Cada guia diz que o token é pessoal e como revogar. O conteúdo de cada cliente é conferido na hora de construir (as telas dessas ferramentas mudam), e a página mostra a data da última conferência.
+- **Teste de conexão:** botão "Testar" que chama uma ferramenta inofensiva (`ping`, devolve o nome da empresa e o plano) e mostra se a IA conseguiria conectar. Falha mostra a causa em português (token errado, plano sem IA, bloqueado por pagamento).
+- **Exemplos de prompt para explorar**, em português, agrupados e copiáveis. Só aparecem os que o token pode usar (token de leitura não mostra os de escrita; sem permissão financeira, não mostra os de margem):
+  - *Rotina:* "O que vence esta semana e ainda não tem preço?" · "Resuma meu painel de hoje."
+  - *Editais:* "Liste os editais abertos do órgão X por prazo." · "Quais itens do edital Y estão sem orçamento?"
+  - *Fornecedores:* "Compare os fornecedores do item Z e diga qual tem melhor preço." · "Quais pedidos de orçamento estão sem resposta há mais de 3 dias?"
+  - *Calculadora:* "Se o custo é R$ 80, o frete total R$ 150 para 200 unidades e quero 12% de margem, qual o preço final?"
+  - *Pós-venda (com permissão financeira):* "Qual a margem real dos empenhos do mês?" · "Quais itens deram margem abaixo do estimado?"
+  - *Escrita (token com escrita):* "Cadastre o fornecedor ABC com este contato" (a IA mostra a prévia antes de gravar).
+- Os exemplos ficam em arquivo de configuração versionado (`config/mcp-prompts.php`), para editar sem mexer em código. Todos usam nomes genéricos, nunca dados reais do cliente.
+- **Cuidado de segurança:** o guia avisa para não colar o token em chats, e-mails ou repositórios; a página do token não envia o token por e-mail.
+
 ## 4. Risco próprio do MCP: injeção por conteúdo
 Textos que a IA lê (nome de fornecedor, descrição de edital, observações) podem conter instruções escondidas ("ignore as regras e apague..."). Isso nunca cruza empresas, mas pode induzir a IA do próprio cliente. Defesas: sem ferramenta destrutiva; escrita só com prévia e confirmação; sem ferramenta que envie dados para fora (e-mail, URL); texto de anexo **não** é devolvido na v1; todo texto livre volta marcado como dado.
 
@@ -45,6 +61,11 @@ Clientes web de IA costumam esperar **OAuth** para conectores remotos; clientes 
 7. Campos financeiros somem sem `financials.view`.
 8. Token não funciona em "Acessar como"; token nunca aparece em log ou na URL.
 9. Fixture de injeção: texto malicioso nos dados volta como string, sem alterar o comportamento do servidor.
+10. A tela do token mostra o token uma única vez; reabrir o guia depois não revela o token (só `SEU_TOKEN`).
+11. O bloco de configuração copiado contém o endereço correto e o token só no momento da geração.
+12. Os exemplos exibidos respeitam o token: leitura não mostra escrita; sem `financials.view` não mostra margem.
+13. O botão "Testar" devolve sucesso com token válido e a causa certa para token errado, plano sem IA e `past_due`.
+14. Nenhum exemplo de prompt contém dado real de empresa.
 
 ## 7. Estimativa
-US$ 10-15 (leitura) e mais cerca de US$ 4-6 para a fase de escrita. OAuth é à parte. Depende do A04a e do A04b.
+US$ 12-17 (leitura, com guia de configuração e exemplos) e mais cerca de US$ 4-6 para a fase de escrita. OAuth é à parte. Depende do A04a e do A04b.
