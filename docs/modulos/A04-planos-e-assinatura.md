@@ -333,3 +333,21 @@ Mesma régua dos outros módulos: um teste por regra, mais os de borda. Quem imp
 44. Empresa manual que assina no Stripe passa a seguir o Stripe, com a linha manual encerrada e auditada.
 45. Empresa legado continua Diamond depois de qualquer tentativa de alteração.
 46. Suspender e reativar uma empresa de plano manual não altera o plano dela.
+
+## 18. Descontos, teste e preço do IA (Jef, 07/12/2026)
+
+**Decisões:**
+1. **Descontos por ciclo aprovados:** 5% no trimestral, 10% no semestral e 2 meses grátis no anual (paga 10, leva 12).
+2. **Teste grátis aprovado como proposto:** 1 mês no Diamond, **sem cartão**, um por CNPJ, caindo para Silver no fim (RA24).
+3. **Plano IA sobe para R$ 159** (era 129). Degraus finais: 49 → 79 → 99 → 159 (+30 / +20 / +60).
+
+**Tabela final de preços (R$):**
+
+| Plano | Mensal | Trimestral | Semestral | Anual |
+|---|---|---|---|---|
+| Silver | 49 | 140 | 265 | 490 |
+| Gold | 79 | 225 | 427 | 790 |
+| Diamond | 99 | 282 | 535 | 990 |
+| IA | 159 | 453 | 859 | 1.590 |
+
+Valores arredondados para o real inteiro; o Stripe terá 16 preços cadastrados, um por plano e ciclo. Esta tabela substitui a do item 9 e os valores do IA nos itens 11 e 12 (onde se lê 129, vale 159).
