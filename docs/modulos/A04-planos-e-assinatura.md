@@ -163,3 +163,128 @@ Assim cada degrau tem sentido (49 → 79 → 99 → 129, +30 / +20 / +30), o Dia
 Consequências para o A04c: o módulo é um **servidor MCP** com autenticação por token da empresa, escopo preso às permissões do usuário dono do token (ADR-0012), isolamento por empresa (ADR-0003), limites de requisição e auditoria de tudo o que a IA ler ou gravar. Leitura primeiro; escrita depois, com confirmação.
 
 **Status: nada começa agora.** O A04 inteiro (a, b e c) fica aguardando o aval de Jef. Preço do Diamond (89 ou 99) segue em aberto e não bloqueia nada.
+
+## 13. Regras normativas (RA)
+
+Numeradas para o dev implementar e a revisão conferir uma a uma. Toda regra vale **no servidor**; a tela apenas reflete.
+
+### 13.1 Qual é o plano da empresa
+
+- **RA1** — Uma empresa tem no máximo **uma assinatura corrente**. Sem nenhuma, o plano efetivo é **Diamond cortesia** (`source=manual`): é assim que as empresas de hoje continuam intactas.
+- **RA2** — Plano efetivo por status: `trialing` e `active` ⇒ o plano contratado; `past_due` ⇒ **mantém o plano** por 7 dias corridos a partir da falha; `canceled` ou fim do período ⇒ **Silver**. Nunca bloqueio de acesso por plano — só redução de capacidade.
+- **RA3** — Passados os 7 dias de `past_due`, a empresa é **suspensa** pelo mecanismo que já existe no /admin (ADR-0016). Suspensão é outra coisa que downgrade: ninguém entra, nada é apagado, e pagar reativa.
+- **RA4** — O estado da assinatura só muda por **webhook do Stripe** ou por **ação do admin da plataforma**. O retorno do navegador depois do checkout nunca altera estado: ele só mostra "estamos confirmando".
+- **RA5** — Uma concessão manual do admin da plataforma (cortesia, cliente que paga por fora) prevalece enquanto vigente, exige motivo e fica auditada. Ela não cancela a assinatura no Stripe: se existirem as duas, vale a de maior capacidade, para nunca tirar do cliente algo que ele está pagando.
+- **RA6** — Toda troca de plano é auditada: quem, quando, de qual plano para qual, por qual origem (`stripe` ou `manual`).
+
+### 13.2 Limite de usuários
+
+- **RA7** — O limite conta **usuários ativos da empresa**. O admin da plataforma não conta. Não existe convite pendente no sistema (o usuário nasce com senha provisória), então contagem = usuários ativos.
+- **RA8** — Com o limite cheio: **criar** e **reativar** ficam bloqueados; **desativar** e **excluir** sempre podem. A verificação é dentro da transação, com trava na empresa, para dois Admins criando ao mesmo tempo não furarem o limite.
+- **RA9** — Downgrade **não desativa ninguém** (decisão de Jef). Com mais ativos que o limite, só não dá para criar nem reativar, até caber.
+- **RA10** — A criação da empresa com o seu primeiro Admin nunca é bloqueada, nem no Silver.
+- **RA11** — A proteção do último Admin (M6b) está acima de tudo: nenhuma regra de plano pode deixar a empresa sem Admin ativo.
+
+### 13.3 Arquivos
+
+- **RA12** — Plano sem upload ⇒ **nenhum** ponto de envio funciona: documentos, anexo do empenho, anexo da NF e arquivo na resposta de orçamento. Ler, baixar e excluir continuam sempre.
+- **RA13** — A cota por empresa passa a vir do plano (hoje é fixa em 500 MB). Uso acima da cota após um downgrade **não apaga nada**: só impede novos envios.
+- **RA14** — Substituir um arquivo por outro é permitido se o resultado couber na cota (a conta de "liberado menos novo" já existe no `DocumentStorage`).
+- **RA15** — A verificação é no serviço, antes de gravar o arquivo e antes de criar o registro; a tela esconde o que não cabe, mas nunca é a única barreira.
+
+### 13.4 Alertas por e-mail
+
+- **RA16** — `none` (Silver): o comando nem enfileira. `weekly` (Gold): envia **apenas na segunda-feira**, no fuso da empresa, na mesma janela de hoje. `daily` (Diamond e IA): como hoje.
+- **RA17** — A preferência do usuário continua valendo por cima: desligado é desligado, em qualquer plano.
+- **RA18** — Mudança de plano no meio da semana não gera envio extra nem perde o da semana. A regra é só "hoje é dia de envio e ainda não enviei hoje", com a idempotência que já existe.
+- **RA19** — No Silver a tela de preferências de alerta não aparece.
+
+### 13.5 Visibilidade e tom
+
+- **RA20** — Plano, preço e cobrança: **só o Admin da empresa**. Operador e Gestor nunca veem valor, status de pagamento nem aviso de atraso.
+- **RA21** — O que o plano não cobre **não vira erro**: some da tela ou vira uma linha discreta com link. Nenhum 403 ou 500 na jornada normal — um 403 aqui é falha de implementação, não "segurança".
+- **RA22** — O plano IA aparece bloqueado para todos, como vitrine (item 11.2).
+- **RA23** — Durante o acesso de suporte (ADR-0016) nenhuma rota de plano ou cobrança funciona. Já vale pela regra de negar por padrão; fica registrado para o teste de arquitetura classificar as rotas novas.
+
+### 13.6 Teste grátis
+
+- **RA24** — 1 mês no **Diamond**, sem cartão, **um por CNPJ**: o histórico de assinaturas impede um segundo teste, mesmo depois de cancelar e voltar.
+- **RA25** — Fim do teste sem assinatura ⇒ **Silver**, sem apagar nada (RA9 e RA13).
+- **RA26** — Assinar durante o teste não encurta o teste: a cobrança começa no fim do mês gratuito (o Stripe cuida disso), e o plano assinado passa a valer na hora se for maior que o Diamond.
+
+### 13.7 Stripe (A04b)
+
+- **RA27** — Nenhum dado de cartão passa pelo servidor; nenhum segredo em log.
+- **RA28** — Webhook: assinatura verificada, idempotente por `event.id`, processado em fila. Evento repetido não duplica efeito.
+- **RA29** — Webhook de empresa desconhecida responde 200 e registra, mas **nunca cria** empresa nem assinatura.
+- **RA30** — Preço e ciclo **nunca vêm do navegador**: o servidor escolhe o `price_id` a partir do par (plano, ciclo) definido em `config/plans.php`.
+
+## 14. Testes obrigatórios
+
+Mesma régua dos outros módulos: um teste por regra, mais os de borda. Quem implementa não pode marcar o lote como pronto sem todos.
+
+### 14.1 Unitários, dirigidos por fixture (gerada pelo diretor, fora do código do dev)
+
+`tests/Fixtures/plan-cases.json`, dois grupos:
+
+- **`plan_resolution`** — entrada (status, plano, `source`, `trial_ends_at`, `current_period_end`, "agora") → plano efetivo e se está suspensa. Casos: cada status; `past_due` no dia 6 e no dia 8; assinatura expirada; sem assinatura; manual + Stripe ao mesmo tempo (vence a maior, RA5); trial terminando hoje no fuso da empresa.
+- **`plan_limits`** — plano → usuários, upload permitido, bytes de cota, cadência de e-mail, MCP. Cobre os 4 planos mais o "sem assinatura".
+
+### 14.2 Usuários (feature)
+
+1. Criar o 2º usuário no Silver é bloqueado; no Gold o 6º; no Diamond o 16º.
+2. A mensagem é de limite, não de permissão, e o botão já vem desabilitado com a contagem.
+3. Dois pedidos simultâneos de criação não furam o limite (trava; **repetir no MySQL da homologação**, como nos outros testes de concorrência).
+4. Desativar e excluir funcionam com o limite cheio; reativar é bloqueado.
+5. Downgrade com 4 ativos no Silver: os 4 continuam entrando e trabalhando.
+6. A criação da empresa com o primeiro Admin passa em qualquer plano.
+7. O último Admin segue protegido mesmo com limite estourado.
+8. O limite da empresa A não interfere na B.
+
+### 14.3 Arquivos (feature)
+
+9. No Silver, os **quatro** pontos de envio recusam no servidor, mesmo com requisição forjada direto na rota.
+10. No Silver, a área de anexo não é renderizada em nenhuma das telas (HTML sem o campo).
+11. Download, visualização e exclusão continuam no Silver.
+12. Cota do Gold (500 MB) e do Diamond (2 GB) respeitadas; um byte acima recusa.
+13. Downgrade com 300 MB usados no Silver: arquivos acessíveis, envio recusado.
+14. Substituir por arquivo menor é aceito quando o resultado cabe.
+15. **Arquitetura:** todo ponto que grava arquivo passa pelo `PlanFeatures` (falha se alguém criar um novo ponto sem a checagem).
+
+### 14.4 E-mail (feature)
+
+16. Silver: o comando não enfileira nada.
+17. Gold: envia na segunda-feira no fuso da empresa; terça, quarta e domingo não enviam.
+18. Diamond: envia todo dia.
+19. Preferência desligada do usuário vence o plano.
+20. Troca de plano no meio da semana não duplica nem some com o envio.
+21. Rodar o comando duas vezes no mesmo dia envia uma vez só (idempotência já existente, revalidada).
+
+### 14.5 Tela e tom (feature)
+
+22. Operador e Gestor não veem plano, preço nem aviso de atraso em nenhuma tela.
+23. Nenhuma rota da jornada normal devolve 403 por causa de plano (varredura).
+24. O item do plano IA aparece bloqueado em todos os planos.
+25. As rotas de plano e cobrança respondem 403 durante o acesso de suporte.
+
+### 14.6 Stripe (A04b, com o cliente do Stripe simulado)
+
+26. Webhook com assinatura inválida: 400 e nenhum efeito.
+27. O mesmo `event.id` duas vezes: um efeito só.
+28. `invoice.payment_failed` → `past_due`; no 8º dia a empresa é suspensa; pagamento reativa.
+29. `customer.subscription.deleted` → Silver, sem apagar dados.
+30. Webhook de empresa desconhecida: 200, registro, nenhuma criação.
+31. Checkout forjado com outro `price_id` ou outro plano no corpo não muda nada (o servidor resolve o preço, RA30).
+32. Segundo teste grátis para o mesmo CNPJ é recusado.
+33. Nenhum log contém chave, assinatura de webhook ou dado de cartão.
+34. Toda troca de plano gerou linha de auditoria com origem e valores de antes e depois.
+
+### 14.7 Dados de demonstração
+
+35. O seeder passa a ter as duas empresas em planos diferentes (A no Diamond, B no Gold), para a homologação mostrar as duas realidades ao cliente.
+
+## 15. Perguntas que ainda ficam abertas
+
+1. Preço do Diamond: 89 como está ou 99 (item 11.3).
+2. RA5 (manual + Stripe ao mesmo tempo): vale a maior capacidade, como propus, ou o manual sempre vence?
+3. RA3: 7 dias de tolerância antes de suspender está bom, ou prefere 10/15?
