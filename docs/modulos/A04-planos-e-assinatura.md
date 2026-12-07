@@ -288,3 +288,30 @@ Mesma régua dos outros módulos: um teste por regra, mais os de borda. Quem imp
 1. Preço do Diamond: 89 como está ou 99 (item 11.3).
 2. RA5 (manual + Stripe ao mesmo tempo): vale a maior capacidade, como propus, ou o manual sempre vence?
 3. RA3: 7 dias de tolerância antes de suspender está bom, ou prefere 10/15?
+
+## 16. Decisões de Jef sobre as perguntas abertas (07/12/2026)
+
+**1. Preço do Diamond: 99.** A tabela passa a ser **Silver 49 · Gold 79 · Diamond 99 · IA 129** (degraus de +30, +20, +30). Os ciclos do item 9 seguem a mesma regra de desconto; os valores do Diamond passam a 282 (trimestral), 535 (semestral) e 990 (anual).
+
+**2. Não existe cortesia. RA5 cai.** O plano vem da assinatura; o admin da plataforma não concede plano de graça e **não rebaixa ninguém**. Quem é Diamond permanece Diamond. As empresas de hoje continuam Diamond permanentemente (legado), sem assinatura e sem cobrança, até que Jef decida outra coisa caso a caso.
+
+> **Consequência a confirmar com Jef:** sem concessão manual e sem o Stripe no ar (lote A04a sozinho), toda empresa fica Diamond para sempre e os planos não têm como ser exercidos. Proposta do diretor, para não travar a venda antes do Stripe: o admin da plataforma mantém **"definir plano"** como ação operacional, auditada, com duas travas — só funciona quando **não há assinatura ativa no Stripe**, e **nunca rebaixa** uma empresa legado. Não é cortesia: é o registro de um plano vendido por fora enquanto a cobrança automática não existe.
+
+**3. Tolerância de 10 dias, com degradação visível.** Substitui a RA3 e acrescenta as regras abaixo.
+
+### Regras novas
+
+- **RA3 (revista)** — `past_due` mantém o plano por **10 dias corridos** a partir da falha. No 11º dia a empresa é suspensa pelo mecanismo do /admin. Pagar reativa; nada é apagado.
+- **RA31** — Durante o `past_due`, uma **faixa fixa no topo, logo abaixo do menu**, lembra que há um pagamento pendente, com o link para o portal do Stripe. Ela não cobre o conteúdo nem a barra do celular (mesmo cuidado da faixa de suporte do ADR-0016).
+- **RA32** — Durante o `past_due` ficam **bloqueadas as exportações CSV** (todas: cadastros, editais, orçamentos, simulações e pós-venda) e **o MCP do plano IA** (quando existir). Todo o resto do sistema funciona normalmente: ninguém fica impedido de trabalhar, só de levar os dados embora enquanto deve.
+- **RA33** — A faixa com valor, data e link de pagamento é **só para o Admin da empresa** (RA20 continua valendo). Operador e Gestor não veem cobrança: para eles, o botão de exportar aparece desabilitado com "Temporariamente indisponível — fale com o administrador da empresa".
+- **RA34** — Sair do `past_due` (pagamento confirmado por webhook) remove a faixa e devolve exportação e MCP na mesma hora, sem precisar sair e entrar.
+
+### Testes acrescentados
+
+36. Com `past_due`, as **cinco** rotas de exportação CSV recusam no servidor, inclusive com requisição forjada, e o MCP recusa o token.
+37. Com `past_due`, o restante do sistema funciona: criar edital, orçamento, simulação, empenho, compra e NF, e subir arquivo dentro da cota.
+38. A faixa aparece para o Admin com valor e link; não aparece para Operador nem Gestor, que veem só o botão desabilitado.
+39. No 10º dia ainda funciona; no 11º a empresa está suspensa.
+40. Webhook de pagamento confirmado: faixa some, exportação e MCP voltam na mesma requisição seguinte.
+41. A faixa não quebra o layout em 390 px nem cobre o menu (captura nos dois tamanhos).
