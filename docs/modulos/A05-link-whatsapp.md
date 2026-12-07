@@ -6,7 +6,7 @@
 Se o telefone cadastrado for WhatsApp, mostrar um link que abre a conversa no aplicativo.
 
 ## Desenho proposto
-- **Onde:** telefones de contato de fornecedores (`supplier_contacts.phone`, hoje o único telefone do sistema) e, se vierem a existir, telefones de usuários e da empresa.
+- **Onde (Jef, 07/12: "pode ser todos"):** em todo telefone do sistema. Hoje só existe `supplier_contacts.phone`; telefone de usuário e da empresa ainda **não existem** e entram nesta fase como campos novos opcionais (`users.phone`, `companies.phone`), cada um com sua caixa "é WhatsApp". Qualquer telefone criado depois usa o mesmo componente.
 - **Como saber que é WhatsApp:** o sistema não consegue detectar. Novo campo **`phone_is_whatsapp`** (boolean, padrão falso) com a caixa "Este número é WhatsApp" ao lado do telefone. Contatos existentes ficam desmarcados.
 - **Link:** `https://wa.me/<número só com dígitos, com DDI>`. Número brasileiro sem DDI recebe o prefixo `55`; o telefone continua guardado como digitado e o link é montado na exibição por uma função única (`WhatsAppLink`), com testes.
 - **Segurança:** o link só nasce de dígitos normalizados (nada digitado entra na URL sem filtro); abre em nova aba com `rel="noopener noreferrer"`. Mensagem pré-preenchida fica fora desta fase.
@@ -20,4 +20,4 @@ Se o telefone cadastrado for WhatsApp, mostrar um link que abre a conversa no ap
 4. O link tem `target="_blank"` e `rel` seguro.
 
 ## Estimativa
-Pequena: cerca de US$ 1-2, uma migração, um helper, uma caixa no formulário e o link na tela.
+Pequena: cerca de US$ 2-3 (três tabelas), migrações, um helper, uma caixa no formulário e o link na tela.
