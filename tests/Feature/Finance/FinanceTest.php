@@ -256,3 +256,43 @@ it('breaks MRR down by plan and by cycle on the screen', function () {
         ->assertSee('MRR por plano e por ciclo')
         ->assertSee('Anual');
 });
+
+it('lets the platform admin change list prices; only new subscriptions use them', function () {
+    $existing = billedCompany('silver', 'monthly', 4900, '2027-01-10 10:00:00');
+    $admin = platformAdmin();
+
+    $this->actingAs($admin)->put(route('admin.finance.prices.update'), [
+        'prices' => ['silver' => ['monthly' => '59,90']],
+    ])->assertSessionHasNoErrors();
+
+    expect(PlanManager::listPriceCents('silver', 'monthly'))->toBe(5990)
+        ->and(AuditLog::where('action', 'platform.plan_prices_changed')->exists())->toBeTrue()
+        ->and(Subscription::ofCompany($existing)->firstOrFail()->amount_cents)->toBe(4900);
+
+    $newCompany = Company::factory()->create();
+    app(PlanManager::class)->createManual($newCompany, 'silver');
+    expect(Subscription::ofCompany($newCompany)->firstOrFail()->amount_cents)->toBe(5990);
+});
+
+it('denies the price table to company users', function () {
+    $user = companyAdminFor(Company::factory()->create());
+
+    $this->actingAs($user)->put(route('admin.finance.prices.update'), ['prices' => ['silver' => ['monthly' => '1,00']]])->assertNotFound();
+});
+
+it('shows the plan as its own tab on the company screen, only to the platform admin', function () {
+    $company = Company::factory()->create();
+    $admin = platformAdmin();
+
+    $this->actingAs($admin)->get(route('admin.companies.plan.edit', $company))
+        ->assertOk()
+        ->assertSee('Plano')
+        ->assertSee(route('admin.companies.plan.edit', $company), false);
+
+    $this->actingAs($admin)->get(route('admin.companies.edit', $company))
+        ->assertOk()
+        ->assertSee(route('admin.companies.plan.edit', $company), false)
+        ->assertDontSee('company-plan-title');
+
+    $this->actingAs(companyAdminFor($company))->get(route('admin.companies.plan.edit', $company))->assertNotFound();
+});

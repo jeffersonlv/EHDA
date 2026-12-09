@@ -52,6 +52,12 @@ return [
         'apply' => 'Recalcular',
         'premises' => 'Premissas: MRR inicial :start, ticket médio :ticket por empresa nova. O contratado não tem churn nem vendas novas.',
     ],
+    'prices' => [
+        'title' => 'Tabela de preços (R$ por ciclo)',
+        'hint' => 'Preço de lista usado ao criar ou trocar um plano. Mudar o preço não altera assinaturas já contratadas.',
+        'save' => 'Salvar preços',
+        'flash' => ['saved' => 'Tabela de preços salva.'],
+    ],
     'breakdown' => [
         'title' => 'MRR por plano e por ciclo',
         'companies' => 'Empresas pagantes',

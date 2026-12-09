@@ -170,6 +170,43 @@
     </section>
 
     <section class="card">
+        <div class="card-header"><h2 class="section-title">{{ __('finance.prices.title') }}</h2></div>
+        <form method="POST" action="{{ route('admin.finance.prices.update') }}" class="flex flex-col gap-4 p-4" novalidate>
+            @csrf
+            @method('PUT')
+            <p class="text-sm text-ink-muted">{{ __('finance.prices.hint') }}</p>
+            <div class="overflow-x-auto">
+                <table class="rtable">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ __('plans.fields.plan') }}</th>
+                            @foreach (\App\Support\Finance\BillingCycle::CYCLES as $cycle)
+                                <th scope="col">{{ __('finance.cycles.'.$cycle) }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (\App\Services\Plans\PlanManager::ORDER as $plan)
+                            <tr>
+                                <td data-label="{{ __('plans.fields.plan') }}">{{ config("plans.plans.{$plan}.label", $plan) }}</td>
+                                @foreach (\App\Support\Finance\BillingCycle::CYCLES as $cycle)
+                                    <td data-label="{{ __('finance.cycles.'.$cycle) }}">
+                                        <label class="sr-only" for="price-{{ $plan }}-{{ $cycle }}">{{ config("plans.plans.{$plan}.label", $plan) }} · {{ __('finance.cycles.'.$cycle) }}</label>
+                                        <input id="price-{{ $plan }}-{{ $cycle }}" name="prices[{{ $plan }}][{{ $cycle }}]" inputmode="decimal" class="input tabular-nums" value="{{ number_format($prices[$plan][$cycle] / 100, 2, ',', '') }}">
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <x-form-actions>
+                <button type="submit" class="btn btn-primary">{{ __('finance.prices.save') }}</button>
+            </x-form-actions>
+        </form>
+    </section>
+
+    <section class="card">
         <form method="POST" action="{{ route('admin.finance.alerts.update') }}" class="flex flex-col gap-2 p-4" novalidate>
             @csrf
             @method('PUT')

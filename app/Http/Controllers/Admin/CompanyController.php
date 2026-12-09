@@ -77,6 +77,19 @@ class CompanyController extends Controller
             'admins' => User::query()->where('company_id', $company->getKey())
                 ->whereHas('role', fn ($query) => $query->where('is_system_admin', true))
                 ->orderBy('name')->get(),
+        ]);
+    }
+
+    /** Aba "Plano" da empresa (A04a/A06): mesma ação de troca de plano, em tela própria. */
+    public function planPage(Company $company): View
+    {
+        $this->authorize('update', $company);
+
+        $current = app(PlanService::class)->resolve($company)['plan'];
+        $manual = Subscription::ofCompany($company)->where('source', 'manual')->latest('id')->first();
+
+        return view('admin.companies.plan', [
+            'company' => $company,
             'planOptions' => collect(PlanManager::ORDER)->mapWithKeys(fn (string $p) => [$p => config("plans.plans.{$p}.label")])->all(),
             'currentPlan' => $current,
             'currentPlanLabel' => config("plans.plans.{$current}.label"),

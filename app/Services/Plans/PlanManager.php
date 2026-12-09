@@ -4,6 +4,7 @@ namespace App\Services\Plans;
 
 use App\Models\AuditLog;
 use App\Models\Company;
+use App\Models\PlanPrice;
 use App\Models\Subscription;
 use App\Services\Finance\SubscriptionEvents;
 use App\Support\Finance\BillingCycle;
@@ -31,7 +32,9 @@ class PlanManager
      */
     public static function listPriceCents(string $plan, string $cycle): int
     {
-        return (int) config("finance.prices.{$plan}.{$cycle}", 0);
+        $stored = PlanPrice::query()->where(['plan' => $plan, 'cycle' => $cycle])->value('amount_cents');
+
+        return $stored !== null ? (int) $stored : (int) config("finance.prices.{$plan}.{$cycle}", 0);
     }
 
     public static function isKnown(string $plan): bool

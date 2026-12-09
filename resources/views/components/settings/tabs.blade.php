@@ -4,7 +4,7 @@
 @php
     $routes ??= new \App\Support\SettingsRoutes;
     $tabs = $routes->platform()
-        ? ['company' => route('admin.companies.edit', $routes->company()), 'users' => $routes->url('users.index'), 'roles' => $routes->url('roles.index')]
+        ? ['company' => route('admin.companies.edit', $routes->company()), 'plan' => route('admin.companies.plan.edit', $routes->company()), 'users' => $routes->url('users.index'), 'roles' => $routes->url('roles.index')]
         : (app(\App\Services\Support\Impersonation::class)::state() !== null
             ? ['company' => route('settings.company.edit')]
             : ['users' => route('settings.users.index'), 'roles' => route('settings.roles.index'), 'company' => route('settings.company.edit'), 'mcp' => route('settings.mcp.index')]);

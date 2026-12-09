@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Company;
+use App\Models\PlanPrice;
 use App\Models\PlatformExpense;
 use App\Models\PlatformPayment;
 use App\Models\PlatformTaxRule;
 use App\Models\Subscription;
 use App\Services\Finance\FinanceReport;
+use App\Services\Plans\PlanManager;
 use App\Support\BrazilianNumber;
+use App\Support\Finance\BillingCycle;
 use App\Support\Finance\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +49,13 @@ class FinanceController extends Controller
 
         AuditLog::record('platform.finance_viewed', null, ['month' => $month]);
 
+        $prices = [];
+        foreach (PlanManager::ORDER as $plan) {
+            foreach (BillingCycle::CYCLES as $cycle) {
+                $prices[$plan][$cycle] = PlanManager::listPriceCents($plan, $cycle);
+            }
+        }
+
         return view('admin.finance.index', [
             'month' => $month,
             'summary' => $this->report->month($month),
@@ -57,7 +67,51 @@ class FinanceController extends Controller
             'taxRules' => PlatformTaxRule::query()->orderByDesc('effective_from')->limit(10)->get(),
             'companies' => Company::query()->orderBy('name')->get(['id', 'uuid', 'name']),
             'categories' => PlatformExpense::CATEGORIES,
+            'prices' => $prices,
         ]);
+    }
+
+    /** Tabela de preços de lista (A06). Só vale para assinaturas criadas ou trocadas depois. */
+    public function updatePrices(Request $request): RedirectResponse
+    {
+        $rules = [];
+        foreach (PlanManager::ORDER as $plan) {
+            foreach (BillingCycle::CYCLES as $cycle) {
+                $rules["prices.{$plan}.{$cycle}"] = ['nullable', 'string', 'max:20'];
+            }
+        }
+
+        $data = $request->validate($rules);
+        $changes = [];
+
+        foreach (PlanManager::ORDER as $plan) {
+            foreach (BillingCycle::CYCLES as $cycle) {
+                $raw = $data['prices'][$plan][$cycle] ?? null;
+
+                if ($raw === null || $raw === '') {
+                    continue;
+                }
+
+                $cents = $this->cents((string) $raw, "prices.{$plan}.{$cycle}");
+                $current = PlanManager::listPriceCents($plan, $cycle);
+
+                if ($cents === $current) {
+                    continue;
+                }
+
+                PlanPrice::query()->updateOrCreate(
+                    ['plan' => $plan, 'cycle' => $cycle],
+                    ['amount_cents' => $cents, 'updated_by' => $request->user()->getKey()],
+                );
+                $changes[] = ['plan' => $plan, 'cycle' => $cycle, 'before' => $current, 'after' => $cents];
+            }
+        }
+
+        if ($changes !== []) {
+            AuditLog::record('platform.plan_prices_changed', null, ['changes' => $changes]);
+        }
+
+        return back()->with('status', __('finance.prices.flash.saved'));
     }
 
     /** Switch do alerta por e-mail, por usuário (RF15). Desligado por padrão. */

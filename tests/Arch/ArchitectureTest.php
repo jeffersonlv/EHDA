@@ -21,6 +21,7 @@ arch('models outside the allowlist use BelongsToCompany and HasPublicUuid')
         'App\Models\PlatformPayment',
         'App\Models\PlatformTaxRule',
         'App\Models\FinanceSnapshot',
+        'App\Models\PlanPrice',
         // Filhas de Role/User sem URL; só lidas pelo pai já isolado (ADR-0012).
         'App\Models\RolePermission',
         'App\Models\UserPermissionOverride',

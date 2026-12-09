@@ -31,6 +31,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'platform-admin'])->
         Route::post('/pagamentos', [FinanceController::class, 'storePayment'])->name('payments.store');
         Route::post('/impostos', [FinanceController::class, 'storeTaxRule'])->name('tax.store');
         Route::put('/alertas', [FinanceController::class, 'alertPreference'])->name('alerts.update');
+        Route::put('/precos', [FinanceController::class, 'updatePrices'])->name('prices.update');
     });
 
     Route::get('/companies/create', [CompanyController::class, 'create'])->can('create', Company::class)->name('companies.create');
@@ -40,6 +41,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'platform-admin'])->
     Route::put('/companies/{company}', [CompanyController::class, 'update'])->can('update', 'company')->name('companies.update');
     Route::post('/companies/{company}/admins/{admin}/password', [CompanyController::class, 'reissueAdminPassword'])->can('update', 'company')->middleware('throttle:password-reset-admin')->name('companies.admin-password');
     Route::patch('/companies/{company}/status', [CompanyController::class, 'status'])->can('suspend', 'company')->name('companies.status');
+    Route::get('/companies/{company}/plan', [CompanyController::class, 'planPage'])->can('update', 'company')->name('companies.plan.edit');
     Route::post('/companies/{company}/plan', [CompanyController::class, 'plan'])->can('update', 'company')->name('companies.plan');
 
     /*
