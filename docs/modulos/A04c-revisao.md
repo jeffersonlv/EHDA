@@ -2,7 +2,20 @@
 
 **Data:** 09/12/2026 · **Escopo entregue:** token pessoal, endpoint `POST /mcp` (JSON-RPC), 6 ferramentas de leitura (`ping`, `list_tenders`, `get_tender`, `list_suppliers`, `list_pending_quotes`, `simulate_price`), tela "Conectar minha IA" com guia, exemplos e teste de conexão, auditoria e limites.
 
-**Fora desta entrega (planejado):** ferramentas de escrita em duas etapas; ferramentas financeiras do pós-venda (margem por item e consolidada); OAuth; resumo do painel como ferramenta própria.
+## Fase 2 (09/12/2026, mesma data)
+
+- Escrita em duas etapas: `create_supplier`, `add_supplier_contact`, `answer_quote`, `create_commitment_note`. A primeira chamada só valida e devolve a prévia; `confirm_action` grava uma única vez, para o mesmo token e usuário, em até 10 minutos, com a permissão rechecada na hora.
+- Token com permissão de escrita é opção explícita na criação (padrão: somente leitura). Token de leitura não vê as ferramentas de escrita e não consegue chamá-las.
+- Ferramentas financeiras: `post_sale_margins` (exige pós-venda e financeiro). Resumo do painel: `dashboard_summary`, que reusa `DashboardData`, sem regra nova.
+- OAuth ficou de fora: precisa de servidor de autorização e fluxo de consentimento, que pede infraestrutura maior que o Hostinger compartilhado oferece hoje.
+
+Achados da fase 2 corrigidos:
+1. CNPJ com máscara driblava a checagem de duplicidade. Agora é normalizado antes da regra.
+2. Preview confirmada por outro token ou outro usuário é recusada com a mesma mensagem de "não existe".
+
+Responsividade: `Conectar minha IA` verificada em 390, 768 e 1440 px no servidor local com dados de demonstração. Sem rolagem horizontal da página nos três tamanhos. A aba de navegação rola sozinha em celular, como nas demais telas.
+
+## Fora desta entrega (planejado)
 
 ## Achados corrigidos durante a implementação
 
@@ -29,4 +42,5 @@
 ## Pendências conhecidas
 
 - O guia do Claude Desktop usa `npx mcp-remote` (configuração por arquivo). Não conferi se a tela de conectores atual do Claude aceita token direto. O guia do ChatGPT não foi incluído: depende de OAuth.
+- Testes da fase 2 cobrem: prévia sem gravar, confirmação única, token de outro usuário ou outro token, permissão rechecada, isolamento de empresa em cada escrita, item de outro edital recusado, margem só com as duas permissões.
 - Revisão feita pelo próprio agente desta thread, não por agentes separados (QA, segurança e código), para conter custo. Itens conferidos estão acima.

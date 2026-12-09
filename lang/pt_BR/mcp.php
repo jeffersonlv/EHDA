@@ -9,6 +9,8 @@ return [
         'no_permission' => 'Seu usuário não tem permissão para ver esta informação no EHDA.',
         'invalid_input' => 'Dados inválidos.',
         'plan_without_ia' => 'Seu plano não inclui o MCP (plano IA).',
+        'read_only_token' => 'Este token é somente leitura. Para alterar dados, gere um token com permissão de escrita na tela Conectar minha IA.',
+        'preview_unavailable' => 'Esta prévia não existe mais, já foi usada ou expirou. Peça de novo para gerar a prévia.',
     ],
 
     'causes' => [
@@ -51,6 +53,10 @@ return [
         'name_hint' => 'Ex.: Claude do notebook. Ajuda a lembrar onde ele está.',
         'lifetime' => 'Validade',
         'create' => 'Gerar token',
+        'allow_write' => 'Permitir escrita',
+        'allow_write_hint' => 'Com escrita, a IA pode cadastrar fornecedor, contato, resposta de orçamento e nota de empenho, sempre mostrando a prévia antes e gravando só após sua confirmação. Nunca apaga nada.',
+        'col_ability' => 'Permissão',
+        'ability' => ['read' => 'Leitura', 'write' => 'Escrita'],
         'guide_title' => 'Como conectar',
         'guide_note' => 'Em cada bloco, troque SEU_TOKEN pelo token que você gerou. Se você já fechou a tela, gere outro.',
         'copy' => 'Copiar',
@@ -62,6 +68,8 @@ return [
             'tenders' => 'Editais',
             'suppliers' => 'Fornecedores',
             'calculator' => 'Calculadora',
+            'writes' => 'Escrita (token com permissão de escrita)',
+            'margins' => 'Pós-venda (com permissão financeira)',
         ],
         'tokens_title' => 'Seus tokens',
         'tokens_empty' => 'Nenhum token gerado.',

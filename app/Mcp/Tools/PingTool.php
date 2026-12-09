@@ -23,9 +23,9 @@ class PingTool extends BaseTool
         return ['type' => 'object', 'properties' => new \stdClass, 'additionalProperties' => false];
     }
 
-    public function permission(): ?string
+    public function permissions(): array
     {
-        return null;
+        return [];
     }
 
     public function run(array $args, User $user, Company $company): array

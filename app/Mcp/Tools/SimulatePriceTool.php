@@ -46,9 +46,9 @@ class SimulatePriceTool extends BaseTool
         ];
     }
 
-    public function permission(): ?string
+    public function permissions(): array
     {
-        return 'calculator.view';
+        return ['calculator.view'];
     }
 
     public function run(array $args, User $user, Company $company): array

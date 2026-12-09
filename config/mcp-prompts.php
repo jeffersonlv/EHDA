@@ -21,5 +21,12 @@ return [
         'calculator' => [
             ['text' => 'Se o custo é R$ 80, o frete total é R$ 150 para 200 unidades e quero 12% de margem, qual o preço final?', 'needs' => 'calculator.view'],
         ],
+        'margins' => [
+            ['text' => 'Qual a margem do pós-venda do edital X?', 'needs' => 'financials.view'],
+        ],
+        'writes' => [
+            ['text' => 'Cadastre o fornecedor ABC com este CNPJ e contato. A IA mostra a prévia antes de gravar.', 'needs' => 'suppliers.create'],
+            ['text' => 'Registre a resposta do orçamento X com preço 11,80. A IA mostra a prévia antes de gravar.', 'needs' => 'quotes.update'],
+        ],
     ],
 ];

@@ -32,9 +32,9 @@ class ListSuppliersTool extends BaseTool
         ];
     }
 
-    public function permission(): ?string
+    public function permissions(): array
     {
-        return 'suppliers.view';
+        return ['suppliers.view'];
     }
 
     public function run(array $args, User $user, Company $company): array

@@ -107,6 +107,15 @@
             <h2 id="create-title" class="span-full text-base font-semibold">{{ __('mcp.screen.create_title') }}</h2>
             <x-form.input name="name" :label="__('mcp.screen.name')" :value="old('name')" required maxlength="80" autocomplete="off" :hint="__('mcp.screen.name_hint')" :disabled="! $features->mcp()" />
             <x-form.select name="lifetime_days" :label="__('mcp.screen.lifetime')" :options="$lifetimes" :value="old('lifetime_days', config('mcp.token_default_days'))" required :disabled="! $features->mcp()" />
+            <div class="span-full">
+                <label class="flex items-start gap-3 text-sm">
+                    <input type="checkbox" name="allow_write" value="1" class="checkbox mt-0.5" @checked(old('allow_write')) @disabled(! $features->mcp())>
+                    <span>
+                        <span class="font-medium">{{ __('mcp.screen.allow_write') }}</span>
+                        <span class="field-hint block">{{ __('mcp.screen.allow_write_hint') }}</span>
+                    </span>
+                </label>
+            </div>
             <div class="span-full flex justify-end">
                 <button type="submit" class="btn btn-primary" @disabled(! $features->mcp())>{{ __('mcp.screen.create') }}</button>
             </div>
@@ -127,6 +136,7 @@
                                 <th scope="col">{{ __('mcp.screen.col_prefix') }}</th>
                                 <th scope="col">{{ __('mcp.screen.col_expires') }}</th>
                                 <th scope="col">{{ __('mcp.screen.col_last_used') }}</th>
+                                <th scope="col">{{ __('mcp.screen.col_ability') }}</th>
                                 <th scope="col">{{ __('mcp.screen.col_status') }}</th>
                                 <th scope="col"><span class="sr-only">{{ __('mcp.screen.col_actions') }}</span></th>
                             </tr>
@@ -138,6 +148,7 @@
                                     <td class="font-mono text-xs">{{ $token->prefix }}…</td>
                                     <td>{{ $token->expires_at->setTimezone(config('ehda.default_timezone'))->format(__('app.formats.date')) }}</td>
                                     <td>{{ $token->last_used_at?->setTimezone(config('ehda.default_timezone'))->format(__('app.formats.date')) ?? __('mcp.screen.never') }}</td>
+                                    <td>{{ __('mcp.screen.ability.'.$token->ability) }}</td>
                                     <td>
                                         @if ($token->revoked_at)
                                             {{ __('mcp.screen.status_revoked') }}

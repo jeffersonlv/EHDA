@@ -67,14 +67,19 @@ class McpTokenController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'lifetime_days' => ['required', 'integer', Rule::in($days)],
+            'allow_write' => ['nullable', 'boolean'],
         ]);
 
+        // Escrita é opção explícita (A04c §3): padrão somente leitura.
+        $ability = (bool) ($data['allow_write'] ?? false) ? 'write' : 'read';
+
         $expiresAt = CarbonImmutable::now('UTC')->addDays((int) $data['lifetime_days']);
-        $issued = app(McpTokenService::class)->issue($user, trim($data['name']), $expiresAt);
+        $issued = app(McpTokenService::class)->issue($user, trim($data['name']), $expiresAt, $ability);
 
         $request->session()->flash(self::CREDENTIAL_KEY, [
             'token' => Crypt::encryptString($issued['plain']),
             'name' => $issued['token']->name,
+            'ability' => $ability,
             'expires_at' => $expiresAt->getTimestamp(),
         ]);
 

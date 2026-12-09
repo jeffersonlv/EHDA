@@ -20,8 +20,8 @@ interface McpTool
     /** @return array<string, mixed> JSON Schema dos argumentos */
     public function inputSchema(): array;
 
-    /** "modulo.acao" exigido (ex.: "tenders.view"), ou null para ferramenta sem permissão própria. */
-    public function permission(): ?string;
+    /** Permissões "modulo.acao" exigidas, todas (ex.: ["post_sale.view", "financials.view"]). Vazio = sem exigência própria. */
+    public function permissions(): array;
 
     /**
      * @param  array<string, mixed>  $args

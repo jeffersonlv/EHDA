@@ -7,6 +7,12 @@ use Carbon\CarbonInterface;
 
 abstract class BaseTool implements McpTool
 {
+    /** @return list<string> */
+    public function permissions(): array
+    {
+        return [];
+    }
+
     /** Quantas linhas por página, respeitando o teto de config/mcp.php. */
     protected function pageSize(array $args): int
     {

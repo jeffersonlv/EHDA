@@ -32,9 +32,9 @@ class ListPendingQuotesTool extends BaseTool
         ];
     }
 
-    public function permission(): ?string
+    public function permissions(): array
     {
-        return 'quotes.view';
+        return ['quotes.view'];
     }
 
     public function run(array $args, User $user, Company $company): array

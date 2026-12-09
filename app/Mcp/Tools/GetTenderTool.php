@@ -29,9 +29,9 @@ class GetTenderTool extends BaseTool
         ];
     }
 
-    public function permission(): ?string
+    public function permissions(): array
     {
-        return 'tenders.view';
+        return ['tenders.view'];
     }
 
     public function run(array $args, User $user, Company $company): array

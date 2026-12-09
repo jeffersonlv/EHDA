@@ -1,50 +1,21 @@
 <?php
 
 use App\Models\AuditLog;
-use App\Models\Company;
 use App\Models\McpToken;
 use App\Models\Subscription;
 use App\Models\Supplier;
-use App\Models\User;
 use App\Services\Mcp\McpAccess;
 use App\Services\Mcp\McpTokenService;
 use App\Services\Permissions\PermissionManager;
-use App\Services\Plans\PlanManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
+
+require_once __DIR__.'/McpHelpers.php';
 
 /*
 | A04c: servidor MCP. Token pessoal, empresa vinda do token, plano IA, bloqueio por atraso,
 | permissões a cada chamada, limites, auditoria, isolamento A×B e tela "Conectar minha IA".
 */
-
-function iaCompany(string $plan = 'ia', ?CarbonImmutable $endsOn = null): Company
-{
-    $company = Company::factory()->create();
-    app(PlanManager::class)->createManual($company, $plan, $endsOn);
-
-    return $company;
-}
-
-function issuedToken(User $user, int $days = 90): string
-{
-    return app(McpTokenService::class)->issue($user, 'Teste', CarbonImmutable::now('UTC')->addDays($days))['plain'];
-}
-
-function rpc(string $token, string $method, array $params = [], int $id = 1)
-{
-    return test()->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => $id, 'method' => $method, 'params' => $params], ['Authorization' => "Bearer {$token}"]);
-}
-
-function toolCall(string $token, string $name, array $arguments = [])
-{
-    return rpc($token, 'tools/call', ['name' => $name, 'arguments' => $arguments]);
-}
-
-function toolPayload($response): array
-{
-    return json_decode($response->json('result.content.0.text'), true)['dados'];
-}
 
 it('stores only the hash of the token and audits its creation', function () {
     $company = iaCompany();

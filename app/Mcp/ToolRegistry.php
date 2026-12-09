@@ -2,16 +2,23 @@
 
 namespace App\Mcp;
 
+use App\Mcp\Tools\AddSupplierContactTool;
+use App\Mcp\Tools\AnswerQuoteTool;
+use App\Mcp\Tools\CreateCommitmentNoteTool;
+use App\Mcp\Tools\CreateSupplierTool;
+use App\Mcp\Tools\DashboardSummaryTool;
 use App\Mcp\Tools\GetTenderTool;
 use App\Mcp\Tools\ListPendingQuotesTool;
 use App\Mcp\Tools\ListSuppliersTool;
 use App\Mcp\Tools\ListTendersTool;
 use App\Mcp\Tools\McpTool;
 use App\Mcp\Tools\PingTool;
+use App\Mcp\Tools\PostSaleMarginsTool;
 use App\Mcp\Tools\SimulatePriceTool;
 
 /**
- * Catálogo das ferramentas expostas pelo MCP. Só leitura nesta entrega (A04c §2: escrita vem depois).
+ * Catálogo das ferramentas expostas pelo MCP: leitura para todo token; escrita (McpWriteTool) só para token com
+ * permissão de escrita, e sempre em duas etapas (A04c §2).
  */
 class ToolRegistry
 {
@@ -25,6 +32,12 @@ class ToolRegistry
             app(ListSuppliersTool::class),
             app(ListPendingQuotesTool::class),
             app(SimulatePriceTool::class),
+            app(DashboardSummaryTool::class),
+            app(PostSaleMarginsTool::class),
+            app(CreateSupplierTool::class),
+            app(AddSupplierContactTool::class),
+            app(AnswerQuoteTool::class),
+            app(CreateCommitmentNoteTool::class),
         ];
     }
 

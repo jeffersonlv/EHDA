@@ -19,8 +19,14 @@ class McpTokenService
     /**
      * @return array{token: McpToken, plain: string}
      */
-    public function issue(User $user, string $name, CarbonImmutable $expiresAt): array
+    public const ABILITIES = ['read', 'write'];
+
+    public function issue(User $user, string $name, CarbonImmutable $expiresAt, string $ability = 'read'): array
     {
+        if (! in_array($ability, self::ABILITIES, true)) {
+            throw new \InvalidArgumentException('Permissão de token desconhecida.');
+        }
+
         $plain = self::PREFIX.Str::random(40);
 
         $token = new McpToken(['name' => $name, 'expires_at' => $expiresAt]);
@@ -28,9 +34,10 @@ class McpTokenService
         $token->user_id = $user->getKey();
         $token->token_hash = self::hash($plain);
         $token->prefix = substr($plain, 0, 16);
+        $token->ability = $ability;
         $token->save();
 
-        AuditLog::record('mcp.token_created', $token, ['name' => $name, 'expires_at' => $expiresAt->toIso8601String()], $user);
+        AuditLog::record('mcp.token_created', $token, ['name' => $name, 'ability' => $ability, 'expires_at' => $expiresAt->toIso8601String()], $user);
 
         return ['token' => $token, 'plain' => $plain];
     }
