@@ -19,7 +19,8 @@ class CreateCompany extends Command
         {--legal-name= : Razão social}
         {--cnpj= : CNPJ (com ou sem máscara; aceita alfanumérico)}
         {--admin-email= : E-mail do primeiro usuário (perfil Admin)}
-        {--admin-name= : Nome do primeiro usuário}';
+        {--admin-name= : Nome do primeiro usuário}
+        {--plan= : Plano: silver, gold, diamond ou ia}';
 
     protected $description = 'Cria uma empresa, os perfis padrão e o primeiro usuário Admin';
 
@@ -31,6 +32,7 @@ class CreateCompany extends Command
             'cnpj' => CnpjValue::normalize($this->option('cnpj') ?? $this->ask('CNPJ')),
             'admin_email' => mb_strtolower(trim((string) ($this->option('admin-email') ?? $this->ask('E-mail do primeiro usuário')))),
             'admin_name' => $this->option('admin-name') ?? $this->ask('Nome do primeiro usuário'),
+            'plan' => $this->option('plan') ?? $this->ask('Plano (silver, gold, diamond ou ia)'),
         ];
 
         $validator = Validator::make($data, CompanyProvisioner::rules());

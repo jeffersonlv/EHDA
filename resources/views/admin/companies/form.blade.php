@@ -29,6 +29,7 @@
                     <x-form.input name="cnpj" class="span-full" :label="__('admin.companies.fields.cnpj')" :value="old('cnpj')" required maxlength="20" autocomplete="off" />
                     <x-form.input name="admin_name" :label="__('admin.companies.fields.admin_name')" :value="old('admin_name')" required maxlength="120" autocomplete="off" />
                     <x-form.input name="admin_email" type="email" :label="__('admin.companies.fields.admin_email')" :value="old('admin_email')" required maxlength="190" autocomplete="off" :hint="__('admin.companies.admin_hint')" />
+                    <x-form.select name="plan" class="span-full" :label="__('plans.fields.plan')" required :options="collect(\App\Services\Plans\PlanManager::ORDER)->mapWithKeys(fn ($p) => [$p => config('plans.plans.'.$p.'.label')])->all()" :value="old('plan')" :placeholder="__('plans.fields.plan')" />
                 @endif
             </div>
         </section>

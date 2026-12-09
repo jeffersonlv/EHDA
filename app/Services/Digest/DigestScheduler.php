@@ -6,6 +6,7 @@ use App\Enums\CompanyStatus;
 use App\Jobs\SendDailyDigest;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\Plans\PlanService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
@@ -46,6 +47,13 @@ class DigestScheduler
             $local = $now->setTimezone($company->timezone());
 
             if ($local->hour < $hour || $local->hour >= $hour + self::WINDOW_HOURS) {
+                return;
+            }
+
+            // RA16 (A04a): Silver não envia nada; Gold só na segunda-feira; Diamond e IA todo dia.
+            $cadence = app(PlanService::class)->features($company, $now)->digest();
+
+            if ($cadence === 'none' || ($cadence === 'weekly' && $local->dayOfWeekIso !== 1)) {
                 return;
             }
 

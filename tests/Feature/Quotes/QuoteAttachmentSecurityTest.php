@@ -114,7 +114,7 @@ it('removes the PDF on request, and refuses removing and sending at the same tim
 });
 
 it('counts quote PDFs and documents in one quota per company', function () {
-    config(['ehda.documents.company_quota_mb' => 1]);
+    config(['plans.plans.diamond.storage_mb' => 1]);
     Document::factory()->create(['company_id' => $this->company->id, 'size' => 700 * 1024]);
     $other = Company::factory()->create();
     Document::factory()->create(['company_id' => $other->id, 'size' => 5 * 1024 * 1024]); // a B lotada não afeta a A
@@ -131,7 +131,7 @@ it('counts quote PDFs and documents in one quota per company', function () {
 });
 
 it('lets a replacement fit by releasing the size of the old PDF', function () {
-    config(['ehda.documents.company_quota_mb' => 1]);
+    config(['plans.plans.diamond.storage_mb' => 1]);
     Document::factory()->create(['company_id' => $this->company->id, 'size' => 300 * 1024]);
     $this->actingAs($this->admin)->put(route('quotes.answer', $this->quote), ($this->body)(['file' => sizedPdf(600 * 1024)]))->assertSessionDoesntHaveErrors();
 

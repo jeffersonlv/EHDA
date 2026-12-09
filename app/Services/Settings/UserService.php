@@ -2,13 +2,16 @@
 
 namespace App\Services\Settings;
 
+use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Auth\PasswordManager;
 use App\Services\Permissions\PermissionManager;
+use App\Services\Plans\PlanService;
 use App\Support\ActingCompany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Criar e editar usuários da empresa (M6b, 5.2/5.3). company_id vem do Admin que age, nunca do request.
@@ -27,9 +30,22 @@ class UserService
     public function create(User $actor, string $name, string $email, Role $role): array
     {
         return DB::transaction(function () use ($actor, $name, $email, $role) {
-            $user = new User(['name' => $name, 'email' => $email]);
             // A empresa vem de quem age: a própria (Admin) ou a da URL (plataforma, ADR-0016); nunca do request.
-            $user->company_id = ActingCompany::idFor($actor) ?? throw new \LogicException('Empresa de quem age não definida.');
+            $companyId = ActingCompany::idFor($actor) ?? throw new \LogicException('Empresa de quem age não definida.');
+
+            // RA8: limite do plano, checado com a empresa travada para dois Admins não furarem o limite.
+            $company = Company::query()->whereKey($companyId)->lockForUpdate()->firstOrFail();
+            $features = app(PlanService::class)->features($company);
+            $active = User::query()->withoutGlobalScopes()->where('company_id', $companyId)->where('active', true)->count();
+
+            if ($active >= $features->maxUsers()) {
+                throw ValidationException::withMessages([
+                    'email' => __('plans.users_limit', ['max' => $features->maxUsers(), 'plan' => $features->label()]),
+                ]);
+            }
+
+            $user = new User(['name' => $name, 'email' => $email]);
+            $user->company_id = $companyId;
             $user->role_id = $role->getKey();
             $user->active = true;
             $user->password = PasswordManager::generateTemporary(); // substituída logo abaixo

@@ -17,7 +17,7 @@ function newCompanyBody(array $overrides = []): array
 {
     return array_merge([
         'name' => 'Nova Empresa', 'legal_name' => 'Nova Empresa Ltda', 'cnpj' => '11.222.333/0001-81',
-        'admin_name' => 'Primeira Admin', 'admin_email' => 'Primeira@Nova.test',
+        'admin_name' => 'Primeira Admin', 'admin_email' => 'Primeira@Nova.test', 'plan' => 'gold',
     ], $overrides);
 }
 

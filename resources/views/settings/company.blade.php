@@ -3,6 +3,36 @@
 
     <x-settings.tabs active="company" />
 
+    {{-- A04a, RA20: plano e capacidade só para o Admin (esta tela é só dele). Só reflete o servidor. --}}
+    <section class="card" aria-labelledby="plan-title">
+        <div class="card-body form-grid">
+            <div class="span-full">
+                <h2 id="plan-title" class="text-base font-semibold">{{ __('plans.screen.title') }}</h2>
+                <p class="mt-1 text-sm text-ink-muted">{{ __('plans.screen.plan_is', ['plan' => $features->label()]) }}</p>
+            </div>
+            <div class="min-w-0">
+                <p class="field-label">{{ __('plans.screen.users') }}</p>
+                <p class="mt-1.5 text-sm tabular-nums">{{ __('plans.screen.users_value', ['used' => $usedUsers, 'max' => $features->maxUsers()]) }}</p>
+            </div>
+            <div class="min-w-0">
+                <p class="field-label">{{ __('plans.screen.storage') }}</p>
+                <p class="mt-1.5 text-sm tabular-nums">
+                    @if ($features->canUpload())
+                        {{ number_format($usedBytes / 1048576, 0, ',', '.') }} de {{ number_format($features->storageBytes() / 1048576, 0, ',', '.') }} MB
+                    @else
+                        {{ __('plans.screen.no_upload') }}
+                    @endif
+                </p>
+            </div>
+            <div class="span-full">
+                <p class="text-sm">{{ __('plans.screen.digest.'.$features->digest()) }}</p>
+                @unless ($features->mcp())
+                    <p class="mt-2 text-sm text-ink-muted">{{ __('plans.screen.ia_locked') }}</p>
+                @endunless
+            </div>
+        </div>
+    </section>
+
     <form method="POST" action="{{ route('settings.company.update') }}" class="flex flex-col gap-5" novalidate>
         @csrf
         @method('PUT')

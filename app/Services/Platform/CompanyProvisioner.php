@@ -8,10 +8,12 @@ use App\Models\User;
 use App\Rules\Cnpj;
 use App\Services\Auth\PasswordManager;
 use App\Services\Permissions\DefaultRoles;
+use App\Services\Plans\PlanManager;
 use App\Support\Cnpj as CnpjValue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * Cria empresa + perfis padrão + primeiro usuário Admin (M6b, 5.4). Usado pelo comando
@@ -42,6 +44,7 @@ class CompanyProvisioner
             'cnpj' => ['required', 'string', new Cnpj, 'unique:companies,cnpj'],
             'admin_email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'admin_name' => ['required', 'string', 'max:120'],
+            'plan' => ['required', 'string', Rule::in(PlanManager::ORDER)],
         ];
     }
 
@@ -61,6 +64,9 @@ class CompanyProvisioner
                 'cnpj' => CnpjValue::normalize($data['cnpj']),
             ]);
             $company->updateSettings(['timezone' => config('ehda.default_timezone')]);
+
+            // RA35: o plano é escolhido na criação e nasce como assinatura manual, sem fim.
+            app(PlanManager::class)->createManual($company, $data['plan']);
 
             $admin = $this->defaultRoles->ensureFor($company);
 

@@ -15,6 +15,7 @@ function createCompanyOptions(array $overrides = []): array
         '--cnpj' => '11.222.333/0001-81',
         '--admin-email' => 'Marina@Alvorada.test',
         '--admin-name' => 'Marina Souza',
+        '--plan' => 'gold',
     ], $overrides);
 }
 
@@ -46,6 +47,7 @@ it('asks for missing options interactively', function () {
         ->expectsQuestion('CNPJ', '45723174000110')
         ->expectsQuestion('E-mail do primeiro usuário', 'b1@empresa-b.test')
         ->expectsQuestion('Nome do primeiro usuário', 'Beatriz Rocha')
+        ->expectsQuestion('Plano (silver, gold, diamond ou ia)', 'diamond')
         ->assertSuccessful();
 
     expect(Company::where('cnpj', '45723174000110')->exists())->toBeTrue();
