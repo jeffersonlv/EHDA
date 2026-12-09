@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CompanyRoleController;
 use App\Http\Controllers\Admin\CompanyUserController;
 use App\Http\Controllers\Admin\CompanyUserPermissionController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\FinanceController;
 use App\Models\Company;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,16 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'platform-admin'])->group(function () {
     Route::get('/', DashboardController::class)->can('viewAny', Company::class)->name('dashboard');
+
+    // Financeiro da plataforma (A06): só o admin da plataforma; outros recebem 404 pelo middleware.
+    Route::prefix('financeiro')->name('finance.')->can('viewAny', Company::class)->group(function () {
+        Route::get('/', [FinanceController::class, 'index'])->name('index');
+        Route::get('/saidas', [FinanceController::class, 'expenses'])->name('expenses');
+        Route::post('/saidas', [FinanceController::class, 'storeExpense'])->name('expenses.store');
+        Route::post('/saidas/{expense}/estorno', [FinanceController::class, 'reverseExpense'])->name('expenses.reverse');
+        Route::post('/pagamentos', [FinanceController::class, 'storePayment'])->name('payments.store');
+        Route::post('/impostos', [FinanceController::class, 'storeTaxRule'])->name('tax.store');
+    });
 
     Route::get('/companies/create', [CompanyController::class, 'create'])->can('create', Company::class)->name('companies.create');
     Route::post('/companies', [CompanyController::class, 'store'])->can('create', Company::class)->name('companies.store');

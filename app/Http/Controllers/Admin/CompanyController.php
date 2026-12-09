@@ -13,12 +13,16 @@ use App\Services\Plans\PlanManager;
 use App\Services\Plans\PlanService;
 use App\Services\Platform\CompanyManager;
 use App\Services\Platform\CompanyProvisioner;
+use App\Support\BrazilianNumber;
+use App\Support\Finance\BillingCycle;
+use App\Support\Finance\Money;
 use App\Support\OneTimeCredential;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -119,9 +123,29 @@ class CompanyController extends Controller
         $data = $request->validate([
             'plan' => ['required', Rule::in(PlanManager::ORDER)],
             'ends_on' => ['nullable', 'date_format:Y-m-d', 'after:today'],
+            'billing_mode' => ['nullable', Rule::in(['charge', 'exempt'])],
+            'billing_cycle' => ['nullable', Rule::in(BillingCycle::CYCLES)],
+            'amount' => ['nullable', 'string', 'max:20'],
+            'exempt_reason' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $manager->raise($company, $data['plan'], isset($data['ends_on']) ? CarbonImmutable::parse($data['ends_on']) : null);
+        $billing = array_filter([
+            'billing_mode' => $data['billing_mode'] ?? null,
+            'billing_cycle' => $data['billing_cycle'] ?? null,
+            'exempt_reason' => $data['exempt_reason'] ?? null,
+        ], fn ($v) => $v !== null && $v !== '');
+
+        if (! empty($data['amount'])) {
+            $cents = Money::fromDecimal(BrazilianNumber::parseMoney($data['amount']));
+
+            if ($cents === null) {
+                throw ValidationException::withMessages(['amount' => __('finance.billing.amount_invalid')]);
+            }
+
+            $billing['amount_cents'] = $cents;
+        }
+
+        $manager->raise($company, $data['plan'], isset($data['ends_on']) ? CarbonImmutable::parse($data['ends_on']) : null, $billing);
 
         return back()->with('status', __('plans.flash.raised'));
     }

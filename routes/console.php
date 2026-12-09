@@ -28,6 +28,10 @@ Schedule::command('ehda:refresh-tender-status')->everyMinute()->withoutOverlappi
 // Antes do queue:work para o job sair no mesmo minuto.
 Schedule::command('ehda:send-digests')->everyMinute()->withoutOverlapping(5);
 
+// A06a: histórico do financeiro. Suspensão automática de assinatura manual todo dia; fotografia do mês fechado no dia 1.
+Schedule::command('ehda:finance-events')->dailyAt('00:30')->withoutOverlapping();
+Schedule::command('ehda:finance-snapshot')->monthlyOn(1, '01:00')->withoutOverlapping();
+
 // Fila (driver database) processada pelo cron; sem processo longo no servidor compartilhado.
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()

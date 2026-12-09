@@ -12,6 +12,9 @@
         @case('companies')
             <path d="M3 21h18"/><path d="M5 21V10M19 21V10M9 21V10M15 21V10"/><path d="M12 3l9 5H3z"/>
             @break
+        @case('finance')
+            <path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>
+            @break
         @case('suppliers')
             <path d="M3 6h11v10H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>
             @break

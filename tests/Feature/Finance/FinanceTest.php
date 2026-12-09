@@ -1,0 +1,180 @@
+<?php
+
+use App\Models\AuditLog;
+use App\Models\Company;
+use App\Models\FinanceSnapshot;
+use App\Models\PlatformExpense;
+use App\Models\Subscription;
+use App\Models\SubscriptionEvent;
+use App\Services\Finance\FinanceReport;
+use App\Services\Plans\PlanManager;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
+
+/*
+| A06a/A06b: acesso só do admin da plataforma, histórico, movimentos, saídas, estornos, fotografia mensal.
+*/
+
+beforeEach(function () {
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-03-15 12:00:00', 'UTC'));
+});
+
+afterEach(function () {
+    CarbonImmutable::setTestNow();
+});
+
+function billedCompany(string $plan, string $cycle, int $amount, string $since = '2027-01-10 10:00:00'): Company
+{
+    $company = Company::factory()->create();
+    CarbonImmutable::setTestNow(CarbonImmutable::parse($since, 'UTC'));
+    app(PlanManager::class)->createManual($company, $plan, null, ['billing_cycle' => $cycle, 'amount_cents' => $amount]);
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-03-15 12:00:00', 'UTC'));
+
+    return $company;
+}
+
+it('denies the finance area to company users with a 404, even company admins', function () {
+    $company = Company::factory()->create();
+    $user = companyAdminFor($company);
+
+    $this->actingAs($user)->get(route('admin.finance.index'))->assertNotFound();
+    $this->actingAs($user)->get(route('admin.finance.index', ['format' => 'csv']))->assertNotFound();
+});
+
+it('shows MRR, movements and the net cascade to the platform admin and audits the view', function () {
+    billedCompany('silver', 'monthly', 4900, '2027-01-10 10:00:00');
+    billedCompany('gold', 'annual', 79000, '2026-06-01 10:00:00');
+    $legacy = Company::factory()->create();
+    app(PlanManager::class)->createManual($legacy, 'diamond', null, ['billing_mode' => 'exempt', 'exempt_reason' => 'Legado']);
+
+    $response = $this->actingAs(platformAdmin())->get(route('admin.finance.index', ['month' => '2027-03']));
+
+    $response->assertOk()->assertSee('R$ 114,83')->assertSee('Sem cobrança');
+    expect(AuditLog::where('action', 'platform.finance_viewed')->exists())->toBeTrue();
+
+    $report = app(FinanceReport::class)->compute('2027-03');
+    expect($report['mrr_end'])->toBe(4900 + 6583)
+        ->and($report['active_companies'])->toBe(2);
+});
+
+it('treats an upgrade as expansion, not churn, even though the old row is closed', function () {
+    $company = billedCompany('silver', 'monthly', 4900, '2027-01-10 10:00:00');
+
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-02-10 10:00:00', 'UTC'));
+    app(PlanManager::class)->raise($company, 'gold', null, ['amount_cents' => 7900]);
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-03-15 12:00:00', 'UTC'));
+
+    $february = app(FinanceReport::class)->compute('2027-02');
+
+    expect($february['movements']['expansion'])->toBe(3000)
+        ->and($february['movements']['churn'])->toBe(0)
+        ->and($february['movements']['delta'])->toBe(3000)
+        ->and($february['mrr_end'])->toBe(7900);
+});
+
+it('keeps legacy companies without charge out of MRR', function () {
+    $legacy = Company::factory()->create();
+    app(PlanManager::class)->createManual($legacy, 'diamond', null, ['billing_mode' => 'exempt', 'exempt_reason' => 'Acordo']);
+
+    expect(app(FinanceReport::class)->compute('2027-03')['mrr_end'])->toBe(0);
+});
+
+it('lets the admin record expenses and reverse them without touching the closed month (RF13)', function () {
+    $platform = platformAdmin();
+
+    $this->actingAs($platform)->post(route('admin.finance.expenses.store'), [
+        'category' => 'tax', 'description' => 'Simples', 'amount' => '1.000,00',
+        'incurred_on' => '2027-01-20', 'recurrence' => 'monthly',
+    ])->assertSessionHasNoErrors();
+
+    $report = app(FinanceReport::class);
+    expect($report->expensesIn('2027-02')['total'])->toBe(100000);
+
+    FinanceSnapshot::query()->create(['month' => '2027-02-01', 'data' => $report->compute('2027-02'), 'created_at' => now()]);
+
+    $expense = PlatformExpense::query()->firstOrFail();
+    $this->actingAs($platform)->post(route('admin.finance.expenses.reverse', $expense))->assertSessionHasNoErrors();
+
+    expect(PlatformExpense::count())->toBe(2)
+        ->and($expense->fresh()->amount_cents)->toBe(100000)
+        ->and($report->month('2027-02')['expenses'])->toBe(100000)
+        ->and($report->compute('2027-03')['expenses'])->toBe(0);
+
+    $this->actingAs($platform)->post(route('admin.finance.expenses.reverse', PlatformExpense::query()->where('adjusts_expense_id', $expense->id)->firstOrFail()))->assertNotFound();
+});
+
+it('computes net result from payments, fees and the tax rule in force', function () {
+    $platform = platformAdmin();
+    $company = billedCompany('silver', 'monthly', 4900);
+
+    $this->actingAs($platform)->post(route('admin.finance.payments.store'), [
+        'company' => $company->uuid, 'amount' => '49,00', 'fee' => '1,47', 'paid_at' => '2027-03-05',
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($platform)->post(route('admin.finance.tax.store'), [
+        'rate' => '6', 'effective_from' => '2027-01-01',
+    ])->assertSessionHasNoErrors();
+
+    $report = app(FinanceReport::class)->compute('2027-03');
+
+    expect($report['realized'])->toBe(4900)
+        ->and($report['fee'])->toBe(147)
+        ->and($report['tax'])->toBe(294)
+        ->and($report['net'])->toBe(4900 - 147 - 294);
+});
+
+it('refuses a fee larger than the payment', function () {
+    $company = billedCompany('silver', 'monthly', 4900);
+
+    $this->actingAs(platformAdmin())->post(route('admin.finance.payments.store'), [
+        'company' => $company->uuid, 'amount' => '10,00', 'fee' => '20,00', 'paid_at' => '2027-03-05',
+    ])->assertSessionHasErrors('fee');
+});
+
+it('writes a monthly snapshot once and keeps it when later events arrive', function () {
+    $company = billedCompany('silver', 'monthly', 4900, '2027-01-10 10:00:00');
+
+    Artisan::call('ehda:finance-snapshot', ['month' => '2027-02']);
+    Artisan::call('ehda:finance-snapshot', ['month' => '2027-02']);
+
+    expect(FinanceSnapshot::count())->toBe(1);
+    $frozen = FinanceSnapshot::first()->data['mrr_end'];
+
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-03-02 09:00:00', 'UTC'));
+    app(PlanManager::class)->raise($company, 'gold', null, ['amount_cents' => 7900]);
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-03-15 12:00:00', 'UTC'));
+
+    expect(app(FinanceReport::class)->month('2027-02')['mrr_end'])->toBe($frozen)
+        ->and(app(FinanceReport::class)->compute('2027-02')['mrr_end'])->toBe($frozen);
+});
+
+it('records automatic suspension once, 11 days after a manual plan ends', function () {
+    $company = billedCompany('silver', 'monthly', 4900, '2027-01-10 10:00:00');
+    Subscription::ofCompany($company)->update(['current_period_end' => '2027-03-01 23:59:59']);
+
+    Artisan::call('ehda:finance-events');
+    Artisan::call('ehda:finance-events');
+
+    expect(SubscriptionEvent::where('company_id', $company->getKey())->where('type', 'suspended')->count())->toBe(1)
+        ->and(app(FinanceReport::class)->compute('2027-03')['mrr_end'])->toBe(0);
+});
+
+it('exports subscriptions as CSV only to the platform admin and audits it', function () {
+    billedCompany('gold', 'annual', 79000);
+
+    $this->actingAs(platformAdmin())->get(route('admin.finance.index', ['format' => 'csv']))
+        ->assertOk()
+        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+    expect(AuditLog::where('action', 'platform.finance_exported')->exists())->toBeTrue();
+});
+
+it('shows the 12-month projection with the contracted and base scenarios', function () {
+    billedCompany('silver', 'monthly', 4900);
+
+    $response = $this->actingAs(platformAdmin())->get(route('admin.finance.index', ['churn_bp' => 0, 'new_per_month' => 0]));
+
+    $response->assertOk()->assertSee('Projeção de 12 meses');
+    $projection = app(FinanceReport::class)->projection(CarbonImmutable::now('UTC'), 0, 0);
+    expect(array_unique($projection['base']))->toBe([4900]);
+});

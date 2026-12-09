@@ -52,6 +52,10 @@
                     @csrf
                     <x-form.select name="plan" :label="__('plans.fields.plan')" required :options="$planOptions" :value="$currentPlan" />
                     <x-form.input name="ends_on" type="date" :label="__('plans.admin.ends_on_label')" :hint="__('plans.admin.ends_on_hint')" />
+                    <x-form.select name="billing_mode" :label="__('finance.billing.mode')" :options="['charge' => __('finance.billing.charge'), 'exempt' => __('finance.billing.exempt')]" value="charge" />
+                    <x-form.select name="billing_cycle" :label="__('finance.billing.cycle')" :options="collect(\App\Support\Finance\BillingCycle::CYCLES)->mapWithKeys(fn ($c) => [$c => __('finance.cycles.'.$c)])->all()" value="monthly" />
+                    <x-form.input name="amount" :label="__('finance.billing.amount')" :hint="__('finance.billing.amount_hint')" inputmode="decimal" />
+                    <x-form.input name="exempt_reason" :label="__('finance.billing.exempt_reason')" maxlength="255" />
                     <x-form-actions>
                         <button type="submit" class="btn btn-primary">{{ __('plans.admin.save') }}</button>
                     </x-form-actions>

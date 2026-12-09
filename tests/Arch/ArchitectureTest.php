@@ -15,6 +15,12 @@ arch('models outside the allowlist use BelongsToCompany and HasPublicUuid')
         'App\Models\Company',
         'App\Models\User',
         'App\Models\AuditLog',
+        // Financeiro da plataforma (A06): tabelas da plataforma, lidas só pelo admin da plataforma (RF8).
+        'App\Models\SubscriptionEvent',
+        'App\Models\PlatformExpense',
+        'App\Models\PlatformPayment',
+        'App\Models\PlatformTaxRule',
+        'App\Models\FinanceSnapshot',
         // Filhas de Role/User sem URL; só lidas pelo pai já isolado (ADR-0012).
         'App\Models\RolePermission',
         'App\Models\UserPermissionOverride',

@@ -20,6 +20,10 @@ class Subscription extends Model
 
     public const SOURCES = ['stripe', 'manual'];
 
+    public const CYCLES = ['monthly', 'quarterly', 'semiannual', 'annual'];
+
+    public const BILLING_MODES = ['charge', 'exempt'];
+
     protected $fillable = [
         'plan',
         'status',
@@ -27,6 +31,11 @@ class Subscription extends Model
         'trial_ends_on',
         'current_period_end',
         'past_due_since',
+        'amount_cents',
+        'billing_cycle',
+        'currency',
+        'billing_mode',
+        'exempt_reason',
     ];
 
     protected function casts(): array

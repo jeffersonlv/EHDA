@@ -1,0 +1,371 @@
+{
+  "mrr_normalization": [
+    {
+      "amount_cents": 4900,
+      "cycle": "monthly",
+      "expected": 4900
+    },
+    {
+      "amount_cents": 14000,
+      "cycle": "quarterly",
+      "expected": 4667
+    },
+    {
+      "amount_cents": 26500,
+      "cycle": "semiannual",
+      "expected": 4417
+    },
+    {
+      "amount_cents": 49000,
+      "cycle": "annual",
+      "expected": 4083
+    },
+    {
+      "amount_cents": 15900,
+      "cycle": "monthly",
+      "expected": 15900
+    },
+    {
+      "amount_cents": 45300,
+      "cycle": "quarterly",
+      "expected": 15100
+    },
+    {
+      "amount_cents": 85900,
+      "cycle": "semiannual",
+      "expected": 14317
+    },
+    {
+      "amount_cents": 159000,
+      "cycle": "annual",
+      "expected": 13250
+    },
+    {
+      "amount_cents": 0,
+      "cycle": "annual",
+      "expected": 0
+    },
+    {
+      "amount_cents": 1,
+      "cycle": "annual",
+      "expected": 0
+    },
+    {
+      "amount_cents": 5,
+      "cycle": "annual",
+      "expected": 0
+    },
+    {
+      "amount_cents": 7,
+      "cycle": "quarterly",
+      "expected": 2
+    },
+    {
+      "amount_cents": 99000,
+      "cycle": "annual",
+      "expected": 8250
+    },
+    {
+      "amount_cents": 42700,
+      "cycle": "semiannual",
+      "expected": 7117
+    }
+  ],
+  "net_result": [
+    {
+      "gross_cents": 100000,
+      "fee_cents": 0,
+      "rate_bp": 600,
+      "expense_cents": 0,
+      "expected_tax_cents": 6000,
+      "expected_net_cents": 94000
+    },
+    {
+      "gross_cents": 100000,
+      "fee_cents": 3990,
+      "rate_bp": 600,
+      "expense_cents": 20000,
+      "expected_tax_cents": 6000,
+      "expected_net_cents": 70010
+    },
+    {
+      "gross_cents": 12345,
+      "fee_cents": 0,
+      "rate_bp": 333,
+      "expense_cents": 1000,
+      "expected_tax_cents": 411,
+      "expected_net_cents": 10934
+    },
+    {
+      "gross_cents": 1,
+      "fee_cents": 0,
+      "rate_bp": 5000,
+      "expense_cents": 0,
+      "expected_tax_cents": 1,
+      "expected_net_cents": 0
+    },
+    {
+      "gross_cents": 99999,
+      "fee_cents": 1234,
+      "rate_bp": 1500,
+      "expense_cents": 5000,
+      "expected_tax_cents": 15000,
+      "expected_net_cents": 78765
+    },
+    {
+      "gross_cents": 250000,
+      "fee_cents": 7000,
+      "rate_bp": 0,
+      "expense_cents": 90000,
+      "expected_tax_cents": 0,
+      "expected_net_cents": 153000
+    },
+    {
+      "gross_cents": 5000,
+      "fee_cents": 0,
+      "rate_bp": 10000,
+      "expense_cents": 0,
+      "expected_tax_cents": 5000,
+      "expected_net_cents": 0
+    }
+  ],
+  "expense_recurrence": [
+    {
+      "incurred_on": "2027-01-31",
+      "recurrence": "monthly",
+      "recurs_until": null,
+      "month": "2027-02",
+      "expected_date": "2027-02-28"
+    },
+    {
+      "incurred_on": "2027-01-31",
+      "recurrence": "monthly",
+      "recurs_until": null,
+      "month": "2027-04",
+      "expected_date": "2027-04-30"
+    },
+    {
+      "incurred_on": "2028-01-31",
+      "recurrence": "monthly",
+      "recurs_until": null,
+      "month": "2028-02",
+      "expected_date": "2028-02-29"
+    },
+    {
+      "incurred_on": "2027-03-30",
+      "recurrence": "monthly",
+      "recurs_until": null,
+      "month": "2027-02",
+      "expected_date": null
+    },
+    {
+      "incurred_on": "2027-03-30",
+      "recurrence": "monthly",
+      "recurs_until": null,
+      "month": "2027-03",
+      "expected_date": "2027-03-30"
+    },
+    {
+      "incurred_on": "2027-03-29",
+      "recurrence": "monthly",
+      "recurs_until": null,
+      "month": "2028-02",
+      "expected_date": "2028-02-29"
+    },
+    {
+      "incurred_on": "2027-05-15",
+      "recurrence": "monthly",
+      "recurs_until": "2027-08-14",
+      "month": "2027-08",
+      "expected_date": null
+    },
+    {
+      "incurred_on": "2027-05-15",
+      "recurrence": "monthly",
+      "recurs_until": "2027-08-15",
+      "month": "2027-08",
+      "expected_date": "2027-08-15"
+    },
+    {
+      "incurred_on": "2027-05-15",
+      "recurrence": "monthly",
+      "recurs_until": "2027-08-15",
+      "month": "2027-09",
+      "expected_date": null
+    },
+    {
+      "incurred_on": "2027-05-15",
+      "recurrence": "annual",
+      "recurs_until": null,
+      "month": "2028-05",
+      "expected_date": "2028-05-15"
+    },
+    {
+      "incurred_on": "2027-05-15",
+      "recurrence": "annual",
+      "recurs_until": null,
+      "month": "2028-06",
+      "expected_date": null
+    },
+    {
+      "incurred_on": "2027-05-15",
+      "recurrence": "annual",
+      "recurs_until": null,
+      "month": "2027-04",
+      "expected_date": null
+    },
+    {
+      "incurred_on": "2027-06-10",
+      "recurrence": "once",
+      "recurs_until": null,
+      "month": "2027-06",
+      "expected_date": "2027-06-10"
+    },
+    {
+      "incurred_on": "2027-06-10",
+      "recurrence": "once",
+      "recurs_until": null,
+      "month": "2027-07",
+      "expected_date": null
+    }
+  ],
+  "projection": [
+    {
+      "start_mrr_cents": 100000,
+      "churn_bp": 0,
+      "new_per_month": 0,
+      "ticket_cents": 0,
+      "months": 12,
+      "expected_series": [
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000,
+        100000
+      ]
+    },
+    {
+      "start_mrr_cents": 100000,
+      "churn_bp": 200,
+      "new_per_month": 3,
+      "ticket_cents": 9900,
+      "months": 12,
+      "expected_series": [
+        127700,
+        154846,
+        181449,
+        207520,
+        233070,
+        258109,
+        282647,
+        306694,
+        330260,
+        353355,
+        375988,
+        398168
+      ]
+    },
+    {
+      "start_mrr_cents": 33333,
+      "churn_bp": 150,
+      "new_per_month": 2,
+      "ticket_cents": 4900,
+      "months": 6,
+      "expected_series": [
+        42633,
+        51794,
+        60817,
+        69705,
+        78459,
+        87082
+      ]
+    },
+    {
+      "start_mrr_cents": 0,
+      "churn_bp": 500,
+      "new_per_month": 5,
+      "ticket_cents": 9900,
+      "months": 12,
+      "expected_series": [
+        49500,
+        96525,
+        141199,
+        183639,
+        223957,
+        262259,
+        298646,
+        333214,
+        366053,
+        397250,
+        426888,
+        455044
+      ]
+    }
+  ],
+  "mrr_movements": {
+    "subscriptions": [
+      {
+        "before": 0,
+        "after": 4900,
+        "expected_kind": "new"
+      },
+      {
+        "before": 4900,
+        "after": 9900,
+        "expected_kind": "expansion"
+      },
+      {
+        "before": 9900,
+        "after": 4900,
+        "expected_kind": "contraction"
+      },
+      {
+        "before": 4900,
+        "after": 0,
+        "expected_kind": "churn"
+      },
+      {
+        "before": 0,
+        "after": 0,
+        "expected_kind": "none"
+      },
+      {
+        "before": 4667,
+        "after": 4667,
+        "expected_kind": "none"
+      }
+    ],
+    "expected_totals": {
+      "new": 4900,
+      "expansion": 5000,
+      "contraction": -5000,
+      "churn": -4900
+    },
+    "expected_delta": 0
+  },
+  "churn_rates": [
+    {
+      "start_count": 40,
+      "lost_count": 2,
+      "start_mrr": 400000,
+      "lost_mrr": 19800,
+      "expected_count_bp": 500,
+      "expected_mrr_bp": 495
+    },
+    {
+      "start_count": 0,
+      "lost_count": 0,
+      "start_mrr": 0,
+      "lost_mrr": 0,
+      "expected_count_bp": 0,
+      "expected_mrr_bp": 0
+    }
+  ]
+}
