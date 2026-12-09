@@ -26,8 +26,8 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 
 | Tabela | Campos principais | Observação |
 |---|---|---|
-| `companies` | id, uuid, name, legal_name, cnpj, settings (JSON: fuso, tributo padrão, dias de alerta) | Tenant |
-| `users` | id, uuid, company_id (nulo = admin da plataforma), role_id (nulo para admin da plataforma), is_platform_admin, name, email, password, must_change_password, temporary_password_expires_at, password_changed_at, active, last_login_at | Senha provisória sem e-mail (M6b): mostrada uma vez, 7 dias, troca obrigatória |
+| `companies` | id, uuid, name, legal_name, cnpj, phone, phone_is_whatsapp, settings (JSON: fuso, tributo padrão, dias de alerta) | Tenant; telefone opcional com caixa WhatsApp (A05) |
+| `users` | id, uuid, company_id (nulo = admin da plataforma), role_id (nulo para admin da plataforma), is_platform_admin, name, email, phone, phone_is_whatsapp, password, must_change_password, temporary_password_expires_at, password_changed_at, active, last_login_at | Telefone opcional com caixa WhatsApp (A05). Senha provisória sem e-mail (M6b): mostrada uma vez, 7 dias, troca obrigatória |
 | `roles` | id, uuid, company_id, name, description, is_system_admin | Perfis da empresa; Admin, Gestor, Operador criados por padrão (ADR-0012) |
 | `role_permissions` | role_id, module, action | `action` ∈ view, create, update, delete, export |
 | `user_permission_overrides` | user_id, module, action, effect (`allow`, `deny`) | Ajuste individual sobre o perfil |
@@ -35,7 +35,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `segments` | id, uuid, company_id, name | |
 | `products` | id, uuid, company_id, segment_id, name, type (`product`, `service`), unit, description, specification | Termo de referência |
 | `suppliers` | id, uuid, company_id, name, legal_name, cnpj, active | |
-| `supplier_contacts` | id, uuid, company_id, supplier_id, name, phone, mobile, email, is_primary | 1:N (ADR-0005) |
+| `supplier_contacts` | id, uuid, company_id, supplier_id, name, phone, phone_is_whatsapp, mobile, email, is_primary | 1:N (ADR-0005); link `wa.me` só com a caixa marcada e número válido (A05) |
 | `product_supplier` | product_id, supplier_id | N:M |
 | `quotes` | id, uuid, company_id, number (ORC-NNNN por empresa), supplier_id, supplier_contact_id, product_id, tender_item_id (nulo), requested_by, answered_by, requested_at (data), reference_quantity, unit, target_price, target_lead_time_days, target_freight, status (`awaiting`, `answered`), price, lead_time_days, freight, tax_pct, valid_until, answered_at (data), response_days, datasheet_path, datasheet_original_name, datasheet_size | ADR-0008; um orçamento por fornecedor; PDF na cota única da empresa |
 | `price_simulations` | id, uuid, company_id, title, product_id, quote_id (nulo), tender_item_id (nulo), quantity, cost, tax_pct, freight (por unidade), margin_pct, reference_price, final_price (teto ao centavo), net_margin (R$ por unidade), worth_it, calculation_version, created_by, updated_by | ADR-0007; servidor recalcula ao salvar |
@@ -81,6 +81,7 @@ Um módulo por vez, pelo fluxo do ADR-0015. Plano detalhado de cada módulo em `
 | M3 Orçamentos | Solicitar, devolutiva com PDF, comparativo por produto | ADR-0008 | Após M2 |
 | M4 Calculadora | Simulação com a fórmula visível, salvar, partir de orçamento | ADR-0007 | Após M3 |
 | M5 Resultado e pós-venda | **M5a (aceito):** resultado por item, empenho com itens. **M5b (aceito):** compra por item, margens bruta e calculada, consolidado. **Pausado:** NF, margem tributada, CSV | ADR-0010 | M5a e M5b aceitos em 02/12/2026 |
+| A05 Link do WhatsApp (09/12/2026) | Caixa "Este número é WhatsApp" nos telefones (contato do fornecedor, usuário e empresa) com link `wa.me` gerado por `WhatsAppLink` a partir dos dígitos | Plano em `docs/modulos/A05-link-whatsapp.md` | **Aceito e no main (09/12/2026)** |
 | A03 Retomada (03/12/2026) | NF e margem tributada (R9/R11/R12 com Δ estimado × real), CSV do pós-venda, alertas por e-mail (resumo diário na fila) e anexos do empenho e da NF | ADR-0010, ADR-0012 | Aceito em 03/12/2026 |
 | M6 Dashboard e configurações | **M6a (aceito):** painel com 6 cartões e alertas no sistema, entrada numérica brasileira, recebimento da compra. **M6b (aceito):** perfis, usuários com senha provisória, ajustes individuais, empresas da plataforma. **Pausado:** alertas por e-mail | ADR-0012 | Aceito em 02/12/2026 |
 | M7 Identidade visual | Verde no tom do Palmeiras (`#006437`), só a cor, sem escudo nem marca | ADR-0011 | **Aceito em 02/12/2026** |
