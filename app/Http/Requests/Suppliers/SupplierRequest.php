@@ -108,13 +108,13 @@ class SupplierRequest extends FormRequest
             ],
             'active' => ['sometimes', 'boolean'],
             'contacts' => ['sometimes', 'array', 'max:20'],
-            'contacts.*' => ['array:uuid,name,phone,phone_is_whatsapp,mobile,email'],
+            'contacts.*' => ['array:uuid,name,phone,mobile,mobile_is_whatsapp,email'],
             'contacts.*.uuid' => $editing
                 ? ['nullable', 'uuid', 'distinct', Rule::exists('supplier_contacts', 'uuid')->where('supplier_id', $current->getKey())]
                 : ['prohibited'],
             'contacts.*.name' => ['required', 'string', 'max:120'],
             'contacts.*.phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9()+\-\s]+$/'],
-            'contacts.*.phone_is_whatsapp' => ['nullable', 'boolean'],
+            'contacts.*.mobile_is_whatsapp' => ['nullable', 'boolean'],
             'contacts.*.mobile' => ['nullable', 'string', 'max:20', 'regex:/^[0-9()+\-\s]+$/'],
             'contacts.*.email' => ['nullable', 'string', 'email:rfc', 'max:190'],
             'primary_contact' => ['nullable', 'integer', 'min:0'],

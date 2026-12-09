@@ -22,22 +22,22 @@ function whatsappPayload(array $contact): array
 }
 
 it('stores the WhatsApp flag per contact, unchecked by default', function () {
-    $this->actingAs($this->admin)->post(route('suppliers.store'), whatsappPayload(['name' => 'Ana', 'phone' => '(11) 91234-5678']))->assertSessionHasNoErrors();
-    expect(SupplierContact::withoutGlobalScopes()->value('phone_is_whatsapp'))->toBeFalse();
+    $this->actingAs($this->admin)->post(route('suppliers.store'), whatsappPayload(['name' => 'Ana', 'mobile' => '(11) 91234-5678']))->assertSessionHasNoErrors();
+    expect(SupplierContact::withoutGlobalScopes()->value('mobile_is_whatsapp'))->toBeFalse();
 
     $supplier = Supplier::query()->firstOrFail();
     $this->actingAs($this->admin)->put(route('suppliers.update', $supplier), whatsappPayload([
-        'name' => 'Ana', 'phone' => '(11) 91234-5678', 'phone_is_whatsapp' => '1',
+        'name' => 'Ana', 'phone' => '(11) 3000-0000', 'mobile' => '(11) 91234-5678', 'mobile_is_whatsapp' => '1',
     ]))->assertSessionHasNoErrors();
 
-    expect(SupplierContact::withoutGlobalScopes()->value('phone_is_whatsapp'))->toBeTrue();
+    expect(SupplierContact::withoutGlobalScopes()->value('mobile_is_whatsapp'))->toBeTrue();
 });
 
 it('shows the wa.me link only for a marked, valid phone', function () {
     $supplier = Supplier::factory()->create(['company_id' => $this->company->id]);
     SupplierContact::factory()->create([
         'company_id' => $this->company->id, 'supplier_id' => $supplier->id, 'name' => 'Ana',
-        'phone' => '+55 11 91234-5678', 'phone_is_whatsapp' => true, 'is_primary' => true,
+        'mobile' => '+55 11 91234-5678', 'mobile_is_whatsapp' => true, 'is_primary' => true,
     ]);
 
     $this->actingAs($this->admin)->get(route('suppliers.show', $supplier))
@@ -49,7 +49,7 @@ it('shows no link and no error for a marked but invalid phone', function () {
     $supplier = Supplier::factory()->create(['company_id' => $this->company->id]);
     SupplierContact::factory()->create([
         'company_id' => $this->company->id, 'supplier_id' => $supplier->id, 'name' => 'Ana',
-        'phone' => 'abc', 'phone_is_whatsapp' => true, 'is_primary' => true,
+        'mobile' => 'abc', 'mobile_is_whatsapp' => true, 'is_primary' => true,
     ]);
 
     $this->actingAs($this->admin)->get(route('suppliers.show', $supplier))
@@ -99,7 +99,7 @@ it('makes the primary contact phone in the supplier list open WhatsApp when mark
     $supplier = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Lista WA']);
     SupplierContact::factory()->create([
         'company_id' => $this->company->id, 'supplier_id' => $supplier->id, 'name' => 'Ana Lista',
-        'phone' => '(11) 91234-5678', 'mobile' => null, 'phone_is_whatsapp' => true, 'is_primary' => true,
+        'phone' => '(11) 3000-0000', 'mobile' => '(11) 91234-5678', 'mobile_is_whatsapp' => true, 'is_primary' => true,
     ]);
 
     $this->actingAs($this->admin)->get(route('suppliers.index'))
@@ -111,7 +111,7 @@ it('keeps the supplier list phone as plain text when the phone is not marked', f
     $supplier = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Lista sem WA']);
     SupplierContact::factory()->create([
         'company_id' => $this->company->id, 'supplier_id' => $supplier->id, 'name' => 'Bruno Lista',
-        'phone' => '(11) 91234-5678', 'phone_is_whatsapp' => false, 'is_primary' => true,
+        'phone' => '(11) 3000-0000', 'mobile' => '(11) 91234-5678', 'mobile_is_whatsapp' => false, 'is_primary' => true,
     ]);
 
     $this->actingAs($this->admin)->get(route('suppliers.index'))->assertOk()->assertDontSee('wa.me/', false);

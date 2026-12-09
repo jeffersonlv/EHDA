@@ -102,13 +102,10 @@
                                     <span class="flex flex-col">
                                         <span class="font-medium">{{ $contact->name }}</span>
                                         @if ($contact->displayPhone())
-                                            @if ($contact->whatsappUrl() && ! $contact->mobile)
-                                                <a href="{{ $contact->whatsappUrl() }}" target="_blank" rel="noopener noreferrer" class="link whitespace-nowrap text-xs tabular-nums" aria-label="{{ __('phones.open_whatsapp') }}: {{ $contact->phone }}">{{ $contact->phone }}</a>
+                                            @if ($contact->whatsappUrl())
+                                                <a href="{{ $contact->whatsappUrl() }}" target="_blank" rel="noopener noreferrer" class="link whitespace-nowrap text-xs tabular-nums" aria-label="{{ __('phones.open_whatsapp') }}: {{ $contact->mobile }}">{{ $contact->mobile }}</a>
                                             @else
                                                 <span class="whitespace-nowrap text-xs text-ink-muted tabular-nums">{{ $contact->displayPhone() }}</span>
-                                                @if ($contact->whatsappUrl())
-                                                    <a href="{{ $contact->whatsappUrl() }}" target="_blank" rel="noopener noreferrer" class="link whitespace-nowrap text-xs" aria-label="{{ __('phones.open_whatsapp') }}: {{ $contact->phone }}">{{ __('phones.open_whatsapp_short') }}</a>
-                                                @endif
                                             @endif
                                         @endif
                                     </span>

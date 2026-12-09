@@ -30,17 +30,17 @@
                 @if ($message)
                     <p id="{{ $id }}-error" class="field-error">{{ $message }}</p>
                 @endif
+                @if ($field === 'mobile')
+                    @php $whatsappHref = \App\Support\WhatsAppLink::url($contact['mobile'] ?? null, ! empty($contact['mobile_is_whatsapp'])); @endphp
+                    <label class="mt-2 inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
+                        <input type="checkbox" name="contacts[{{ $index }}][mobile_is_whatsapp]" value="1" class="checkbox" @checked(! empty($contact['mobile_is_whatsapp'])) @disabled(! $canSave)>
+                        <span>{{ __('phones.is_whatsapp') }}</span>
+                    </label>
+                    @if ($whatsappHref)
+                        <a href="{{ $whatsappHref }}" target="_blank" rel="noopener noreferrer" class="link mt-1 inline-block text-sm">{{ __('phones.open_whatsapp') }}</a>
+                    @endif
+                @endif
             </div>
         @endforeach
-    </div>
-    @php $whatsappHref = \App\Support\WhatsAppLink::url($contact['phone'] ?? null, ! empty($contact['phone_is_whatsapp'])); @endphp
-    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <label class="inline-flex min-h-touch items-center gap-2 lg:min-h-[2.5rem]">
-            <input type="checkbox" name="contacts[{{ $index }}][phone_is_whatsapp]" value="1" class="checkbox" @checked(! empty($contact['phone_is_whatsapp'])) @disabled(! $canSave)>
-            <span>{{ __('phones.is_whatsapp') }}</span>
-        </label>
-        @if ($whatsappHref)
-            <a href="{{ $whatsappHref }}" target="_blank" rel="noopener noreferrer" class="link">{{ __('phones.open_whatsapp') }}</a>
-        @endif
     </div>
 </li>

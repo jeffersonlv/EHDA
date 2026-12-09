@@ -25,7 +25,7 @@ class SupplierContact extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['name', 'phone', 'phone_is_whatsapp', 'mobile', 'email'];
+    protected $fillable = ['name', 'phone', 'mobile', 'mobile_is_whatsapp', 'email'];
 
     /**
      * LGPD: a auditoria registra só o nome do campo alterado.
@@ -38,7 +38,7 @@ class SupplierContact extends Model
     {
         return [
             'is_primary' => 'boolean',
-            'phone_is_whatsapp' => 'boolean',
+            'mobile_is_whatsapp' => 'boolean',
         ];
     }
 
@@ -66,10 +66,10 @@ class SupplierContact extends Model
     }
 
     /**
-     * Link wa.me do campo telefone (a caixa é só dele). Não depende do celular exibido nas listas.
+     * Link wa.me do celular, quando a caixa "Este número é WhatsApp" do celular está marcada.
      */
     public function whatsappUrl(): ?string
     {
-        return WhatsAppLink::url($this->phone, (bool) $this->phone_is_whatsapp);
+        return WhatsAppLink::url($this->mobile, (bool) $this->mobile_is_whatsapp);
     }
 }

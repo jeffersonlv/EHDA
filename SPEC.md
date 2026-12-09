@@ -37,7 +37,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `segments` | id, uuid, company_id, name | |
 | `products` | id, uuid, company_id, segment_id, name, type (`product`, `service`), unit, description, specification | Termo de referência |
 | `suppliers` | id, uuid, company_id, name, legal_name, cnpj, active | |
-| `supplier_contacts` | id, uuid, company_id, supplier_id, name, phone, phone_is_whatsapp, mobile, email, is_primary | 1:N (ADR-0005); link `wa.me` só com a caixa marcada e número válido (A05) |
+| `supplier_contacts` | id, uuid, company_id, supplier_id, name, phone, mobile, mobile_is_whatsapp, email, is_primary | 1:N (ADR-0005); link `wa.me` no celular, só com a caixa "Este número é WhatsApp" marcada e número válido (A05) |
 | `product_supplier` | product_id, supplier_id | N:M |
 | `quotes` | id, uuid, company_id, number (ORC-NNNN por empresa), supplier_id, supplier_contact_id, product_id, tender_item_id (nulo), requested_by, answered_by, requested_at (data), reference_quantity, unit, target_price, target_lead_time_days, target_freight, status (`awaiting`, `answered`), price, lead_time_days, freight, tax_pct, valid_until, answered_at (data), response_days, datasheet_path, datasheet_original_name, datasheet_size | ADR-0008; um orçamento por fornecedor; PDF na cota única da empresa |
 | `price_simulations` | id, uuid, company_id, title, product_id, quote_id (nulo), tender_item_id (nulo), quantity, cost, tax_pct, freight (por unidade), margin_pct, reference_price, final_price (teto ao centavo), net_margin (R$ por unidade), worth_it, calculation_version, created_by, updated_by | ADR-0007; servidor recalcula ao salvar |
