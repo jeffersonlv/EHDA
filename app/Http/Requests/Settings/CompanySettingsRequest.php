@@ -21,6 +21,8 @@ class CompanySettingsRequest extends FormRequest
         return [
             'document_alert_days' => ['required', 'integer', 'min:1', 'max:365'],
             'timezone' => ['required', 'string', Rule::in(DateTimeZone::listIdentifiers())],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9()+\-\s]+$/'],
+            'phone_is_whatsapp' => ['nullable', 'boolean'],
         ];
     }
 }

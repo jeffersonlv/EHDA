@@ -27,6 +27,14 @@
                     <x-form.input name="email" type="email" :label="__('settings.users.fields.email')" :value="old('email')" required maxlength="190" autocomplete="off" :hint="__('settings.users.email_hint')" />
                 @endif
 
+                <div class="min-w-0">
+                    <x-form.input name="phone" type="tel" :label="__('phones.phone')" :value="old('phone', $target->phone)" maxlength="20" autocomplete="off" />
+                    <label class="mt-2 inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
+                        <input type="checkbox" name="phone_is_whatsapp" value="1" class="checkbox" @checked(old('phone_is_whatsapp', $target->phone_is_whatsapp))>
+                        <span>{{ __('phones.is_whatsapp') }}</span>
+                    </label>
+                </div>
+
                 @if ($onlyAdmin || $isSelf)
                     <div class="span-full min-w-0">
                         <input type="hidden" name="role" value="{{ $currentRole }}">

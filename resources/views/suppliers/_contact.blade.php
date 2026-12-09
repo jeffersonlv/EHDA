@@ -33,4 +33,14 @@
             </div>
         @endforeach
     </div>
+    @php $whatsappHref = \App\Support\WhatsAppLink::url($contact['phone'] ?? null, ! empty($contact['phone_is_whatsapp'])); @endphp
+    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <label class="inline-flex min-h-touch items-center gap-2 lg:min-h-[2.5rem]">
+            <input type="checkbox" name="contacts[{{ $index }}][phone_is_whatsapp]" value="1" class="checkbox" @checked(! empty($contact['phone_is_whatsapp'])) @disabled(! $canSave)>
+            <span>{{ __('phones.is_whatsapp') }}</span>
+        </label>
+        @if ($whatsappHref)
+            <a href="{{ $whatsappHref }}" target="_blank" rel="noopener noreferrer" class="link">{{ __('phones.open_whatsapp') }}</a>
+        @endif
+    </div>
 </li>

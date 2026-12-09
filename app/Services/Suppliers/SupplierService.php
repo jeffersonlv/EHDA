@@ -123,6 +123,7 @@ class SupplierService
             $contact->fill([
                 'name' => $row['name'],
                 'phone' => $row['phone'] ?? null,
+                'phone_is_whatsapp' => (bool) ($row['phone_is_whatsapp'] ?? false),
                 'mobile' => $row['mobile'] ?? null,
                 'email' => $row['email'] ?? null,
             ]);

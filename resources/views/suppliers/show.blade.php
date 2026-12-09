@@ -19,7 +19,7 @@
         $contacts = [];
         $primaryIndex = null;
     } else {
-        $contacts = $supplier->contacts->map(fn ($c) => ['uuid' => $c->uuid, 'name' => $c->name, 'phone' => $c->phone, 'mobile' => $c->mobile, 'email' => $c->email, 'is_primary' => $c->is_primary])->all();
+        $contacts = $supplier->contacts->map(fn ($c) => ['uuid' => $c->uuid, 'name' => $c->name, 'phone' => $c->phone, 'phone_is_whatsapp' => $c->phone_is_whatsapp, 'mobile' => $c->mobile, 'email' => $c->email, 'is_primary' => $c->is_primary])->all();
         $primaryIndex = collect($contacts)->search(fn ($c) => $c['is_primary']);
         $primaryIndex = $primaryIndex === false ? null : $primaryIndex;
     }
