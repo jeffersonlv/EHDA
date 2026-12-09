@@ -24,6 +24,7 @@ class McpToken extends Model
             'expires_at' => 'datetime',
             'last_used_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'refresh_expires_at' => 'datetime',
         ];
     }
 

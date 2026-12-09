@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Oauth\OauthAuthorizeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -73,4 +74,15 @@ Route::middleware(['auth', 'company'])->group(function () {
     //     Route::get('/tenders', ...)->middleware('can:tenders.view')->name('tenders.index');   // M2
     //     Route::get('/tenders/{tender}', ...)->name('tenders.show');                            // policy: TenderPolicy@view
     // });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Consentimento do OAuth do MCP (A07): só o Admin da empresa, com login.
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'company', 'can:manage-company'])->group(function () {
+    Route::get('/oauth/authorize', [OauthAuthorizeController::class, 'show'])->name('oauth.authorize');
+    Route::post('/oauth/authorize', [OauthAuthorizeController::class, 'approve'])->name('oauth.authorize.approve');
 });

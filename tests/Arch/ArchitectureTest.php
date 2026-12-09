@@ -15,6 +15,10 @@ arch('models outside the allowlist use BelongsToCompany and HasPublicUuid')
         'App\Models\Company',
         'App\Models\User',
         'App\Models\AuditLog',
+        // OAuth do MCP (A07): clientes são da plataforma e o código é lido no endpoint de token, sem usuário
+        // logado (o escopo global não se aplica). A empresa vem do código, validado por hash e PKCE.
+        'App\Models\OauthClient',
+        'App\Models\OauthAuthCode',
         // Financeiro da plataforma (A06): tabelas da plataforma, lidas só pelo admin da plataforma (RF8).
         'App\Models\SubscriptionEvent',
         'App\Models\PlatformExpense',

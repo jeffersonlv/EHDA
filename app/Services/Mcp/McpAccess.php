@@ -2,6 +2,7 @@
 
 namespace App\Services\Mcp;
 
+use App\Http\Controllers\Oauth\OauthMetadataController;
 use App\Models\Company;
 use App\Models\McpToken;
 use App\Models\User;
@@ -32,6 +33,11 @@ class McpAccess
         $token = $plain === null || $plain === '' ? null : app(McpTokenService::class)->findUsable($plain, $now);
 
         if ($token === null) {
+            return $this->denied(401, 'token_invalid');
+        }
+
+        // Token emitido por OAuth só vale para este servidor (audience, RFC 8707; A07).
+        if ($token->audience !== null && $token->audience !== OauthMetadataController::resource()) {
             return $this->denied(401, 'token_invalid');
         }
 
