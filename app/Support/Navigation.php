@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\Module;
 use App\Models\User;
 use App\Services\Permissions\PermissionResolver;
+use App\Services\Plans\PlanService;
 use App\Services\Support\Impersonation;
 use Illuminate\Support\Facades\Route;
 
@@ -74,6 +75,22 @@ class Navigation
         }
 
         return $this->permissions->allows($user, $module instanceof Module ? $module : Module::from($module));
+    }
+
+    /**
+     * Itens bloqueados (vitrine, RA22): aparecem sem link para quem não tem o recurso no plano.
+     *
+     * @return list<array{label: string, hint: string}>
+     */
+    public function locked(User $user): array
+    {
+        $company = $user->company;
+
+        if ($company === null || app(PlanService::class)->features($company)->mcp()) {
+            return [];
+        }
+
+        return [['label' => __('plans.nav.connect_ia'), 'hint' => __('plans.nav.connect_ia_hint')]];
     }
 
     /**

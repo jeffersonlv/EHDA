@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Schedule;
 |
 */
 
+// A04a (RA3 revista): suspende empresas com pagamento em atraso além de 10 dias. Só suspende.
+Schedule::command('ehda:suspend-overdue-companies')->dailyAt('03:30')->withoutOverlapping();
+
 // LGPD (P12): IP da auditoria apagado depois de 90 dias.
 Schedule::command('ehda:anonymize-audit-ips')->dailyAt('03:17')->withoutOverlapping();
 
