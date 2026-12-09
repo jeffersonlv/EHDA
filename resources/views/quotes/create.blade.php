@@ -48,7 +48,7 @@
             <x-empty-state :title="__('quotes.pick_product_title')" :text="__('quotes.pick_product_text')" icon="quotes" />
         </section>
     @else
-        <form id="quote-form" method="POST" action="{{ route('quotes.store') }}" class="flex flex-col gap-5" novalidate
+        <form id="quote-form" method="POST" action="{{ route('quotes.store') }}" class="flex flex-col gap-5" novalidate data-draft="quote-create" data-draft-notice="{{ __('app.ux.draft_restored') }}"
             x-data="quoteSuppliers" x-on:change="count"
             data-label-none="{{ __('quotes.create_none') }}" data-label-one="{{ __('quotes.create_one') }}" data-label-count="{{ __('quotes.create_count', ['count' => ':count']) }}">
             @csrf

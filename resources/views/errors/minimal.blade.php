@@ -20,6 +20,7 @@
         <x-logo />
         <p class="font-display text-6xl font-bold text-brand-700">@yield('code')</p>
         <h1 class="text-xl font-semibold">@yield('message')</h1>
+        @yield('actions')
         <a class="link inline-flex min-h-touch items-center" href="{{ url('/') }}">{{ __('app.errors.home') }}</a>
     </main>
 </body>

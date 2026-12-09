@@ -22,7 +22,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($roles as $role)
+                @forelse ($roles as $role)
                     <tr>
                         <td data-label="{{ __('settings.roles.columns.name') }}" class="cell-main">
                             <span class="flex flex-wrap items-center gap-2">
@@ -42,7 +42,13 @@
                             @endif
                         </td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr>
+                        <td colspan="4">
+                            <x-empty-state :title="__('settings.roles.empty_title')" :text="__('settings.roles.empty_text')" />
+                        </td>
+                    </tr>
+                @endforelse
             </tbody>
         </table>
     </section>

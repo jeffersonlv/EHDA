@@ -1,6 +1,6 @@
 # Padrões de estado e UX do sistema
 
-**Status:** planejamento. Nada implementado. Nenhuma linha de código foi alterada.
+**Status:** P1 implementado (09/12/2026): trava de envio duplo em todos os formulários de escrita (`resources/js/forms.js`), sessão expirada (419) com botão Entrar de novo e página de origem guardada, estado vazio em Perfis, rascunho local nos formulários de criação de edital e cotação. P2 (soft delete e desfazer) ainda não implementado. Auditoria no navegador (seção 5) ainda não executada.
 **Base:** leitura do código em `main` (commit `ad346cf`), em 09/12/2026. Os pontos marcados como "a testar" ainda não foram verificados no navegador; a verificação fica no plano de auditoria (seção 5).
 
 ## 1. Resumo

@@ -1,4 +1,5 @@
 import './bootstrap';
+import { initFormGuards } from './forms.js';
 // Build CSP do Alpine: não usa eval/new Function, compatível com "script-src 'self'".
 import Alpine from '@alpinejs/csp';
 import { autoSubmit, confirmSubmit, contactList, credentialCopy, documentPicker, invoiceForm, linkPicker, navDrawer, overrideSelect, passwordToggle, permissionMatrix, priceCalculator, quoteSuppliers, resultForm, commitmentItems, pickerDirective, quickCreate, sessionWarning, tenderItems, userMenu } from './components.js';
@@ -26,3 +27,4 @@ Alpine.data('credentialCopy', credentialCopy);
 
 window.Alpine = Alpine;
 Alpine.start();
+initFormGuards();

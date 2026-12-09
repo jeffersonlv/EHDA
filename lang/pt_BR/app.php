@@ -110,12 +110,17 @@ return [
         'page' => 'Página :current de :last',
     ],
 
+    'ux' => [
+        'busy' => 'Salvando…',
+        'draft_restored' => 'Recuperamos o que você tinha digitado. Confira e salve de novo.',
+        'login_again' => 'Entrar de novo',
+    ],
     'errors' => [
         'home' => 'Voltar ao início',
         '401' => 'Não autorizado',
         '403' => 'Acesso negado',
         '404' => 'Página não encontrada',
-        '419' => 'Página expirada. Volte e tente de novo.',
+        '419' => 'Página expirada. Sua sessão terminou por segurança: entre de novo para continuar.',
         '405' => 'Ação não permitida nesta página.',
         '4xx' => 'Não foi possível concluir a solicitação.',
         '5xx' => 'Erro no servidor',

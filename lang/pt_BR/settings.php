@@ -68,6 +68,7 @@ return [
         'name_taken' => 'Já existe um perfil com este nome.',
         'matrix_invalid' => 'Permissão inválida na matriz.',
         'empty_title' => 'Nenhum perfil',
+        'empty_text' => 'Crie um perfil para definir o que cada usuário pode fazer na empresa.',
         'flash' => [
             'created' => 'Perfil criado.',
             'updated' => 'Perfil salvo.',

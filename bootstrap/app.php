@@ -18,6 +18,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -93,6 +94,29 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return back()->withInput($request->except(['password', 'current_password', 'password_confirmation']))->with('error', $e->getMessage());
         });
+
+        // Sessão expirada num formulário (419): a página de erro leva a entrar de novo e lembra a página de origem
+        // (mesmo host). O login já devolve à página pedida (QA-02). Em JSON, segue o padrão do framework.
+        $renderSessionExpired = function (Request $request) {
+            if ($request->expectsJson() || ! $request->hasSession()) {
+                return null;
+            }
+
+            $parts = parse_url((string) $request->headers->get('referer', ''));
+
+            if (is_array($parts) && ($parts['host'] ?? null) === $request->getHost()) {
+                $path = '/'.ltrim((string) ($parts['path'] ?? '/'), '/');
+
+                if (! str_starts_with($path, '//')) {
+                    $request->session()->put('url.intended', $path.(isset($parts['query']) ? '?'.$parts['query'] : ''));
+                }
+            }
+
+            return response()->view('errors.419', [], 419);
+        };
+
+        // O framework converte o 419 em HttpException antes de chamar os renderizadores: casa-se pelo status.
+        $exceptions->render(fn (HttpException $e, Request $request) => $e->getStatusCode() === 419 ? $renderSessionExpired($request) : null);
 
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->expectsJson());
 
