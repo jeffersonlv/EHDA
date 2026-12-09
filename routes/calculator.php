@@ -15,7 +15,7 @@ Route::middleware(['auth', 'company'])->prefix('calculator')->name('price-simula
     Route::get('/', [PriceSimulationController::class, 'index'])->can('viewAny', PriceSimulation::class)->name('index');
     Route::post('/preview', [PriceSimulationController::class, 'preview'])->can('viewAny', PriceSimulation::class)->name('preview');
     Route::get('/simulations', [PriceSimulationController::class, 'saved'])->can('viewAny', PriceSimulation::class)->name('saved');
-    Route::get('/simulations/export', [PriceSimulationController::class, 'export'])->can('export', PriceSimulation::class)->middleware('throttle:exports')->name('export');
+    Route::get('/simulations/export', [PriceSimulationController::class, 'export'])->can('export', PriceSimulation::class)->middleware(['throttle:exports', 'plan.exports'])->name('export');
     Route::post('/simulations', [PriceSimulationController::class, 'store'])->can('create', PriceSimulation::class)->name('store');
     Route::get('/simulations/{simulation}', [PriceSimulationController::class, 'show'])->can('view', 'simulation')->name('show');
     Route::put('/simulations/{simulation}', [PriceSimulationController::class, 'update'])->can('update', 'simulation')->name('update');

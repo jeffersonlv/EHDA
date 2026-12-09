@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'company'])->prefix('tenders')->name('tenders.')->group(function () {
     Route::get('/', [TenderController::class, 'index'])->can('viewAny', Tender::class)->name('index');
-    Route::get('/export', [TenderController::class, 'export'])->can('export', Tender::class)->middleware('throttle:exports')->name('export');
+    Route::get('/export', [TenderController::class, 'export'])->can('export', Tender::class)->middleware(['throttle:exports', 'plan.exports'])->name('export');
     Route::get('/create', [TenderController::class, 'create'])->can('create', Tender::class)->name('create');
     Route::post('/', [TenderController::class, 'store'])->can('create', Tender::class)->name('store');
     Route::get('/{tender}', [TenderController::class, 'show'])->can('view', 'tender')->name('show');

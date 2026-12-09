@@ -16,6 +16,22 @@ class PlanService
     /** @return array{plan: string, suspended: bool} */
     public function resolve(Company $company, ?CarbonImmutable $now = null): array
     {
+        $detail = $this->detail($company, $now);
+
+        return ['plan' => $detail['plan'], 'suspended' => $detail['suspended']];
+    }
+
+    /**
+     * Exportação CSV e MCP ficam bloqueados durante o prazo de 10 dias (vencimento manual ou atraso). RA32.
+     */
+    public function exportsBlocked(Company $company, ?CarbonImmutable $now = null): bool
+    {
+        return $this->detail($company, $now)['grace'];
+    }
+
+    /** @return array{plan: string, suspended: bool, grace: bool} */
+    private function detail(Company $company, ?CarbonImmutable $now = null): array
+    {
         $now ??= CarbonImmutable::now('UTC');
 
         $rows = Subscription::ofCompany($company)
@@ -24,7 +40,7 @@ class PlanService
             ->map(fn (Subscription $subscription) => $subscription->toResolverRow())
             ->all();
 
-        return PlanResolver::resolve($rows, $now, $company->timezone());
+        return PlanResolver::resolveDetail($rows, $now, $company->timezone());
     }
 
     public function features(Company $company, ?CarbonImmutable $now = null): PlanFeatures

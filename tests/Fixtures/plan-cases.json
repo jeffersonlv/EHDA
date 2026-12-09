@@ -221,6 +221,46 @@
       }
     },
     {
+      "name": "manual Gold vencido há 8 dias: 10 dias de tolerância, ainda não suspenso",
+      "rule": "decisão do Jef: vencido manual = 10 dias de uso sem exportação, depois suspensão",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "gold",
+            "status": "active",
+            "source": "manual",
+            "current_period_end": "2026-12-01T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "gold",
+        "suspended": false
+      }
+    },
+    {
+      "name": "manual Gold vencido há 11 dias: suspenso, plano contratado mantido",
+      "rule": "decisão do Jef: 11º dia suspende",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "gold",
+            "status": "active",
+            "source": "manual",
+            "current_period_end": "2026-11-28T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "gold",
+        "suspended": true
+      }
+    },
+    {
       "name": "sem assinatura (legado) = Diamond",
       "rule": "RA1 + §16 item 2: empresas de hoje permanecem Diamond",
       "input": {

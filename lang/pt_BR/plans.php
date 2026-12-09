@@ -7,6 +7,16 @@ return [
     'stripe_managed' => 'Esta empresa assina pelo Stripe. O plano é definido pela assinatura.',
     'raise_only' => 'Só é possível subir o plano. Para diminuir, a empresa precisa de uma decisão caso a caso.',
     'fields' => ['plan' => 'Plano'],
+    'exports_blocked' => 'Exportações estão indisponíveis enquanto o plano está vencido ou com pagamento em atraso. Regularize com o administrador da plataforma.',
+    'same_plan' => 'Para renovar o mesmo plano, informe a nova data de vencimento. Para subir, escolha um plano maior.',
+    'admin' => [
+        'title' => 'Plano da empresa',
+        'current' => 'Plano atual: :plan.',
+        'ends_on' => 'Vence em :date. Depois de 10 dias sem renovação, a empresa é suspensa.',
+        'ends_on_label' => 'Vencimento (opcional)',
+        'ends_on_hint' => 'Sem data, o plano manual não vence sozinho. Renovar o mesmo plano exige uma data nova.',
+        'save' => 'Salvar plano',
+    ],
     'nav' => [
         'connect_ia' => 'Conectar IA',
         'connect_ia_hint' => 'Conecte a sua IA ao EHDA por MCP. Disponível no plano IA.',

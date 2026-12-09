@@ -5,6 +5,7 @@ namespace App\Services\Plans;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Subscription;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -31,13 +32,16 @@ class PlanManager
     /**
      * Assinatura manual inicial, chamada pela criação da empresa.
      */
-    public function createManual(Company $company, string $plan): Subscription
+    public function createManual(Company $company, string $plan, ?CarbonImmutable $endsOn = null): Subscription
     {
         if (! self::isKnown($plan)) {
             throw new \InvalidArgumentException("Plano desconhecido: {$plan}");
         }
 
-        $subscription = new Subscription(['plan' => $plan, 'status' => 'active', 'source' => 'manual']);
+        // Vencimento = fim do dia escolhido no fuso da empresa. Sem data, o plano manual não vence (RA37).
+        $endsAt = $endsOn === null ? null : CarbonImmutable::parse($endsOn->toDateString().' 23:59:59', $company->timezone())->utc();
+
+        $subscription = new Subscription(['plan' => $plan, 'status' => 'active', 'source' => 'manual', 'current_period_end' => $endsAt]);
         $subscription->company_id = $company->getKey();
         $subscription->save();
 
@@ -47,13 +51,13 @@ class PlanManager
     /**
      * Sobe o plano de uma empresa manual. Recusa descer, repetir ou mexer em empresa que assina pelo Stripe.
      */
-    public function raise(Company $company, string $plan): void
+    public function raise(Company $company, string $plan, ?CarbonImmutable $endsOn = null): void
     {
         if (! self::isKnown($plan)) {
             throw ValidationException::withMessages(['plan' => __('plans.unknown')]);
         }
 
-        DB::transaction(function () use ($company, $plan) {
+        DB::transaction(function () use ($company, $plan, $endsOn) {
             // Trava a empresa: duas trocas simultâneas não podem ler o mesmo plano antigo.
             Company::query()->whereKey($company->getKey())->lockForUpdate()->firstOrFail();
 
@@ -63,8 +67,15 @@ class PlanManager
                 throw ValidationException::withMessages(['plan' => __('plans.stripe_managed')]);
             }
 
-            if (array_search($plan, self::ORDER, true) <= array_search($before, self::ORDER, true)) {
+            $rank = array_search($plan, self::ORDER, true) <=> array_search($before, self::ORDER, true);
+
+            if ($rank < 0) {
                 throw ValidationException::withMessages(['plan' => __('plans.raise_only')]);
+            }
+
+            // Mesmo plano só como renovação: exige uma assinatura manual anterior e a nova data de vencimento.
+            if ($rank === 0 && ($endsOn === null || ! Subscription::ofCompany($company)->where('source', 'manual')->exists())) {
+                throw ValidationException::withMessages(['plan' => __('plans.same_plan')]);
             }
 
             // Mantém uma assinatura corrente só: a manual anterior é encerrada.
@@ -73,12 +84,13 @@ class PlanManager
                 ->whereIn('status', ['active', 'trialing'])
                 ->update(['status' => 'canceled']);
 
-            $this->createManual($company, $plan);
+            $this->createManual($company, $plan, $endsOn);
 
             AuditLog::record('platform.plan_changed', $company, [
                 'before' => $before,
                 'after' => $plan,
                 'source' => 'manual',
+                'ends_on' => $endsOn?->toDateString(),
             ]);
         });
     }

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'company'])->prefix('documents')->name('documents.')->group(function () {
     Route::get('/', [DocumentController::class, 'index'])->can('viewAny', Document::class)->name('index');
-    Route::get('/export', [DocumentController::class, 'export'])->can('export', Document::class)->middleware('throttle:exports')->name('export');
+    Route::get('/export', [DocumentController::class, 'export'])->can('export', Document::class)->middleware(['throttle:exports', 'plan.exports'])->name('export');
     Route::get('/create', [DocumentController::class, 'create'])->can('create', Document::class)->name('create');
     Route::post('/', [DocumentController::class, 'store'])->can('create', Document::class)->middleware('throttle:document-uploads')->name('store');
     Route::get('/{document}/edit', [DocumentController::class, 'edit'])->can('view', 'document')->name('edit');

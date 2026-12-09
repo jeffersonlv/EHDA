@@ -15,9 +15,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'company'])->prefix('quotes')->name('quotes.')->group(function () {
     Route::get('/', [QuoteController::class, 'index'])->can('viewAny', Quote::class)->name('index');
-    Route::get('/export', [QuoteController::class, 'export'])->can('export', Quote::class)->middleware('throttle:exports')->name('export');
+    Route::get('/export', [QuoteController::class, 'export'])->can('export', Quote::class)->middleware(['throttle:exports', 'plan.exports'])->name('export');
     Route::get('/compare', [QuoteComparisonController::class, 'index'])->can('viewAny', Quote::class)->name('compare');
-    Route::get('/compare/export', [QuoteComparisonController::class, 'export'])->can('export', Quote::class)->middleware('throttle:exports')->name('compare.export');
+    Route::get('/compare/export', [QuoteComparisonController::class, 'export'])->can('export', Quote::class)->middleware(['throttle:exports', 'plan.exports'])->name('compare.export');
     Route::get('/create', [QuoteController::class, 'create'])->can('create', Quote::class)->name('create');
     Route::post('/', [QuoteController::class, 'store'])->can('create', Quote::class)->name('store');
     Route::get('/{quote}', [QuoteAnswerController::class, 'show'])->can('view', 'quote')->name('show');

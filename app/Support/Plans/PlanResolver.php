@@ -28,8 +28,21 @@ final class PlanResolver
      */
     public static function resolve(array $subscriptions, CarbonImmutable $now, string $timezone): array
     {
+        $detail = self::resolveDetail($subscriptions, $now, $timezone);
+
+        return ['plan' => $detail['plan'], 'suspended' => $detail['suspended']];
+    }
+
+    /**
+     * Mesmo que resolve(), mais "grace": dentro do prazo de 10 dias após vencimento manual ou atraso,
+     * o plano segue e a exportação CSV e o MCP ficam bloqueados (decisão do Jef).
+     *
+     * @return array{plan: string, suspended: bool, grace: bool}
+     */
+    public static function resolveDetail(array $subscriptions, CarbonImmutable $now, string $timezone): array
+    {
         if ($subscriptions === []) {
-            return ['plan' => self::LEGACY_PLAN, 'suspended' => false];
+            return ['plan' => self::LEGACY_PLAN, 'suspended' => false, 'grace' => false];
         }
 
         // Teste grátis termina no fim do dia local da empresa, não às 00:00 UTC.
@@ -39,6 +52,7 @@ final class PlanResolver
         foreach ($subscriptions as $subscription) {
             $ok = false;
             $suspended = false;
+            $grace = false;
 
             switch ($subscription['status']) {
                 case 'trialing':
@@ -48,6 +62,14 @@ final class PlanResolver
                 case 'active':
                     $end = $subscription['current_period_end'] ?? null;
                     $ok = empty($end) || $now->lt(CarbonImmutable::parse($end));
+
+                    // Vencimento de plano manual: suspende e mantém o plano contratado (decisão do Jef).
+                    if (! $ok && $subscription['source'] === 'manual') {
+                        $ok = true;
+                        $end = CarbonImmutable::parse($end);
+                        $suspended = $now->gte($end->addDays(self::PAST_DUE_TOLERANCE_DAYS));
+                        $grace = ! $suspended;
+                    }
                     break;
 
                 case 'past_due':
@@ -56,16 +78,17 @@ final class PlanResolver
                     // Suspensão não é rebaixamento: o plano contratado segue, só a empresa fica bloqueada.
                     $suspended = ! empty($since)
                         && $now->gte(CarbonImmutable::parse($since)->addDays(self::PAST_DUE_TOLERANCE_DAYS));
+                    $grace = ! $suspended;
                     break;
             }
 
             if ($ok) {
-                $current[] = ['subscription' => $subscription, 'suspended' => $suspended];
+                $current[] = ['subscription' => $subscription, 'suspended' => $suspended, 'grace' => $grace];
             }
         }
 
         if ($current === []) {
-            return ['plan' => self::FALLBACK_PLAN, 'suspended' => false];
+            return ['plan' => self::FALLBACK_PLAN, 'suspended' => false, 'grace' => false];
         }
 
         // RA38: se houver duas correntes, a que veio do Stripe prevalece sobre a manual.
@@ -75,6 +98,7 @@ final class PlanResolver
         return [
             'plan' => $current[0]['subscription']['plan'],
             'suspended' => $current[0]['suspended'],
+            'grace' => $current[0]['grace'],
         ];
     }
 }

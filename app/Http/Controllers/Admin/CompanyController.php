@@ -6,12 +6,15 @@ use App\Enums\CompanyStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CompanyRequest;
 use App\Models\Company;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Auth\PasswordManager;
 use App\Services\Plans\PlanManager;
+use App\Services\Plans\PlanService;
 use App\Services\Platform\CompanyManager;
 use App\Services\Platform\CompanyProvisioner;
 use App\Support\OneTimeCredential;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -61,11 +64,19 @@ class CompanyController extends Controller
     {
         $this->authorize('update', $company);
 
+        $plans = app(PlanService::class);
+        $current = $plans->resolve($company)['plan'];
+        $manual = Subscription::ofCompany($company)->where('source', 'manual')->latest('id')->first();
+
         return view('admin.companies.form', [
             'company' => $company,
             'admins' => User::query()->where('company_id', $company->getKey())
                 ->whereHas('role', fn ($query) => $query->where('is_system_admin', true))
                 ->orderBy('name')->get(),
+            'planOptions' => collect(PlanManager::ORDER)->mapWithKeys(fn (string $p) => [$p => config("plans.plans.{$p}.label")])->all(),
+            'currentPlan' => $current,
+            'currentPlanLabel' => config("plans.plans.{$current}.label"),
+            'manualEndsOn' => $manual?->current_period_end?->setTimezone($company->timezone())->toDateString(),
         ]);
     }
 
@@ -105,9 +116,12 @@ class CompanyController extends Controller
     {
         $this->authorize('update', $company);
 
-        $plan = $request->validate(['plan' => ['required', Rule::in(PlanManager::ORDER)]])['plan'];
+        $data = $request->validate([
+            'plan' => ['required', Rule::in(PlanManager::ORDER)],
+            'ends_on' => ['nullable', 'date_format:Y-m-d', 'after:today'],
+        ]);
 
-        $manager->raise($company, $plan);
+        $manager->raise($company, $data['plan'], isset($data['ends_on']) ? CarbonImmutable::parse($data['ends_on']) : null);
 
         return back()->with('status', __('plans.flash.raised'));
     }

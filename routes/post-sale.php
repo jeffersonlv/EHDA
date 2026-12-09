@@ -53,7 +53,7 @@ Route::middleware(['auth', 'company'])->prefix('tenders')->name('tenders.')->sco
     }
 
     // A03a: exportação CSV do pós-venda do edital (uma linha por item de empenho; colunas financeiras só com Margens).
-    Route::get('/{tender}/post-sale/export', [PostSaleController::class, 'export'])->can('viewPostSale', 'tender')->can('export', CommitmentNote::class)->middleware('throttle:exports')->name('post-sale.export');
+    Route::get('/{tender}/post-sale/export', [PostSaleController::class, 'export'])->can('viewPostSale', 'tender')->can('export', CommitmentNote::class)->middleware(['throttle:exports', 'plan.exports'])->name('post-sale.export');
 
     // M6a: recebimento da compra (Editar em pós-venda, sem "Margens"); a policy da compra decide depois do 404.
     Route::patch('/{tender}/purchases/{commitmentNoteItem}/received', [PurchaseController::class, 'received'])->can('viewPostSale', 'tender')->name('purchases.received');

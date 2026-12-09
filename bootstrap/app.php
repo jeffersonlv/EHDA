@@ -4,6 +4,7 @@ use App\Exceptions\CrossCompanyException;
 use App\Exceptions\DeletionBlockedException;
 use App\Exceptions\LastAdminException;
 use App\Exceptions\ProtectedRoleException;
+use App\Http\Middleware\BlockExportsDuringGrace;
 use App\Http\Middleware\EnforceImpersonation;
 use App\Http\Middleware\EnforceRememberLifetime;
 use App\Http\Middleware\EnsurePasswordChanged;
@@ -55,6 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'company' => EnsureUserBelongsToCompany::class,
             'acting-company' => SetActingCompany::class,
+            'plan.exports' => BlockExportsDuringGrace::class,
         ]);
 
         // ADR-0016: a empresa da URL é definida antes de {role}/{user} serem resolvidos.
