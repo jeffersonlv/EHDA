@@ -8,6 +8,8 @@ return [
     ],
 
     'companies' => [
+        'plan' => 'Plano',
+        'all_plans' => 'Todos os planos',
         'title' => 'Empresas',
         'subtitle' => 'Empresas clientes do EHDA.',
         'name' => 'Empresa',

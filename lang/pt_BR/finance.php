@@ -52,6 +52,10 @@ return [
         'apply' => 'Recalcular',
         'premises' => 'Premissas: MRR inicial :start, ticket médio :ticket por empresa nova. O contratado não tem churn nem vendas novas.',
     ],
+    'trial' => [
+        'until' => 'Teste grátis no Diamond até :date. Depois disso, cai para o plano escolhido ou para Silver se nada for agendado.',
+        'scheduled' => 'Começa a cobrar no fim do teste: :plan.',
+    ],
     'prices' => [
         'title' => 'Tabela de preços (R$ por ciclo)',
         'hint' => 'Preço de lista usado ao criar ou trocar um plano. Mudar o preço não altera assinaturas já contratadas.',

@@ -88,8 +88,13 @@ class CompanyController extends Controller
         $current = app(PlanService::class)->resolve($company)['plan'];
         $manual = Subscription::ofCompany($company)->where('source', 'manual')->latest('id')->first();
 
+        $trial = Subscription::ofCompany($company)->where('status', 'trialing')->latest('id')->first();
+        $scheduled = Subscription::ofCompany($company)->where('status', 'scheduled')->latest('id')->first();
+
         return view('admin.companies.plan', [
             'company' => $company,
+            'trialEndsOn' => $trial?->trial_ends_on?->toDateString(),
+            'scheduledPlan' => $scheduled?->plan ? config("plans.plans.{$scheduled->plan}.label") : null,
             'planOptions' => collect(PlanManager::ORDER)->mapWithKeys(fn (string $p) => [$p => config("plans.plans.{$p}.label")])->all(),
             'currentPlan' => $current,
             'currentPlanLabel' => config("plans.plans.{$current}.label"),

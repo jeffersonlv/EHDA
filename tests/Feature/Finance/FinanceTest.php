@@ -296,3 +296,29 @@ it('shows the plan as its own tab on the company screen, only to the platform ad
 
     $this->actingAs(companyAdminFor($company))->get(route('admin.companies.plan.edit', $company))->assertNotFound();
 });
+
+it('shows the trial end date and the plan that starts charging on the Plano tab', function () {
+    $company = Company::factory()->create();
+    app(PlanManager::class)->startTrial($company, CarbonImmutable::parse('2027-03-01 10:00:00', 'UTC'));
+    app(PlanManager::class)->scheduleAfterTrial($company, 'gold');
+
+    $this->actingAs(platformAdmin())->get(route('admin.companies.plan.edit', $company))
+        ->assertOk()
+        ->assertSee('01/04/2027')
+        ->assertSee('Começa a cobrar no fim do teste: Gold.');
+});
+
+it('shows each company current plan in the admin list and filters the list by plan', function () {
+    $gold = Company::factory()->create(['name' => 'Empresa Ouro']);
+    app(PlanManager::class)->createManual($gold, 'gold');
+    $silver = Company::factory()->create(['name' => 'Empresa Prata']);
+    app(PlanManager::class)->createManual($silver, 'silver');
+    $admin = platformAdmin();
+
+    $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Empresa Ouro')->assertSee('Gold');
+
+    $this->actingAs($admin)->get(route('admin.dashboard', ['plan' => 'gold']))
+        ->assertOk()
+        ->assertSee('Empresa Ouro')
+        ->assertDontSee('Empresa Prata');
+});

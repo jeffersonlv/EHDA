@@ -20,6 +20,15 @@
                     @endforeach
                 </select>
             </div>
+            <div class="filter-field">
+                <label for="plan" class="field-label">{{ __('admin.companies.plan') }}</label>
+                <select x-picker id="plan" name="plan" class="input">
+                    <option value="">{{ __('admin.companies.all_plans') }}</option>
+                    @foreach ($planOptions as $value => $label)
+                        <option value="{{ $value }}" @selected(($filters['plan'] ?? null) === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
             <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
             @if ($filters !== [])
                 <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.clear') }}</a>
@@ -46,6 +55,7 @@
                         <th scope="col">{{ __('admin.companies.name') }}</th>
                         <th scope="col">{{ __('admin.companies.cnpj') }}</th>
                         <th scope="col">{{ __('admin.companies.users') }}</th>
+                        <th scope="col">{{ __('admin.companies.plan') }}</th>
                         <th scope="col">{{ __('admin.companies.status') }}</th>
                         <th scope="col">{{ __('admin.companies.created_at') }}</th>
                         <th scope="col" class="cell-actions"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
@@ -62,6 +72,7 @@
                             </td>
                             <td data-label="{{ __('admin.companies.cnpj') }}" class="whitespace-nowrap tabular-nums">{{ $company->formattedCnpj() }}</td>
                             <td data-label="{{ __('admin.companies.users') }}" class="tabular-nums">{{ $company->users_count }}</td>
+                            <td data-label="{{ __('admin.companies.plan') }}">{{ $planOptions[$planOf[$company->getKey()]] ?? '' }}</td>
                             <td data-label="{{ __('admin.companies.status') }}">
                                 <span @class(['badge justify-self-start', 'badge-success' => $company->isActive(), 'badge-warning' => ! $company->isActive()])>{{ $company->status->label() }}</span>
                             </td>

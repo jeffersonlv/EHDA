@@ -8,6 +8,12 @@
             <div class="card-body form-grid">
                 <h2 id="company-plan-title" class="section-title span-full">{{ __('plans.admin.title') }}</h2>
                 <p class="span-full text-sm">{{ __('plans.admin.current', ['plan' => $currentPlanLabel]) }}</p>
+                @if ($trialEndsOn)
+                    <p class="span-full text-sm">{{ __('finance.trial.until', ['date' => \Carbon\CarbonImmutable::parse($trialEndsOn)->format('d/m/Y')]) }}</p>
+                @endif
+                @if ($scheduledPlan)
+                    <p class="span-full text-sm">{{ __('finance.trial.scheduled', ['plan' => $scheduledPlan]) }}</p>
+                @endif
                 @if ($manualEndsOn)
                     <p class="span-full text-sm text-ink-muted">{{ __('plans.admin.ends_on', ['date' => \Carbon\CarbonImmutable::parse($manualEndsOn)->format('d/m/Y')]) }}</p>
                 @endif
