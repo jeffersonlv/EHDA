@@ -63,7 +63,14 @@ class UserController extends Controller
 
         $role = Role::query()->where('uuid', $request->validated('role'))->firstOrFail();
 
-        [$user, $password] = $users->create($request->user(), $request->validated('name'), $request->validated('email'), $role);
+        [$user, $password] = $users->create(
+            $request->user(),
+            $request->validated('name'),
+            $request->validated('email'),
+            $role,
+            $request->validated('phone'),
+            (bool) $request->validated('phone_is_whatsapp'),
+        );
 
         OneTimeCredential::flash($request, $user->email, $password, $user->temporary_password_expires_at, route('settings.users.index'));
 
@@ -112,7 +119,7 @@ class UserController extends Controller
             return back()->withInput()->with('error', __('settings.users.cannot_change_own_role'));
         }
 
-        $users->update($user, $request->validated('name'), $role);
+        $users->update($user, $request->validated('name'), $role, $request->validated('phone'), (bool) $request->validated('phone_is_whatsapp'));
 
         return redirect()->route('settings.users.index')->with('status', __('settings.users.flash.updated'));
     }

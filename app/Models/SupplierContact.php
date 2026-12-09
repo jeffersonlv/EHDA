@@ -24,7 +24,7 @@ class SupplierContact extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['name', 'phone', 'mobile', 'email'];
+    protected $fillable = ['name', 'phone', 'phone_is_whatsapp', 'mobile', 'email'];
 
     /**
      * LGPD: a auditoria registra só o nome do campo alterado.
@@ -37,6 +37,7 @@ class SupplierContact extends Model
     {
         return [
             'is_primary' => 'boolean',
+            'phone_is_whatsapp' => 'boolean',
         ];
     }
 

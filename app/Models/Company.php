@@ -58,6 +58,7 @@ class Company extends Model
         return [
             'settings' => 'array',
             'status' => CompanyStatus::class,
+            'phone_is_whatsapp' => 'boolean',
         ];
     }
 

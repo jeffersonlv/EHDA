@@ -36,6 +36,13 @@ class CompanySettingsController extends Controller
         $after = ['document_alert_days' => (int) $request->validated('document_alert_days'), 'timezone' => $request->validated('timezone')];
 
         $company->updateSettings($after);
+
+        // Telefone da empresa não entra na auditoria (LGPD).
+        $phone = $request->validated('phone');
+        $company->phone = $phone === null || trim((string) $phone) === '' ? null : trim((string) $phone);
+        $company->phone_is_whatsapp = $company->phone !== null && (bool) $request->validated('phone_is_whatsapp');
+        $company->save();
+
         $audit->log('company.settings_updated', $company, ['before' => $before, 'after' => $after]);
 
         return back()->with('status', __('settings.company.flash.saved'));

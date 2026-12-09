@@ -23,6 +23,11 @@ class UserRequest extends FormRequest
         if ($this->has('email')) {
             $this->merge(['email' => mb_strtolower(trim((string) $this->input('email')))]);
         }
+
+        if ($this->has('phone')) {
+            $phone = trim((string) $this->input('phone'));
+            $this->merge(['phone' => $phone === '' ? null : $phone]);
+        }
     }
 
     public function messages(): array
@@ -38,6 +43,8 @@ class UserRequest extends FormRequest
     {
         $rules = [
             'name' => ['required', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9()+\-\s]+$/'],
+            'phone_is_whatsapp' => ['nullable', 'boolean'],
             'role' => ['required', 'uuid', Rule::exists('roles', 'uuid')->where('company_id', ActingCompany::idFor($this->user()))],
         ];
 

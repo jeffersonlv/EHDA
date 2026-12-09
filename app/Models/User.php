@@ -77,6 +77,7 @@ class User extends Authenticatable
             'is_platform_admin' => 'boolean',
             'active' => 'boolean',
             'digest_enabled' => 'boolean',
+            'phone_is_whatsapp' => 'boolean',
             'digest_types' => 'array',
             'digest_sent_on' => 'date',
             'must_change_password' => 'boolean',
