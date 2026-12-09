@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'upload_blocked' => 'O plano atual não permite enviar arquivos. Para enviar, fale com o administrador da empresa sobre o plano.',
+    'upload_blocked' => 'Anexos e arquivos estão disponíveis a partir do plano Gold. Peça ao administrador da empresa para assinar um plano pago e liberar o envio.',
     'users_limit' => 'O plano :plan permite até :max usuários ativos. Desative um usuário ou fale com o administrador da empresa sobre o plano.',
     'unknown' => 'Escolha um plano válido.',
     'stripe_managed' => 'Esta empresa assina pelo Stripe. O plano é definido pela assinatura.',
