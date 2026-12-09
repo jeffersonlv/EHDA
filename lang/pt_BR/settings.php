@@ -9,6 +9,7 @@ return [
         'users' => 'Usuários',
         'roles' => 'Perfis e permissões',
         'company' => 'Empresa',
+        'mcp' => 'Conectar minha IA',
     ],
 
     'effective' => [

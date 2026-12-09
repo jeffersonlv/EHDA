@@ -15,7 +15,9 @@ use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
 use App\Models\Tender;
+use App\Services\Mcp\McpTokenService;
 use App\Services\Permissions\PermissionManager;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\DB;
@@ -98,6 +100,9 @@ beforeEach(function () {
     // M6b: perfis entram na varredura (rotas de Configurações com {role}).
     $this->a['role'] = Role::factory()->create(['company_id' => $this->companyA->id, 'name' => 'Perfil Alfa']);
     $this->b['role'] = Role::factory()->create(['company_id' => $this->companyB->id, 'name' => 'Perfil Bravo']);
+    // A04c: tokens do MCP entram na varredura (rota de revogação com {token}).
+    $this->a['mcpToken'] = app(McpTokenService::class)->issue(memberFor($this->companyA), 'Token A', CarbonImmutable::now('UTC')->addDay())['token'];
+    $this->b['mcpToken'] = app(McpTokenService::class)->issue(memberFor($this->companyB), 'Token B', CarbonImmutable::now('UTC')->addDay())['token'];
     // A varredura toca todas as rotas de exportação (mais que 10 por minuto, o limite de produção).
     config(['ehda.rate_limits.exports_per_minute' => 1000]);
 

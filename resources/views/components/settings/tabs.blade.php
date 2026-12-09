@@ -7,7 +7,7 @@
         ? ['company' => route('admin.companies.edit', $routes->company()), 'users' => $routes->url('users.index'), 'roles' => $routes->url('roles.index')]
         : (app(\App\Services\Support\Impersonation::class)::state() !== null
             ? ['company' => route('settings.company.edit')]
-            : ['users' => route('settings.users.index'), 'roles' => route('settings.roles.index'), 'company' => route('settings.company.edit')]);
+            : ['users' => route('settings.users.index'), 'roles' => route('settings.roles.index'), 'company' => route('settings.company.edit'), 'mcp' => route('settings.mcp.index')]);
 @endphp
 @if ($routes->platform())
     <p class="text-sm text-ink-muted">{{ __('admin.companies.in_company') }} <strong class="font-semibold text-ink">{{ $routes->company()->name }}</strong></p>

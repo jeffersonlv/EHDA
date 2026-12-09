@@ -1,7 +1,10 @@
 <?php
 
+use App\Models\McpToken;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Mcp\McpTokenService;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,6 +20,10 @@ beforeEach(function () {
     $this->adminA = companyAdminFor();
     $this->userA = memberFor($this->adminA->company);
     $this->roleA = Role::factory()->create(['company_id' => $this->adminA->company_id, 'name' => 'Perfil da A']);
+
+    // A04c: tokens do MCP das duas empresas (rota de revogação com {token}).
+    $this->tokenA = app(McpTokenService::class)->issue($this->adminA, 'Token A', CarbonImmutable::now('UTC')->addDay())['token'];
+    $this->tokenB = app(McpTokenService::class)->issue($this->adminB, 'Token B', CarbonImmutable::now('UTC')->addDay())['token'];
 });
 
 /**
@@ -35,9 +42,9 @@ function settingsRoutes(): array
     return $routes;
 }
 
-function settingsUrl(string $name, ?Role $role, ?User $user): string
+function settingsUrl(string $name, ?Role $role, ?User $user, ?McpToken $token = null): string
 {
-    return route($name, array_filter(['role' => $role, 'user' => $user]));
+    return route($name, array_filter(['role' => $role, 'user' => $user, 'token' => $token]));
 }
 
 it('answers 404 for every role and user of company B on every settings route', function () {
@@ -46,12 +53,13 @@ it('answers 404 for every role and user of company B on every settings route', f
     foreach (settingsRoutes() as [$name, $method]) {
         $needsRole = str_contains($name, 'roles.') && ! in_array($name, ['settings.roles.index', 'settings.roles.create', 'settings.roles.store'], true);
         $needsUser = str_contains($name, 'users.') && ! in_array($name, ['settings.users.index', 'settings.users.create', 'settings.users.store', 'settings.users.credentials'], true);
+        $needsToken = str_contains($name, 'mcp.revoke');
 
-        if (! $needsRole && ! $needsUser) {
+        if (! $needsRole && ! $needsUser && ! $needsToken) {
             continue;
         }
 
-        $url = settingsUrl($name, $needsRole ? $this->roleB : null, $needsUser ? $this->userB : null);
+        $url = settingsUrl($name, $needsRole ? $this->roleB : null, $needsUser ? $this->userB : null, $needsToken ? $this->tokenB : null);
         $body = ['name' => 'Invadido', 'role' => $this->roleB->uuid, 'active' => 0, 'overrides' => ['quotes' => ['view' => 'deny']], 'matrix' => []];
 
         $this->actingAs($this->adminA)->call($method, $url, $body)->assertNotFound();
@@ -59,7 +67,7 @@ it('answers 404 for every role and user of company B on every settings route', f
         $count++;
     }
 
-    expect($count)->toBe(9);
+    expect($count)->toBe(10);
     expect($this->userB->fresh()->name)->toBe('Usuário da B')->and($this->userB->fresh()->active)->toBeTrue()
         ->and($this->userB->permissionOverrides()->count())->toBe(0)
         ->and(Role::withoutGlobalScopes()->find($this->roleB->id))->not->toBeNull()
@@ -90,7 +98,7 @@ it('answers 403 to non-Admin users on every settings route (own-company records)
     $member = memberFor($this->adminA->company, $role);
 
     foreach (settingsRoutes() as [$name, $method]) {
-        $url = settingsUrl($name, str_contains($name, 'roles.') ? $this->roleA : null, str_contains($name, 'users.') ? $this->userA : null);
+        $url = settingsUrl($name, str_contains($name, 'roles.') ? $this->roleA : null, str_contains($name, 'users.') ? $this->userA : null, str_contains($name, 'mcp.revoke') ? $this->tokenA : null);
 
         $this->actingAs($member)->call($method, $url, ['name' => 'x'])->assertForbidden();
         $this->actingAs($member)->json($method, $url, ['name' => 'x'])->assertForbidden();
@@ -110,7 +118,7 @@ it('answers 404 to the platform admin on every company settings route, and to co
     $platform = platformAdmin();
 
     foreach (settingsRoutes() as [$name, $method]) {
-        $url = settingsUrl($name, str_contains($name, 'roles.') ? $this->roleA : null, str_contains($name, 'users.') ? $this->userA : null);
+        $url = settingsUrl($name, str_contains($name, 'roles.') ? $this->roleA : null, str_contains($name, 'users.') ? $this->userA : null, str_contains($name, 'mcp.revoke') ? $this->tokenA : null);
 
         $this->actingAs($platform)->call($method, $url, ['name' => 'x'])->assertNotFound();
     }
@@ -125,7 +133,7 @@ it('answers 404 to the platform admin on every company settings route, and to co
 
 it('requires login for every settings and admin route', function () {
     foreach (settingsRoutes() as [$name, $method]) {
-        $url = settingsUrl($name, str_contains($name, 'roles.') ? $this->roleA : null, str_contains($name, 'users.') ? $this->userA : null);
+        $url = settingsUrl($name, str_contains($name, 'roles.') ? $this->roleA : null, str_contains($name, 'users.') ? $this->userA : null, str_contains($name, 'mcp.revoke') ? $this->tokenA : null);
 
         $this->call($method, $url)->assertRedirect(route('login'));
     }

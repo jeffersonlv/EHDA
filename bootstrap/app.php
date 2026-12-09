@@ -24,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
+        // A04c: o MCP fica em /mcp, sem sessão nem CSRF (grupo "api", credencial no cabeçalho).
+        api: __DIR__.'/../routes/api.php',
+        apiPrefix: '',
         health: '/up',
         then: function (): void {
             // Um arquivo de rotas por módulo (M1+ acrescenta public-bodies, suppliers…),

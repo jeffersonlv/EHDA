@@ -1,6 +1,6 @@
 # A04c — MCP: comportamento, usos e isolamento de dados
 
-**Status:** só plano (Jef, 07/12/2026). Detalha o item 12 do A04. Nada implementado.
+**Status:** implementado na fase de leitura (09/12/2026). Escrita em duas etapas, financeiro do pós-venda e OAuth ficam para etapas seguintes. Detalha o item 12 do A04. Revisão: `A04c-revisao.md`.
 
 ## 1. Como o MCP se comporta
 - O EHDA expõe um **servidor MCP** em `https://<domínio>/mcp` (HTTPS, requisição e resposta, sem conexão longa; roda na hospedagem atual).

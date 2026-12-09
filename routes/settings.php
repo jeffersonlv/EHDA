@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Settings\CompanySettingsController;
+use App\Http\Controllers\Settings\McpTokenController;
 use App\Http\Controllers\Settings\RoleController;
 use App\Http\Controllers\Settings\UserController;
 use App\Http\Controllers\Settings\UserPermissionController;
@@ -41,4 +42,10 @@ Route::middleware(['auth', 'company'])->prefix('settings')->name('settings.')->s
 
     Route::get('/company', [CompanySettingsController::class, 'edit'])->middleware('can:manage-company')->name('company.edit');
     Route::put('/company', [CompanySettingsController::class, 'update'])->middleware('can:manage-company')->name('company.update');
+
+    // A04c: "Conectar minha IA" (tokens do MCP), só para o Admin da empresa.
+    Route::get('/mcp', [McpTokenController::class, 'index'])->middleware('can:manage-company')->name('mcp.index');
+    Route::post('/mcp', [McpTokenController::class, 'store'])->middleware('can:manage-company')->name('mcp.store');
+    Route::post('/mcp/test', [McpTokenController::class, 'test'])->middleware('can:manage-company')->name('mcp.test');
+    Route::delete('/mcp/{token}', [McpTokenController::class, 'revoke'])->middleware('can:manage-company')->name('mcp.revoke');
 });

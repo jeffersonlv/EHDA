@@ -20,6 +20,8 @@ Permissões (ADR-0012): a empresa cria perfis; cada perfil tem permissões por m
 
 Igual ao Photo Party (ADR-0002, 0003, 0014): Laravel 13 monolito, MySQL, Blade + Alpine.js (`@alpinejs/csp`) + Tailwind 3, Vite com build no CI, fila `database` pelo cron, storage local privado por empresa, SMTP do Hostinger, nenhum serviço externo.
 
+- **A04c (MCP, fase de leitura):** `POST /mcp` com token pessoal, plano IA, bloqueio por atraso e suspensão, auditoria. Ver `docs/modulos/A04c-mcp.md` e `A04c-revisao.md`. Escrita e financeiro do MCP: próximas etapas.
+
 ## 4. Modelo de dados
 
 Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToCompany`. Chaves públicas UUID v4. Valores monetários em `decimal(14,2)`; percentuais em `decimal(5,2)`.

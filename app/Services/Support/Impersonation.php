@@ -5,8 +5,10 @@ namespace App\Services\Support;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\Mcp\McpAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Acesso de suporte ("Acessar como", ADR-0016). A identidade do administrador da plataforma fica só
@@ -83,6 +85,9 @@ class Impersonation
             'company_id' => $target->company_id,
             'started_at' => now()->getTimestamp(),
         ]);
+
+        // A04c §3 item 6: enquanto dura o acesso de suporte, os tokens MCP do usuário acessado não funcionam.
+        Cache::put(McpAccess::supportKey((int) $target->getKey()), true, now()->addMinutes(self::MINUTES));
     }
 
     /**
@@ -105,6 +110,7 @@ class Impersonation
         }
 
         $request->session()->forget(self::KEY);
+        Cache::forget(McpAccess::supportKey((int) $state['user_id']));
 
         if (! $valid || ! $restoreAdmin) {
             // REV9-02: sem girar o remember_token do usuário acessado.
