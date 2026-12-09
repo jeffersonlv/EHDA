@@ -94,3 +94,25 @@ it('saves the phone and WhatsApp flag of a user and rejects letters in the phone
         'phone' => 'telefone',
     ])->assertSessionHasErrors('phone');
 });
+
+it('makes the primary contact phone in the supplier list open WhatsApp when marked', function () {
+    $supplier = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Lista WA']);
+    SupplierContact::factory()->create([
+        'company_id' => $this->company->id, 'supplier_id' => $supplier->id, 'name' => 'Ana Lista',
+        'phone' => '(11) 91234-5678', 'mobile' => null, 'phone_is_whatsapp' => true, 'is_primary' => true,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('suppliers.index'))
+        ->assertSee('https://wa.me/5511912345678', false)
+        ->assertSee('target="_blank"', false);
+});
+
+it('keeps the supplier list phone as plain text when the phone is not marked', function () {
+    $supplier = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Lista sem WA']);
+    SupplierContact::factory()->create([
+        'company_id' => $this->company->id, 'supplier_id' => $supplier->id, 'name' => 'Bruno Lista',
+        'phone' => '(11) 91234-5678', 'phone_is_whatsapp' => false, 'is_primary' => true,
+    ]);
+
+    $this->actingAs($this->admin)->get(route('suppliers.index'))->assertOk()->assertDontSee('wa.me/', false);
+});

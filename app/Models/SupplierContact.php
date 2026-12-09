@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasPublicUuid;
+use App\Support\WhatsAppLink;
 use Database\Factories\SupplierContactFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -62,5 +63,13 @@ class SupplierContact extends Model
     public function displayPhone(): ?string
     {
         return $this->mobile ?: $this->phone;
+    }
+
+    /**
+     * Link wa.me do campo telefone (a caixa é só dele). Não depende do celular exibido nas listas.
+     */
+    public function whatsappUrl(): ?string
+    {
+        return WhatsAppLink::url($this->phone, (bool) $this->phone_is_whatsapp);
     }
 }
