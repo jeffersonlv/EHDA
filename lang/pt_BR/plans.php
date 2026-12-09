@@ -7,6 +7,10 @@ return [
     'stripe_managed' => 'Esta empresa assina pelo Stripe. O plano é definido pela assinatura.',
     'raise_only' => 'Só é possível subir o plano. Para diminuir, a empresa precisa de uma decisão caso a caso.',
     'fields' => ['plan' => 'Plano'],
+    'nav' => [
+        'connect_ia' => 'Conectar IA',
+        'connect_ia_hint' => 'Conecte a sua IA ao EHDA por MCP. Disponível no plano IA.',
+    ],
     'screen' => [
         'title' => 'Plano',
         'plan_is' => 'Plano atual: :plan.',

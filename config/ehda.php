@@ -78,8 +78,7 @@ return [
     | document_alert_days: padrão de quem ainda não definiu
     | companies.settings.document_alert_days (tela no M6).
     | documents.max_kb: limite por PDF (P7: 10 MB). Conferir upload_max_filesize
-    | e post_max_size ≥ 12M no Hostinger. documents.company_quota_mb: teto de
-    | armazenamento de documentos por empresa (padrão 500 MB).
+    | e post_max_size ≥ 12M no Hostinger. A cota por empresa vem do plano (config/plans.php, A04a).
     |
     */
 
@@ -87,9 +86,6 @@ return [
 
     'documents' => [
         'max_kb' => 10240,
-
-        // Cota de PDFs por empresa (SEC1-02): soma de documents.size, gerais e de editais.
-        'company_quota_mb' => (int) env('EHDA_DOCUMENTS_QUOTA_MB', 500),
 
         // A03b: tamanho máximo do XML da NF (KB); o PDF usa max_kb.
         'xml_max_kb' => 2048,

@@ -1,4 +1,4 @@
-@props(['title' => null, 'items' => [], 'contextLabel' => null, 'contextName' => '', 'menuLabel' => null])
+@props(['title' => null, 'items' => [], 'lockedItems' => [], 'contextLabel' => null, 'contextName' => '', 'menuLabel' => null])
 {{--
     Casca das áreas logadas (design/canvas/Main.dc.html), ADR-0009:
     - ≥ 1024 px: menu lateral (232 px) + barra superior.
@@ -9,7 +9,7 @@
     <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold">{{ __('app.nav.skip') }}</a>
 
     <div x-data="navDrawer" x-on:keydown.escape.window="close" class="min-h-screen lg:flex">
-        <x-nav.sidebar :items="$items" :label="$menuLabel" />
+        <x-nav.sidebar :items="$items" :locked-items="$lockedItems" :label="$menuLabel" />
 
         <div class="flex min-h-screen min-w-0 flex-1 flex-col">
             <x-nav.topbar :user="$user" :context-label="$contextLabel" :context-name="$contextName" />
