@@ -143,7 +143,7 @@ it('validates type and size by content, not by name or declared mime', function 
 });
 
 it('counts attachments in the company quota, refuses what does not fit and lets a replacement that fits only because the old file leaves', function () {
-    config(['ehda.documents.company_quota_mb' => 1]);
+    config(['plans.plans.diamond.storage_mb' => 1]);
     $invoice = makeInvoice($this);
     $size = (int) fakePdf()->getSize();
     $room = 1024 * 1024 - app(DocumentStorage::class)->usedBytes($this->company) - $size - 10; // sobra 10 bytes depois do 1º arquivo

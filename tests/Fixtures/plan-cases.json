@@ -1,0 +1,349 @@
+{
+  "rule": "Gerado pelo diretor de TI com Python, independente do código. plan_resolution: entrada = assinaturas (lista; vazia = sem assinatura) + agora (UTC) + fuso da empresa. trial usa trial_ends_on como DIA local (ativo até o fim desse dia no fuso da empresa). active sem current_period_end = manual sem fim. past_due: ativo até 10 dias corridos após past_due_since; a partir disso suspended=true e plan = plano contratado (suspensão não é rebaixamento). Sem assinatura atual com histórico = silver. Prioridade entre assinaturas atuais: stripe sobre manual (RA38). Saída: plan e suspended. plan_limits: plano -> usuários, upload, cota em bytes, cadência de e-mail, MCP; 'legacy' = sem assinatura = limites do Diamond.",
+  "plan_resolution": [
+    {
+      "name": "trial no meio do mês",
+      "rule": "RA24/RA25",
+      "input": {
+        "now": "2026-12-09T15:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "diamond",
+            "status": "trialing",
+            "source": "manual",
+            "trial_ends_on": "2026-12-20"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "diamond",
+        "suspended": false
+      }
+    },
+    {
+      "name": "trial termina hoje, ainda é hoje em São Paulo (23:30 local)",
+      "rule": "fuso da empresa: dia local, não UTC",
+      "input": {
+        "now": "2026-12-10T02:30:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "diamond",
+            "status": "trialing",
+            "source": "manual",
+            "trial_ends_on": "2026-12-09"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "diamond",
+        "suspended": false
+      }
+    },
+    {
+      "name": "trial terminou: 00:00 local do dia seguinte",
+      "rule": "RA25: fim do teste sem assinatura => Silver",
+      "input": {
+        "now": "2026-12-10T03:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "diamond",
+            "status": "trialing",
+            "source": "manual",
+            "trial_ends_on": "2026-12-09"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "silver",
+        "suspended": false
+      }
+    },
+    {
+      "name": "assinatura Gold ativa dentro do período",
+      "rule": "RA2",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "gold",
+            "status": "active",
+            "source": "stripe",
+            "current_period_end": "2027-01-05T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "gold",
+        "suspended": false
+      }
+    },
+    {
+      "name": "assinatura ativa com período vencido",
+      "rule": "RA2: fim do período => Silver",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "gold",
+            "status": "active",
+            "source": "stripe",
+            "current_period_end": "2026-12-01T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "silver",
+        "suspended": false
+      }
+    },
+    {
+      "name": "assinatura cancelada",
+      "rule": "RA2: canceled => Silver",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "diamond",
+            "status": "canceled",
+            "source": "stripe"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "silver",
+        "suspended": false
+      }
+    },
+    {
+      "name": "past_due dia 6 mantém plano",
+      "rule": "RA3 revisada (10 dias)",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "gold",
+            "status": "past_due",
+            "source": "stripe",
+            "past_due_since": "2026-12-03T12:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "gold",
+        "suspended": false
+      }
+    },
+    {
+      "name": "past_due dia 8 mantém plano",
+      "rule": "RA3 revisada (10 dias)",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "diamond",
+            "status": "past_due",
+            "source": "stripe",
+            "past_due_since": "2026-12-01T12:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "diamond",
+        "suspended": false
+      }
+    },
+    {
+      "name": "past_due 9 dias e 23 h ainda funciona",
+      "rule": "10º dia: ainda ativo",
+      "input": {
+        "now": "2026-12-09T11:59:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "diamond",
+            "status": "past_due",
+            "source": "stripe",
+            "past_due_since": "2026-11-29T12:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "diamond",
+        "suspended": false
+      }
+    },
+    {
+      "name": "past_due exatamente 10 dias: suspensa, plano contratado mantido",
+      "rule": "11º dia: suspensão, não rebaixamento (RA3)",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "ia",
+            "status": "past_due",
+            "source": "stripe",
+            "past_due_since": "2026-11-29T12:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "ia",
+        "suspended": true
+      }
+    },
+    {
+      "name": "past_due 11 dias: suspensa, plano contratado mantido",
+      "rule": "11º dia: suspensão, não rebaixamento (RA3)",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "gold",
+            "status": "past_due",
+            "source": "stripe",
+            "past_due_since": "2026-11-28T12:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "gold",
+        "suspended": true
+      }
+    },
+    {
+      "name": "sem assinatura (legado) = Diamond",
+      "rule": "RA1 + §16 item 2: empresas de hoje permanecem Diamond",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": []
+      },
+      "expected": {
+        "plan": "diamond",
+        "suspended": false
+      }
+    },
+    {
+      "name": "manual ativo sem data de fim",
+      "rule": "source manual: plano vale até decisão do admin",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "silver",
+            "status": "active",
+            "source": "manual",
+            "current_period_end": null
+          }
+        ]
+      },
+      "expected": {
+        "plan": "silver",
+        "suspended": false
+      }
+    },
+    {
+      "name": "manual Diamond e Stripe Silver ao mesmo tempo: Stripe prevalece",
+      "rule": "RA38 (RA5 caiu no §16): empresa que assina no Stripe segue o Stripe",
+      "input": {
+        "now": "2026-12-09T12:00:00Z",
+        "company_timezone": "America/Sao_Paulo",
+        "subscriptions": [
+          {
+            "plan": "diamond",
+            "status": "active",
+            "source": "manual"
+          },
+          {
+            "plan": "silver",
+            "status": "active",
+            "source": "stripe",
+            "current_period_end": "2027-01-05T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "plan": "silver",
+        "suspended": false
+      }
+    }
+  ],
+  "plan_limits": [
+    {
+      "name": "Silver",
+      "input": {
+        "plan": "silver"
+      },
+      "expected": {
+        "users": 1,
+        "upload": false,
+        "quota_bytes": 0,
+        "email_cadence": "none",
+        "mcp": false
+      }
+    },
+    {
+      "name": "Gold",
+      "input": {
+        "plan": "gold"
+      },
+      "expected": {
+        "users": 5,
+        "upload": true,
+        "quota_bytes": 524288000,
+        "email_cadence": "weekly",
+        "mcp": false
+      }
+    },
+    {
+      "name": "Diamond",
+      "input": {
+        "plan": "diamond"
+      },
+      "expected": {
+        "users": 15,
+        "upload": true,
+        "quota_bytes": 2147483648,
+        "email_cadence": "daily",
+        "mcp": false
+      }
+    },
+    {
+      "name": "IA",
+      "input": {
+        "plan": "ia"
+      },
+      "expected": {
+        "users": 15,
+        "upload": true,
+        "quota_bytes": 2147483648,
+        "email_cadence": "daily",
+        "mcp": true
+      }
+    },
+    {
+      "name": "sem assinatura (legado)",
+      "input": {
+        "plan": "legacy"
+      },
+      "expected": {
+        "users": 15,
+        "upload": true,
+        "quota_bytes": 2147483648,
+        "email_cadence": "daily",
+        "mcp": false
+      }
+    }
+  ]
+}

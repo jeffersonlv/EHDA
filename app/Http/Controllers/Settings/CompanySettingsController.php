@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\CompanySettingsRequest;
+use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Documents\DocumentStorage;
+use App\Services\Plans\PlanService;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,9 +24,17 @@ class CompanySettingsController extends Controller
 
         $company = $request->user()->company;
 
+        $plans = app(PlanService::class);
+        $features = $plans->features($company);
+        $usedUsers = User::query()->withoutGlobalScopes()->where('company_id', $company->getKey())->where('active', true)->count();
+        $usedBytes = app(DocumentStorage::class)->usedBytes($company);
+
         return view('settings.company', [
             'company' => $company,
             'zones' => array_values(array_unique([...DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, 'BR'), $company->timezone()])),
+            'features' => $features,
+            'usedUsers' => $usedUsers,
+            'usedBytes' => $usedBytes,
         ]);
     }
 

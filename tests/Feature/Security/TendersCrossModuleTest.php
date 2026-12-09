@@ -170,7 +170,7 @@ it('hides the date of the last tender on public bodies without View on tenders',
 });
 
 it('counts specific tender documents in the company quota and refuses an upload above it (SEC1-02)', function () {
-    config(['ehda.documents.company_quota_mb' => 1]);
+    config(['plans.plans.diamond.storage_mb' => 1]);
     Document::factory()->create(['company_id' => $this->company->id, 'size' => 1024 * 1024 - 100]);
     $admin = companyAdminFor($this->company);
 
@@ -182,7 +182,7 @@ it('counts specific tender documents in the company quota and refuses an upload 
 });
 
 it('rechecks the quota of a specific tender document inside the locked transaction (S-01)', function () {
-    config(['ehda.documents.company_quota_mb' => 1]);
+    config(['plans.plans.diamond.storage_mb' => 1]);
     $company = $this->company;
 
     app()->bind(DocumentStorage::class, fn ($app) => new class($app->make(AuditLogger::class), $app->make(DeletionGuard::class), $company) extends DocumentStorage

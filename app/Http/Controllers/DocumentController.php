@@ -49,7 +49,7 @@ class DocumentController extends Controller
             'types' => $specific ? DocumentType::cases() : DocumentType::general(),
             'statuses' => DocumentStatus::cases(),
             'usedBytes' => $storage->usedBytes($company),
-            'quotaBytes' => $storage->quotaBytes(),
+            'quotaBytes' => $storage->quotaBytes($company),
         ]);
     }
 

@@ -11,10 +11,12 @@ use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Plans\PlanService;
 use App\Support\ActingCompany;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 
 /**
@@ -222,6 +224,19 @@ class PermissionManager
         DB::transaction(function () use ($user, $active) {
             $this->lockCompany($user);
             $before = (bool) $user->active;
+
+            // A04a, RA8: reativar respeita o limite do plano; desativar sempre pode.
+            if ($active && ! $before) {
+                $company = Company::query()->whereKey($user->company_id)->firstOrFail();
+                $activeUsers = User::query()->withoutGlobalScopes()->where('company_id', $company->getKey())->where('active', true)->count();
+
+                if ($activeUsers >= app(PlanService::class)->features($company)->maxUsers()) {
+                    throw ValidationException::withMessages(['active' => __('plans.users_limit', [
+                        'max' => app(PlanService::class)->features($company)->maxUsers(),
+                        'plan' => app(PlanService::class)->features($company)->label(),
+                    ])]);
+                }
+            }
 
             $user->active = $active;
 

@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\Quote;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
+use App\Services\Plans\PlanService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -215,9 +216,12 @@ class DocumentStorage
             + (int) Invoice::query()->forCompany($company)->sum('attachment_size');
     }
 
-    public function quotaBytes(): int
+    /**
+     * Cota da empresa vem do plano (A04a, RA13). Sem assinatura = limites do legado (Diamond).
+     */
+    public function quotaBytes(Company $company): int
     {
-        return (int) config('ehda.documents.company_quota_mb', 500) * 1024 * 1024;
+        return app(PlanService::class)->features($company)->storageBytes();
     }
 
     /**
@@ -227,9 +231,19 @@ class DocumentStorage
      */
     public function ensureQuota(Company $company, int $newBytes, int $freedBytes = 0): void
     {
-        if ($this->usedBytes($company) - $freedBytes + $newBytes > $this->quotaBytes()) {
+        $features = app(PlanService::class)->features($company);
+
+        // RA12: plano sem upload recusa todo envio; ler, baixar e excluir continuam.
+        if (! $features->canUpload()) {
+            throw ValidationException::withMessages(['file' => __('plans.upload_blocked')]);
+        }
+
+        // RA13/RA15: cota do plano, checada no serviço antes de gravar.
+        $quota = $features->storageBytes();
+
+        if ($this->usedBytes($company) - $freedBytes + $newBytes > $quota) {
             throw ValidationException::withMessages([
-                'file' => __('documents.quota_exceeded', ['quota' => (int) config('ehda.documents.company_quota_mb', 500)]),
+                'file' => __('documents.quota_exceeded', ['quota' => (int) ($quota / 1024 / 1024)]),
             ]);
         }
     }

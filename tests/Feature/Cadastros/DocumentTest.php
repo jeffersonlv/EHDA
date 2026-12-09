@@ -169,7 +169,7 @@ it('validates the validity date', function (string $date) {
 })->with(['20/11/2026', '1999-12-31', '2100-01-01', 'amanhã']);
 
 it('refuses an upload above the company storage quota with a clear message (SEC1-02)', function () {
-    config(['ehda.documents.company_quota_mb' => 1]);
+    config(['plans.plans.diamond.storage_mb' => 1]);
     Document::factory()->create(['company_id' => $this->company->id, 'size' => 1024 * 1024 - 100]);
     $other = Company::factory()->create();
     Document::factory()->create(['company_id' => $other->id, 'size' => 50 * 1024 * 1024]);
@@ -190,7 +190,7 @@ it('refuses an upload above the company storage quota with a clear message (SEC1
 });
 
 it('rechecks the quota inside the locked transaction, so a concurrent upload cannot pass the limit (S-01)', function () {
-    config(['ehda.documents.company_quota_mb' => 1]);
+    config(['plans.plans.diamond.storage_mb' => 1]);
     $company = $this->company;
 
     // Simula outro envio que termina entre a conferência rápida e a transação.

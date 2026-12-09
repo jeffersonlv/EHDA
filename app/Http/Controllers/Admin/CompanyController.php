@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\CompanyRequest;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\Auth\PasswordManager;
+use App\Services\Plans\PlanManager;
 use App\Services\Platform\CompanyManager;
 use App\Services\Platform\CompanyProvisioner;
 use App\Support\OneTimeCredential;
@@ -95,6 +96,20 @@ class CompanyController extends Controller
         $manager->update($company, $request->validated('name'), $request->validated('legal_name'));
 
         return redirect()->route('admin.dashboard')->with('status', __('admin.companies.flash.updated'));
+    }
+
+    /**
+     * A04a: sobe o plano de uma empresa manual (sem cobrança). Descer e Stripe são recusados no serviço.
+     */
+    public function plan(Request $request, Company $company, PlanManager $manager): RedirectResponse
+    {
+        $this->authorize('update', $company);
+
+        $plan = $request->validate(['plan' => ['required', Rule::in(PlanManager::ORDER)]])['plan'];
+
+        $manager->raise($company, $plan);
+
+        return back()->with('status', __('plans.flash.raised'));
     }
 
     public function status(Request $request, Company $company, CompanyManager $manager): RedirectResponse
