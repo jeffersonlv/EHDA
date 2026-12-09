@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Oauth\OauthMetadataController;
 use App\Services\Mcp\McpAccess;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -60,10 +61,12 @@ class AuthenticateMcpToken
     {
         $message = __('mcp.causes.'.$cause);
 
+        $challenge = 'Bearer resource_metadata="'.OauthMetadataController::resourceMetadataUrl().'", scope="mcp:read"';
+
         return response()->json([
             'jsonrpc' => '2.0',
             'id' => null,
             'error' => ['code' => $status, 'message' => $message, 'data' => ['cause' => $cause]],
-        ], $status)->header('WWW-Authenticate', 'Bearer');
+        ], $status)->header('WWW-Authenticate', $challenge);
     }
 }
