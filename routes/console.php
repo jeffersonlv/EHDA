@@ -36,3 +36,6 @@ Schedule::command('ehda:finance-snapshot')->monthlyOn(1, '01:00')->withoutOverla
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()
     ->withoutOverlapping(2);
+
+// P2 (UX): apaga de vez o que passou do prazo do "Desfazer" (60 s), inclusive arquivos.
+Schedule::command('ehda:purge-trash')->everyMinute()->withoutOverlapping(5);

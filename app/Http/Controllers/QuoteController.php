@@ -15,9 +15,11 @@ use App\Models\TenderItem;
 use App\Services\AuditLogger;
 use App\Services\Quotes\QuoteAnswerService;
 use App\Services\Quotes\QuoteRequestService;
+use App\Services\Trash\TrashService;
 use App\Support\CsvExporter;
 use App\Support\Quotes\QuoteCsv;
 use App\Support\Quotes\QuoteVisibility;
+use App\Support\Undo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -149,9 +151,21 @@ class QuoteController extends Controller
     {
         $this->authorize('delete', $quote);
 
+        $code = $quote->code();
         $service->delete($quote);
 
-        return redirect()->route('quotes.index')->with('status', __('quotes.flash.deleted', ['code' => $quote->code()]));
+        return redirect()->route('quotes.index')->with('undo', Undo::flash(route('quotes.restore', $quote), __('app.trash.deleted', ['name' => $code])));
+    }
+
+    public function restore(Quote $quote, TrashService $trash): RedirectResponse
+    {
+        $this->authorize('delete', $quote);
+
+        if ($error = $trash->restore($quote)) {
+            return back()->with('error', __($error));
+        }
+
+        return redirect()->route('quotes.index')->with('status', __('app.trash.restored', ['name' => $quote->code()]));
     }
 
     /**

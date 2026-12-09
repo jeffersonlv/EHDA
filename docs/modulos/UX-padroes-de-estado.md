@@ -1,6 +1,7 @@
 # Padrões de estado e UX do sistema
 
-**Status:** P1 implementado (09/12/2026): trava de envio duplo em todos os formulários de escrita (`resources/js/forms.js`), sessão expirada (419) com botão Entrar de novo e página de origem guardada, estado vazio em Perfis, rascunho local nos formulários de criação de edital e cotação. P2 (soft delete e desfazer) ainda não implementado. Auditoria no navegador (seção 5) ainda não executada.
+**Status:** P1 implementado (commit `658ad86`): trava de envio duplo, sessão expirada (419) com volta ao login, estado vazio em Perfis, rascunho local em edital e cotação. P2 implementado: exclusão com desfazer de 8 s (aviso) e 60 s (servidor) em produtos, fornecedores, órgãos, documentos gerais e cotações, com comando `ehda:purge-trash` a cada minuto. Editais, segmentos, simulações, perfis e usuários continuam como antes (ver seção 2.9). Auditoria no navegador (seção 5) ainda não executada.
+
 **Base:** leitura do código em `main` (commit `ad346cf`), em 09/12/2026. Os pontos marcados como "a testar" ainda não foram verificados no navegador; a verificação fica no plano de auditoria (seção 5).
 
 ## 1. Resumo
@@ -122,6 +123,8 @@ Já existe um padrão parecido: "Desfazer recebimento" (`post_sale.purchase.undo
 - Não recomendo aplicar a tudo. Proposta em duas partes:
   1. **Janela de desfazer de 8 segundos** (toast com "Desfazer") só para exclusões que são soft delete: produto, fornecedor, órgão, documento geral, cotação. Exige `deleted_at` nessas tabelas: **mudança de schema**, portanto precisa de aprovação do Jef antes (regra "nenhum módulo novo sem aprovação").
   2. Para notas, faturas e compras (com cascata), manter confirmação forte e sem desfazer, mais o aviso de consequência.
+  3. Implementado (P2): soft delete nas cinco tabelas; restauração pela rota `restore` (só quem pode apagar, só da própria empresa, até 60 s); cadastro novo ou editado com o mesmo nome, CNPJ ou UASG apaga de vez a versão na lixeira, porque o índice único do banco não distingue lixeira de ativo; cotação na lixeira segura as chaves de produto, fornecedor, contato e item do edital, e é apagada antes do pai.
+  4. Fora do desfazer por enquanto: editais (apagam em cascata), segmentos, simulações, perfis e usuários. Precisam de proposta própria.
 - Alternativa mais barata: "Lixeira" com restauração em 30 dias, em vez de toast. Mais trabalho de tela, mesmo schema.
 
 ### 2.10 Voltar à mesma página depois de entrar de novo

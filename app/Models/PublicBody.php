@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Órgão público: só o nome (A01: a UASG agora é do edital).
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class PublicBody extends Model implements GuardsDeletion
 {
     /** @use HasFactory<PublicBodyFactory> */
-    use Auditable, BelongsToCompany, HasFactory, HasPublicUuid;
+    use Auditable, BelongsToCompany, HasFactory, HasPublicUuid, SoftDeletes;
 
     /**
      * @var list<string>

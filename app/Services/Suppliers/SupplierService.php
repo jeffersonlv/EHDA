@@ -7,6 +7,7 @@ use App\Models\Supplier;
 use App\Models\SupplierContact;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
+use App\Services\Trash\TrashService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,7 @@ class SupplierService
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly DeletionGuard $guard,
+        private readonly TrashService $trash,
     ) {}
 
     /**
@@ -39,6 +41,7 @@ class SupplierService
             }
 
             $supplier->fill(array_intersect_key($data, array_flip(['name', 'legal_name', 'cnpj', 'active'])));
+            $this->trash->purgeTwins(Supplier::class, 'cnpj', $supplier->cnpj, $supplier->getKey());
             $supplier->save();
 
             if (array_key_exists('contacts', $data)) {
@@ -84,9 +87,8 @@ class SupplierService
      */
     public function delete(Supplier $supplier): void
     {
-        $this->guard->delete($supplier, beforeDelete: function (Supplier $supplier) {
-            SupplierContact::query()->where('supplier_id', $supplier->getKey())->get()->each->delete();
-        });
+        // Soft delete: contatos ficam com o fornecedor até o desfazer expirar (TrashService::purge).
+        $this->guard->delete($supplier);
     }
 
     /**
@@ -135,6 +137,7 @@ class SupplierService
 
         foreach ($existing as $contact) {
             if (! in_array($contact->getKey(), $kept, true)) {
+                app(TrashService::class)->clearTrashedQuotes('contact_id', $contact->getKey());
                 $contact->delete();
             }
         }

@@ -36,6 +36,7 @@ function m1RouteInventory(): array
         'public-bodies.edit' => ['GET', 'publicBody'],
         'public-bodies.update' => ['PUT', 'publicBody'],
         'public-bodies.destroy' => ['DELETE', 'publicBody'],
+        'public-bodies.restore' => ['POST', 'publicBody'],
         'products.index' => ['GET', null],
         'products.export' => ['GET', null],
         'products.create' => ['GET', null],
@@ -43,6 +44,7 @@ function m1RouteInventory(): array
         'products.edit' => ['GET', 'product'],
         'products.update' => ['PUT', 'product'],
         'products.destroy' => ['DELETE', 'product'],
+        'products.restore' => ['POST', 'product'],
         'segments.create' => ['GET', null],
         'segments.store' => ['POST', null],
         'segments.edit' => ['GET', 'segment'],
@@ -55,6 +57,7 @@ function m1RouteInventory(): array
         'suppliers.show' => ['GET', 'supplier'],
         'suppliers.update' => ['PUT', 'supplier'],
         'suppliers.destroy' => ['DELETE', 'supplier'],
+        'suppliers.restore' => ['POST', 'supplier'],
         'documents.index' => ['GET', null],
         'documents.export' => ['GET', null],
         'documents.create' => ['GET', null],
@@ -63,6 +66,7 @@ function m1RouteInventory(): array
         'documents.download' => ['GET', 'document'],
         'documents.update' => ['PUT', 'document'],
         'documents.destroy' => ['DELETE', 'document'],
+        'documents.restore' => ['POST', 'document'],
     ];
 }
 

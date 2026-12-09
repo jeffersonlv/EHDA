@@ -104,7 +104,12 @@ it('deletes a product, removing its links and keeping the suppliers', function (
 
     $this->actingAs($this->admin)->delete(route('products.destroy', $product))->assertRedirect(route('products.index'));
 
-    expect(Product::query()->count())->toBe(0)
+    // Soft delete: some na hora; apaga de vez depois do prazo do desfazer.
+    expect(Product::query()->count())->toBe(0);
+    $this->travel(61)->seconds();
+    $this->artisan('ehda:purge-trash');
+
+    expect(Product::withoutGlobalScopes()->withTrashed()->count())->toBe(0)
         ->and(Supplier::query()->count())->toBe(1)
         ->and(DB::table('product_supplier')->count())->toBe(0);
 });

@@ -71,7 +71,7 @@ it('protects every M1 route with auth, company and a can: middleware', function 
     $routes = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($r) => Str::startsWith((string) $r->getName(), ['public-bodies.', 'segments.', 'products.', 'suppliers.', 'documents.']));
 
-    expect($routes->count())->toBe(34);
+    expect($routes->count())->toBe(38); // +4 restore (P2 desfazer)
 
     foreach ($routes as $route) {
         $middleware = $route->gatherMiddleware();
@@ -126,7 +126,7 @@ it('keeps server-only tender columns out of mass assignment', function () {
 it('protects every M3 route with auth, company and a can: middleware', function () {
     $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'quotes.'));
 
-    expect($routes->count())->toBe(10);
+    expect($routes->count())->toBe(11); // +1 restore (P2 desfazer)
 
     foreach ($routes as $route) {
         $middleware = $route->gatherMiddleware();

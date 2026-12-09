@@ -33,9 +33,13 @@ it('deletes a quote with its PDF after the commit and audits it', function () {
     $path = $this->w['quote']->datasheet_path;
     Storage::disk('local')->assertExists($path);
 
-    $this->actingAs($this->admin)->delete(route('quotes.destroy', $this->w['quote']))->assertRedirect(route('quotes.index'))->assertSessionHas('status', 'Orçamento ORC-0001 excluído.');
+    $this->actingAs($this->admin)->delete(route('quotes.destroy', $this->w['quote']))->assertRedirect(route('quotes.index'))->assertSessionHas('undo');
 
-    expect(Quote::withoutGlobalScopes()->count())->toBe(0)->and(AuditLog::where('action', 'quotes.deleted')->count())->toBe(1);
+    Storage::disk('local')->assertExists($path); // o PDF só sai no purge do desfazer
+    $this->travel(61)->seconds();
+    $this->artisan('ehda:purge-trash');
+
+    expect(Quote::withoutGlobalScopes()->withTrashed()->count())->toBe(0)->and(AuditLog::where('action', 'quotes.deleted')->count())->toBe(1);
     Storage::disk('local')->assertMissing($path);
 });
 

@@ -18,4 +18,5 @@ Route::middleware(['auth', 'company'])->prefix('public-bodies')->name('public-bo
     Route::get('/{publicBody}/edit', [PublicBodyController::class, 'edit'])->can('view', 'publicBody')->name('edit');
     Route::put('/{publicBody}', [PublicBodyController::class, 'update'])->can('update', 'publicBody')->name('update');
     Route::delete('/{publicBody}', [PublicBodyController::class, 'destroy'])->can('delete', 'publicBody')->name('destroy');
+    Route::post('/{publicBody}/restore', [PublicBodyController::class, 'restore'])->withTrashed()->can('delete', 'publicBody')->name('restore');
 });

@@ -32,7 +32,11 @@ trait Auditable
             }
         });
 
-        static::deleted(fn (Model $model) => $model->writeAudit('deleted', ['name' => $model->getAttribute('name')]));
+        static::deleted(function (Model $model) {
+            // Soft delete dispara "deleted" (desfazer possível); a limpeza definitiva dispara de novo com isForceDeleting().
+            $event = method_exists($model, 'isForceDeleting') && $model->isForceDeleting() ? 'purged' : 'deleted';
+            $model->writeAudit($event, ['name' => $model->getAttributes()['name'] ?? null]);
+        });
     }
 
     public function auditPrefix(): string

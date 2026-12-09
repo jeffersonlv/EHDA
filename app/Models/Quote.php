@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Orçamento (M3, ADR-0008): solicitação + devolutiva do fornecedor na mesma linha.
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Quote extends Model implements GuardsDeletion
 {
     /** @use HasFactory<QuoteFactory> */
-    use Auditable, BelongsToCompany, HasFactory, HasPublicUuid;
+    use Auditable, BelongsToCompany, HasFactory, HasPublicUuid, SoftDeletes;
 
     public const TABS = ['all', 'awaiting', 'answered'];
 

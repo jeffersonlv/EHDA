@@ -110,6 +110,13 @@ return [
         'page' => 'Página :current de :last',
     ],
 
+    'trash' => [
+        'deleted' => ':name foi apagado.',
+        'restored' => ':name foi restaurado.',
+        'undo' => 'Desfazer',
+        'expired' => 'Não é mais possível desfazer: o prazo terminou. Cadastre de novo, se precisar.',
+        'not_trashed' => 'Este cadastro já não está apagado.',
+    ],
     'ux' => [
         'busy' => 'Salvando…',
         'draft_restored' => 'Recuperamos o que você tinha digitado. Confira e salve de novo.',

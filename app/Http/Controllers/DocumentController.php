@@ -10,7 +10,9 @@ use App\Models\Company;
 use App\Models\Document;
 use App\Services\AuditLogger;
 use App\Services\Documents\DocumentStorage;
+use App\Services\Trash\TrashService;
 use App\Support\CsvExporter;
+use App\Support\Undo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -117,9 +119,21 @@ class DocumentController extends Controller
     {
         $this->authorize('delete', $document);
 
+        $name = $document->name;
         $storage->delete($document);
 
-        return redirect()->route('documents.index')->with('status', __('documents.flash.deleted'));
+        return redirect()->route('documents.index')->with('undo', Undo::flash(route('documents.restore', $document), __('app.trash.deleted', ['name' => $name])));
+    }
+
+    public function restore(Document $document, TrashService $trash): RedirectResponse
+    {
+        $this->authorize('delete', $document);
+
+        if ($error = $trash->restore($document)) {
+            return back()->with('error', __($error));
+        }
+
+        return redirect()->route('documents.index')->with('status', __('app.trash.restored', ['name' => $document->name]));
     }
 
     public function download(Document $document, DocumentStorage $storage): StreamedResponse

@@ -12,7 +12,9 @@ use App\Models\Supplier;
 use App\Services\AuditLogger;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Products\ProductService;
+use App\Services\Trash\TrashService;
 use App\Support\CsvExporter;
+use App\Support\Undo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
@@ -130,9 +132,21 @@ class ProductController extends Controller
     {
         $this->authorize('delete', $product);
 
+        $name = $product->name;
         $service->delete($product);
 
-        return redirect()->route('products.index')->with('status', __('products.flash.deleted'));
+        return redirect()->route('products.index')->with('undo', Undo::flash(route('products.restore', $product), __('app.trash.deleted', ['name' => $name])));
+    }
+
+    public function restore(Product $product, TrashService $trash): RedirectResponse
+    {
+        $this->authorize('delete', $product);
+
+        if ($error = $trash->restore($product)) {
+            return back()->with('error', __($error));
+        }
+
+        return redirect()->route('products.index')->with('status', __('app.trash.restored', ['name' => $product->name]));
     }
 
     /**

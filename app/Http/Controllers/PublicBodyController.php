@@ -7,7 +7,9 @@ use App\Http\Requests\PublicBodies\PublicBodyRequest;
 use App\Models\PublicBody;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
+use App\Services\Trash\TrashService;
 use App\Support\CsvExporter;
+use App\Support\Undo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -65,9 +67,12 @@ class PublicBodyController extends Controller
         return view('public-bodies.form', ['publicBody' => new PublicBody, 'canSave' => true]);
     }
 
-    public function store(PublicBodyRequest $request): RedirectResponse|JsonResponse
+    public function store(PublicBodyRequest $request, TrashService $trash): RedirectResponse|JsonResponse
     {
         $this->authorize('create', PublicBody::class);
+
+        $trash->purgeTwins(PublicBody::class, 'name', $request->validated('name'));
+        $trash->purgeTwins(PublicBody::class, 'uasg', $request->validated('uasg'));
 
         $publicBody = $this->createOrFail(fn () => PublicBody::query()->create($request->validated()));
 
@@ -89,9 +94,12 @@ class PublicBodyController extends Controller
         ]);
     }
 
-    public function update(PublicBodyRequest $request, PublicBody $publicBody): RedirectResponse
+    public function update(PublicBodyRequest $request, PublicBody $publicBody, TrashService $trash): RedirectResponse
     {
         $this->authorize('update', $publicBody);
+
+        $trash->purgeTwins(PublicBody::class, 'name', $request->validated('name'), $publicBody->getKey());
+        $trash->purgeTwins(PublicBody::class, 'uasg', $request->validated('uasg'), $publicBody->getKey());
 
         $publicBody->update($request->validated());
 
@@ -102,8 +110,20 @@ class PublicBodyController extends Controller
     {
         $this->authorize('delete', $publicBody);
 
+        $name = $publicBody->name;
         $guard->delete($publicBody);
 
-        return redirect()->route('public-bodies.index')->with('status', __('public_bodies.flash.deleted'));
+        return redirect()->route('public-bodies.index')->with('undo', Undo::flash(route('public-bodies.restore', $publicBody), __('app.trash.deleted', ['name' => $name])));
+    }
+
+    public function restore(PublicBody $publicBody, TrashService $trash): RedirectResponse
+    {
+        $this->authorize('delete', $publicBody);
+
+        if ($error = $trash->restore($publicBody)) {
+            return back()->with('error', __($error));
+        }
+
+        return redirect()->route('public-bodies.index')->with('status', __('app.trash.restored', ['name' => $publicBody->name]));
     }
 }

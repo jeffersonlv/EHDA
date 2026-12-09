@@ -24,4 +24,5 @@ Route::middleware(['auth', 'company'])->prefix('quotes')->name('quotes.')->group
     Route::put('/{quote}/answer', [QuoteAnswerController::class, 'update'])->can('update', 'quote')->middleware('throttle:document-uploads')->name('answer');
     Route::get('/{quote}/attachment', [QuoteAnswerController::class, 'attachment'])->can('view', 'quote')->middleware('throttle:downloads')->name('attachment');
     Route::delete('/{quote}', [QuoteController::class, 'destroy'])->can('delete', 'quote')->name('destroy');
+    Route::post('/{quote}/restore', [QuoteController::class, 'restore'])->withTrashed()->can('delete', 'quote')->name('restore');
 });

@@ -66,8 +66,8 @@ it('blocks deleting a public body with tenders, a product in items and an attach
 
     // Depois de desvincular, o documento geral sai.
     $this->actingAs($this->admin)->delete(route('tenders.documents.detach', [$this->tender, $this->general]));
-    $this->actingAs($this->admin)->delete(route('documents.destroy', $this->general))->assertSessionHas('status');
-    expect(Document::withoutGlobalScopes()->find($this->general->id))->toBeNull();
+    $this->actingAs($this->admin)->delete(route('documents.destroy', $this->general))->assertSessionHas('undo');
+    expect(Document::withoutGlobalScopes()->withTrashed()->find($this->general->id)->trashed())->toBeTrue();
 });
 
 it('has restrict foreign keys as a safety net against direct deletes', function (string $table, string $key) {

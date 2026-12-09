@@ -65,6 +65,8 @@ it('audits each contact removed together with a deleted supplier (S-04)', functi
     $other = SupplierContact::factory()->create(['supplier_id' => $supplier->id, 'name' => 'Davi']);
 
     $this->actingAs($this->admin)->delete(route('suppliers.destroy', $supplier))->assertRedirect(route('suppliers.index'));
+    $this->travel(61)->seconds();
+    $this->artisan('ehda:purge-trash');
 
     $deleted = AuditLog::query()->where('action', 'supplier_contacts.deleted')->get();
     expect(SupplierContact::withoutGlobalScopes()->count())->toBe(0)

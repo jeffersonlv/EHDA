@@ -19,6 +19,7 @@ Route::middleware(['auth', 'company'])->group(function () {
         Route::get('/{product}/edit', [ProductController::class, 'edit'])->can('view', 'product')->name('edit');
         Route::put('/{product}', [ProductController::class, 'update'])->can('update', 'product')->name('update');
         Route::delete('/{product}', [ProductController::class, 'destroy'])->can('delete', 'product')->name('destroy');
+        Route::post('/{product}/restore', [ProductController::class, 'restore'])->withTrashed()->can('delete', 'product')->name('restore');
     });
 
     Route::prefix('segments')->name('segments.')->group(function () {

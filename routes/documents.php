@@ -19,4 +19,5 @@ Route::middleware(['auth', 'company'])->prefix('documents')->name('documents.')-
     Route::get('/{document}/download', [DocumentController::class, 'download'])->can('download', 'document')->middleware('throttle:downloads')->name('download');
     Route::put('/{document}', [DocumentController::class, 'update'])->can('update', 'document')->middleware('throttle:document-uploads')->name('update');
     Route::delete('/{document}', [DocumentController::class, 'destroy'])->can('delete', 'document')->name('destroy');
+    Route::post('/{document}/restore', [DocumentController::class, 'restore'])->withTrashed()->can('delete', 'document')->name('restore');
 });

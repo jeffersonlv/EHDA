@@ -21,6 +21,13 @@ export const passwordToggle = () => ({
     },
 });
 
+// Aviso "Desfazer" após apagar (P2 da UX): some sozinho depois de 8 s; o servidor ainda aceita o desfazer por 60 s.
+export const undoToast = () => ({
+    init() {
+        setTimeout(() => this.$el.remove(), 8000);
+    },
+});
+
 // Confirmação antes de enviar formulários destrutivos (texto em data-confirm).
 export const confirmSubmit = () => ({
     ask(event) {

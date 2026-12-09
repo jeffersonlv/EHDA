@@ -140,6 +140,10 @@ it('deletes the row and the file', function () {
     $this->actingAs($this->admin)->delete(route('documents.destroy', $document))->assertRedirect(route('documents.index'));
 
     expect(Document::query()->count())->toBe(0);
+    $this->travel(61)->seconds();
+    $this->artisan('ehda:purge-trash');
+
+    expect(Document::withoutGlobalScopes()->withTrashed()->count())->toBe(0);
     Storage::disk('local')->assertMissing($document->path);
 });
 

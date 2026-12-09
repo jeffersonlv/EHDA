@@ -34,6 +34,7 @@ function m3RouteInventory(): array
         'quotes.answer' => ['PUT', true],
         'quotes.attachment' => ['GET', true],
         'quotes.destroy' => ['DELETE', true],
+        'quotes.restore' => ['POST', true],
     ];
 }
 

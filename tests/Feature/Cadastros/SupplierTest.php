@@ -186,7 +186,11 @@ it('deletes a supplier with its contacts and links', function () {
 
     $this->actingAs($this->admin)->delete(route('suppliers.destroy', $supplier))->assertRedirect(route('suppliers.index'));
 
-    expect(Supplier::query()->count())->toBe(0)
+    expect(Supplier::query()->count())->toBe(0);
+    $this->travel(61)->seconds();
+    $this->artisan('ehda:purge-trash');
+
+    expect(Supplier::withoutGlobalScopes()->withTrashed()->count())->toBe(0)
         ->and(SupplierContact::query()->count())->toBe(0)
         ->and(DB::table('product_supplier')->count())->toBe(0)
         ->and(Product::query()->count())->toBe(1);

@@ -101,10 +101,7 @@ class QuoteAnswerService
      */
     public function delete(Quote $quote): void
     {
-        $path = $quote->datasheet_path;
-
+        // Soft delete: o arquivo só sai do disco quando o desfazer expira (TrashService::purge).
         $this->guard->delete($quote);
-
-        $this->storage->discard($path);
     }
 }

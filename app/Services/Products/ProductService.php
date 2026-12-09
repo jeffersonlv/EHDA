@@ -7,6 +7,7 @@ use App\Models\Segment;
 use App\Models\Supplier;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
+use App\Services\Trash\TrashService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,6 +20,7 @@ class ProductService
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly DeletionGuard $guard,
+        private readonly TrashService $trash,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ class ProductService
 
             $product->fill(array_intersect_key($data, array_flip(['name', 'type', 'unit', 'description', 'specification'])));
             $product->segment_id = $segment->getKey();
+            $this->trash->purgeTwins(Product::class, 'name', $product->name, $product->getKey());
             $product->save();
 
             if (array_key_exists('supplier_uuids', $data)) {

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Documentação (ADR-0006). tender_id nulo = documento geral; preenchido = específico de um
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Document extends Model implements GuardsDeletion
 {
     /** @use HasFactory<DocumentFactory> */
-    use Auditable, BelongsToCompany, HasFactory, HasPublicUuid;
+    use Auditable, BelongsToCompany, HasFactory, HasPublicUuid, SoftDeletes;
 
     /**
      * @var list<string>

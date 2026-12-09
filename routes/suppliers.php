@@ -16,4 +16,5 @@ Route::middleware(['auth', 'company'])->prefix('suppliers')->name('suppliers.')-
     Route::get('/{supplier}', [SupplierController::class, 'show'])->can('view', 'supplier')->name('show');
     Route::put('/{supplier}', [SupplierController::class, 'update'])->can('update', 'supplier')->name('update');
     Route::delete('/{supplier}', [SupplierController::class, 'destroy'])->can('delete', 'supplier')->name('destroy');
+    Route::post('/{supplier}/restore', [SupplierController::class, 'restore'])->withTrashed()->can('delete', 'supplier')->name('restore');
 });

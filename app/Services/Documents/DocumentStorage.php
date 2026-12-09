@@ -253,11 +253,8 @@ class DocumentStorage
      */
     public function delete(Document $document): void
     {
-        $path = $document->path;
-
+        // Soft delete: o arquivo só sai do disco quando o desfazer expira (TrashService::purge).
         $this->guard->delete($document);
-
-        Storage::disk(self::DISK)->delete($path);
     }
 
     /**

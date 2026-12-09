@@ -11,6 +11,7 @@ use App\Models\TenderItem;
 use App\Models\User;
 use App\Services\DeletionGuard;
 use App\Services\Documents\DocumentStorage;
+use App\Services\Trash\TrashService;
 use App\Support\DecimalQuantity;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -84,9 +85,10 @@ class TenderService
         $paths = [];
 
         $this->guard->delete($tender, beforeDelete: function (Tender $tender) use (&$paths) {
+            app(TrashService::class)->clearTrashedQuotes('tender_item_id', TenderItem::query()->where('tender_id', $tender->getKey())->pluck('id')->all());
             foreach (Document::query()->where('tender_id', $tender->getKey())->get() as $document) {
                 $paths[] = $document->path;
-                $document->delete();
+                $document->forceDelete(); // documento específico do edital: sem desfazer
             }
         });
 
@@ -135,6 +137,7 @@ class TenderService
                     throw ValidationException::withMessages(['items' => __('price_simulations.validation.item_has_simulations_removed', ['number' => $item->number])]);
                 }
 
+                app(TrashService::class)->clearTrashedQuotes('tender_item_id', $item->getKey());
                 $item->delete();
             }
         }

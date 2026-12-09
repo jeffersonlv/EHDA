@@ -102,7 +102,8 @@ class TenderDocumentService
         $path = $document->path;
         $name = $document->name;
 
-        AuditLogger::withoutModelEvents(fn () => $this->guard->delete($document));
+        // Documento específico do edital: apaga de vez (sem desfazer), como antes do soft delete.
+        AuditLogger::withoutModelEvents(fn () => $this->guard->delete($document, afterDelete: fn (Document $d) => $d->forceDelete()));
 
         $this->storage->forget([$path]);
 

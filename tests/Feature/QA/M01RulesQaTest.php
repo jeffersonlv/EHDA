@@ -95,6 +95,9 @@ it('deletes a public body, a product, a supplier and a document when nothing blo
         $this->actingAs($this->admin)->delete($url)->assertRedirect()->assertSessionMissing('error');
     }
 
+    $this->travel(61)->seconds();
+    $this->artisan('ehda:purge-trash');
+
     expect(PublicBody::query()->count() + Product::query()->count() + Supplier::query()->count() + Document::query()->count())->toBe(0)
         ->and(SupplierContact::withoutGlobalScopes()->count())->toBe(0)
         ->and(DB::table('product_supplier')->count())->toBe(0);

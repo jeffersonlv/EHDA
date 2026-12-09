@@ -11,7 +11,9 @@ use App\Models\Supplier;
 use App\Services\AuditLogger;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Suppliers\SupplierService;
+use App\Services\Trash\TrashService;
 use App\Support\CsvExporter;
+use App\Support\Undo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\RedirectResponse;
@@ -116,9 +118,21 @@ class SupplierController extends Controller
     {
         $this->authorize('delete', $supplier);
 
+        $name = $supplier->name;
         $service->delete($supplier);
 
-        return redirect()->route('suppliers.index')->with('status', __('suppliers.flash.deleted'));
+        return redirect()->route('suppliers.index')->with('undo', Undo::flash(route('suppliers.restore', $supplier), __('app.trash.deleted', ['name' => $name])));
+    }
+
+    public function restore(Supplier $supplier, TrashService $trash): RedirectResponse
+    {
+        $this->authorize('delete', $supplier);
+
+        if ($error = $trash->restore($supplier)) {
+            return back()->with('error', __($error));
+        }
+
+        return redirect()->route('suppliers.index')->with('status', __('app.trash.restored', ['name' => $supplier->name]));
     }
 
     /**
