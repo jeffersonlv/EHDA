@@ -1,5 +1,6 @@
 <?php
 
+use App\Mail\FinanceAlert;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\FinanceSnapshot;
@@ -7,9 +8,11 @@ use App\Models\PlatformExpense;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
 use App\Services\Finance\FinanceReport;
+use App\Services\Finance\SubscriptionEvents;
 use App\Services\Plans\PlanManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Mail;
 
 /*
 | A06a/A06b: acesso só do admin da plataforma, histórico, movimentos, saídas, estornos, fotografia mensal.
@@ -210,4 +213,37 @@ it('projects cash from the renewal dates of annual and semiannual plans', functi
         ->and($projection['cash'][2])->toBe(0)
         ->and(array_sum($projection['cash']))->toBe(2 * 53500 + 79000)
         ->and(app(FinanceReport::class)->cashContracts(CarbonImmutable::now('UTC')))->toHaveCount(2);
+});
+
+it('keeps the finance e-mail alert off by default and sends it only to admins who turned the switch on', function () {
+    $on = platformAdmin(['finance_alerts_mail' => true]);
+    $off = platformAdmin(['finance_alerts_mail' => false]);
+    expect(platformAdmin()->finance_alerts_mail)->toBeFalse();
+
+    $company = billedCompany('silver', 'monthly', 4900, '2027-01-10 10:00:00');
+    $subscription = Subscription::ofCompany($company)->firstOrFail();
+    app(SubscriptionEvents::class)->record($subscription, 'canceled', 'manual', CarbonImmutable::parse('2027-02-10 10:00:00', 'UTC'));
+
+    Mail::fake();
+    Artisan::call('ehda:finance-snapshot', ['month' => '2027-02']);
+
+    Mail::assertSent(FinanceAlert::class, fn ($mail) => $mail->hasTo($on->email));
+    Mail::assertNotSent(FinanceAlert::class, fn ($mail) => $mail->hasTo($off->email));
+});
+
+it('lets an admin switch the e-mail alert on and off, audited', function () {
+    $admin = platformAdmin();
+
+    $this->actingAs($admin)->put(route('admin.finance.alerts.update'), ['finance_alerts_mail' => '1'])->assertSessionHasNoErrors();
+    expect($admin->fresh()->finance_alerts_mail)->toBeTrue()
+        ->and(AuditLog::where('action', 'platform.finance_alerts_toggled')->exists())->toBeTrue();
+
+    $this->actingAs($admin)->put(route('admin.finance.alerts.update'), [])->assertSessionHasNoErrors();
+    expect($admin->fresh()->finance_alerts_mail)->toBeFalse();
+});
+
+it('does not let a company user change the finance alert switch', function () {
+    $user = companyAdminFor(Company::factory()->create());
+
+    $this->actingAs($user)->put(route('admin.finance.alerts.update'), ['finance_alerts_mail' => '1'])->assertNotFound();
 });

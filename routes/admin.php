@@ -30,6 +30,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'platform-admin'])->
         Route::post('/saidas/{expense}/estorno', [FinanceController::class, 'reverseExpense'])->name('expenses.reverse');
         Route::post('/pagamentos', [FinanceController::class, 'storePayment'])->name('payments.store');
         Route::post('/impostos', [FinanceController::class, 'storeTaxRule'])->name('tax.store');
+        Route::put('/alertas', [FinanceController::class, 'alertPreference'])->name('alerts.update');
     });
 
     Route::get('/companies/create', [CompanyController::class, 'create'])->can('create', Company::class)->name('companies.create');

@@ -198,8 +198,8 @@ it('protects every M6b route with auth, scope and an authorization middleware', 
     $settings = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'settings.'));
     $admin = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'admin.'));
 
-    // 23 de Configurações (perfis 6, usuários 10, empresa 2, índice 1, Conectar minha IA 4: A04c) e 31 da plataforma (9 do M6b, inclusive o plano da empresa do A04a, + 16 da manutenção da empresa, ADR-0016: perfis 6, usuários 10, + 6 do financeiro A06).
-    expect($settings->count())->toBe(23)->and($admin->count())->toBe(31);
+    // 23 de Configurações (perfis 6, usuários 10, empresa 2, índice 1, Conectar minha IA 4: A04c) e 32 da plataforma (9 do M6b, inclusive o plano da empresa do A04a, + 16 da manutenção da empresa, ADR-0016: perfis 6, usuários 10, + 7 do financeiro A06).
+    expect($settings->count())->toBe(23)->and($admin->count())->toBe(32);
 
     foreach ($settings as $route) {
         expect($route->gatherMiddleware())->toContain('auth', 'company')

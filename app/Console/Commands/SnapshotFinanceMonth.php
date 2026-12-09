@@ -2,15 +2,19 @@
 
 namespace App\Console\Commands;
 
+use App\Mail\FinanceAlert;
 use App\Models\FinanceSnapshot;
+use App\Models\User;
 use App\Services\Finance\FinanceReport;
+use App\Support\Finance\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * RF6: grava a fotografia de um mês fechado, uma única vez (idempotente). Roda no dia 1 pelo agendador.
- * Alertas (RF15) ficam só em log enquanto FINANCE_ALERTS_MAIL=false.
+ * Alertas (RF15): sempre no log; por e-mail só para admins com o switch ligado.
  */
 class SnapshotFinanceMonth extends Command
 {
@@ -41,7 +45,11 @@ class SnapshotFinanceMonth extends Command
         $churnLimit = (int) config('finance.alert_churn_bp', 500);
 
         if ($data['churn_mrr_bp'] >= $churnLimit) {
-            Log::channel(config('logging.default'))->warning('finance-alert: churn de MRR acima do limite', ['month' => $month, 'churn_mrr_bp' => $data['churn_mrr_bp'], 'limit_bp' => $churnLimit, 'mail' => (bool) config('finance.alerts_mail')]);
+            $lines = [__('finance.alerts.churn', ['month' => $month, 'rate' => Money::percentBp((int) $data['churn_mrr_bp'])])];
+            Log::warning('finance-alert: churn de MRR acima do limite', ['month' => $month, 'churn_mrr_bp' => $data['churn_mrr_bp'], 'limit_bp' => $churnLimit]);
+
+            User::query()->where('is_platform_admin', true)->where('finance_alerts_mail', true)->get()
+                ->each(fn (User $admin) => Mail::to($admin->email)->send(new FinanceAlert($lines)));
         }
 
         $this->info("Fotografia de {$month} gravada.");

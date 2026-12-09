@@ -60,6 +60,18 @@ class FinanceController extends Controller
         ]);
     }
 
+    /** Switch do alerta por e-mail, por usuário (RF15). Desligado por padrão. */
+    public function alertPreference(Request $request): RedirectResponse
+    {
+        $enabled = $request->boolean('finance_alerts_mail');
+        $user = $request->user();
+        $user->forceFill(['finance_alerts_mail' => $enabled])->save();
+
+        AuditLog::record('platform.finance_alerts_toggled', null, ['enabled' => $enabled]);
+
+        return back()->with('status', __($enabled ? 'finance.alerts.flash.on' : 'finance.alerts.flash.off'));
+    }
+
     public function expenses(): View
     {
         return view('admin.finance.expenses', [

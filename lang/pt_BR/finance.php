@@ -52,6 +52,19 @@ return [
         'apply' => 'Recalcular',
         'premises' => 'Premissas: MRR inicial :start, ticket médio :ticket por empresa nova. O contratado não tem churn nem vendas novas.',
     ],
+    'alerts' => [
+        'switch' => 'Receber alerta de churn por e-mail',
+        'switch_hint' => 'Desligado por padrão. Quando ligado, você recebe o alerta no seu e-mail além do registro no log.',
+        'save' => 'Salvar preferência',
+        'subject' => ':app: alerta do financeiro',
+        'intro' => 'Alerta do financeiro da plataforma:',
+        'footer' => 'Você recebe este e-mail porque ligou o alerta na tela Financeiro. Para parar, desligue o switch lá.',
+        'churn' => 'Churn de MRR de :month em :rate, acima do limite de alerta.',
+        'flash' => [
+            'on' => 'Alerta por e-mail ligado.',
+            'off' => 'Alerta por e-mail desligado.',
+        ],
+    ],
     'risk' => [
         'title' => 'Em risco (atraso dentro da tolerância)',
         'empty' => 'Nenhuma empresa em atraso no momento.',

@@ -24,8 +24,6 @@ return [
         'months' => 12,
     ],
 
-    // RF15: alertas ficam só em log até o Jef ligar o e-mail.
-    'alerts_mail' => (bool) env('FINANCE_ALERTS_MAIL', false),
+    // RF15: alerta de churn sempre vai para o log; por e-mail só para quem ligou o switch (users.finance_alerts_mail).
     'alert_churn_bp' => 500,
-    'alert_past_due_days' => 5,
 ];

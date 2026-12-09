@@ -128,6 +128,21 @@
     </section>
 
     <section class="card">
+        <form method="POST" action="{{ route('admin.finance.alerts.update') }}" class="flex flex-col gap-2 p-4" novalidate>
+            @csrf
+            @method('PUT')
+            <label class="flex min-h-touch items-start gap-3 text-sm lg:min-h-[2.5rem]">
+                <input type="checkbox" role="switch" class="checkbox mt-0.5" name="finance_alerts_mail" value="1" @checked(auth()->user()->finance_alerts_mail)>
+                <span>
+                    <span class="block font-semibold">{{ __('finance.alerts.switch') }}</span>
+                    <span class="block text-ink-muted">{{ __('finance.alerts.switch_hint') }}</span>
+                </span>
+            </label>
+            <div><button type="submit" class="btn btn-secondary">{{ __('finance.alerts.save') }}</button></div>
+        </form>
+    </section>
+
+    <section class="card">
         <div class="card-header"><h2 class="section-title">{{ __('finance.risk.title') }}</h2></div>
         @if ($atRisk === [])
             <p class="px-4 py-6 text-sm text-ink-muted">{{ __('finance.risk.empty') }}</p>
