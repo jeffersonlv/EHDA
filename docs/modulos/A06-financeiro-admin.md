@@ -1,6 +1,6 @@
 # A06 — Financeiro da plataforma (área Admin): assinaturas, histórico e projeção
 
-**Status:** só plano (Jef, 08/12/2026). Nada implementado. Depende do A04a (assinaturas) e, para dados automáticos, do A04b (Stripe).
+**Status:** entregue, no main (registro do projeto, 09/12/2026). O escopo abaixo é o aprovado por Jef em 08/12/2026. Inclui projeção de caixa por renovação e atraso como evento próprio. Com o A04b pausado, os números vêm das assinaturas manuais; os dados automáticos do Stripe entram quando o A04b for implementado (ADR-0018).
 
 ## 1. Objetivo
 Na área do admin da plataforma, uma seção **Financeiro** calculada a partir das assinaturas: quanto entra por mês, de quais planos e ciclos, quem entrou e saiu, quanto está em risco e quanto se espera faturar nos próximos meses.

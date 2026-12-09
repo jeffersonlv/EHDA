@@ -1,6 +1,6 @@
 # EHDA — Contexto para retomar em uma nova sessão
 
-**Gerado em:** 08/12/2026 · **Estado do código:** último commit de código aceito é o A03; desde então só **documentação** (planos A04, A04c, A05, A06). Nada dos planos novos foi implementado.
+**Gerado em:** 08/12/2026 · **Atualizado em:** 09/12/2026 · **Estado do código:** A04a, A04c, A05 e A06 estão no main (registro do projeto). A04b (Stripe) está pausado e será o último módulo. A07 (OAuth para o ChatGPT) está em andamento na branch `feature/a07-oauth-dcr`.
 
 > Cole este arquivo (ou peça para o Claude ler `docs/CONTEXTO-NOVA-SESSAO.md`) no início da nova sessão. Não há senha nem token aqui.
 
@@ -39,14 +39,18 @@
 ## 4. Entregue e aceito (no GitHub, `jeffersonlv/EHDA`, ramo `main`)
 
 M0–M4, M5a, M5b, M6a, M6b, M7 (verde #006437), ADR-0016 (manutenção de empresas pela plataforma e "Acessar como": allowlist de rotas por padrão negado, expira em 60 min, auditoria), logo do cliente, **A01, A02, A03** (A03: faturas e itens, margem tributada, CSV de pós-venda, resumo diário por e-mail com cancelamento assinado, anexos com validação segura de XML).
-Suíte na última rodada de código: ≈ 1664 Pest e 194 Vitest, tudo verde.
+**A04a (planos e limites), A04c (MCP do plano IA), A05 (link WhatsApp) e A06 (financeiro da plataforma)** também estão no main, segundo o registro do projeto de 09/12/2026. Detalhes em `docs/modulos/`.
+
+Suíte na última rodada de código registrada nesta cópia (A03): ≈ 1664 Pest e 194 Vitest, tudo verde.
 
 ## 5. Homologação
 
 - **https://ehda.uailabs.net** (conta `u671917614`), implantação por git via `public/deploy.php` (token `DEPLOY_TOKEN` só no `.env` do servidor); ações `&pull &composer &migrate &clear &optimize &all` e `&reseed` só com `APP_ENV=staging` e `DEMO_SEED=true`. `deploy/git-bootstrap.sh` (conversão única, já feita pelo Jef com chave dedicada) e `deploy/install.sh` (alternativa; exige MySQL 8.0+/MariaDB 10.2+). `public/build` é versionado.
 - E-mail `ehda@uailabs.net` funcionando (SMTP Hostinger, `smtps` porta 465). Detalhes em `docs/homologacao.md`.
 
-## 6. Planos escritos, **parados aguardando aval do Jef**
+## 6. Planos (situação em 09/12/2026)
+
+A04a, A04c, A05 e A06 estão no main. O A04b (Stripe) está pausado e será o último módulo (ADR-0018). A07 (OAuth para o ChatGPT) está em andamento. As estimativas abaixo são do planejamento original.
 
 | Doc | Assunto | Estimativa |
 |---|---|---|
@@ -84,7 +88,7 @@ Suíte na última rodada de código: ≈ 1664 Pest e 194 Vitest, tudo verde.
 - Opcional: ação "Recarregar demonstração" no `deploy.php`.
 - **Limpeza:** apagar `_to_delete\ehda-mail.txt` e a pasta `_to_delete` no PC do Jef e `~/ehda-release.tar.gz` no servidor.
 
-## 8. Sincronização da pasta local do Jef (situação em 08/12)
+## 8. Sincronização da pasta local do Jef (situação em 08/12, não reverificada em 09/12)
 
 - A pasta `C:\Users\jeffe\CLAUDE\EHDA` é uma **cópia antiga** (02–03/12): repositório parado no primeiro commit e 751 arquivos do GitHub não alinhados. Um `git pull` simples trava; a exclusão de arquivos ainda não foi autorizada para o Git.
 - **Dois arquivos só existem nela:** `docs/modulos/M09-mcp.md` e `docs/decisoes/0016-servidor-mcp-para-assistentes-de-ia.md` (plano antigo de MCP; o número 0016 conflita com o ADR de acesso de suporte). O A04c os substitui. Recomendação do diretor: arquivar fora do repositório. **Decisão do Jef pendente.**
@@ -100,5 +104,5 @@ Suíte na última rodada de código: ≈ 1664 Pest e 194 Vitest, tudo verde.
 ## 10. Como começar a próxima sessão
 
 1. Ler este arquivo e `SPEC.md`.
-2. Perguntar ao Jef o que aprovar: normalmente **A04a** (primeiro gerar `tests/Fixtures/plan-cases.json`, depois Sonnet, revisão única, uma correção, aceite).
+2. Próximo na fila: A07 (OAuth, em andamento). O A04b (Stripe) fica por último (ADR-0018). Não começar módulo novo sem aval do Jef.
 3. Respeitar as regras do item 2 (estimativa antes, relatório depois, sem módulo novo sem aval).

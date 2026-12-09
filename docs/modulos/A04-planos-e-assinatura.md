@@ -1,6 +1,27 @@
 # A04 — Planos e assinatura mensal (planejamento)
 
-**Data:** 04/12/2026 · **Status:** PLANO, nada implementado · **Decisão de Jef:** Stripe; Silver 1 / Gold 5 / Diamond 15 / IA 15 usuários; dados preservados no downgrade; plano IA só reservado.
+**Data:** 04/12/2026 · **Última atualização:** 09/12/2026 · **Status:** A04a e A04c entregues (no main); A05 e A06 entregues; **A04b (Stripe) pausado**, último módulo (ADR-0018) · **Decisão de Jef:** Stripe; Silver 1 / Gold 5 / Diamond 15 / IA 15 usuários; dados preservados no downgrade.
+
+> **Leia primeiro (09/12/2026).** Este documento guarda a discussão em ordem cronológica. Quando um item posterior muda um anterior, vale o posterior. A seção 0 diz o que está pronto e o que mudou.
+
+## 0. Estado e decisões vigentes (09/12/2026)
+
+| Parte | Estado | Observação |
+|---|---|---|
+| A04a: planos, limites, tabela `subscriptions`, resumo por plano | Entregue, no main | Plano manual, sem cobrança automática |
+| A04b: Stripe (checkout, portal, webhooks, `past_due` automático) | **Pausado** | Último módulo, depois de A04c, A05 e A06 (ADR-0018). Até lá, plano e assinatura são manuais |
+| A04c: MCP do plano IA | Entregue, no main | Ver [A04c](A04c-mcp.md) e ADR-0019 |
+| A05: link WhatsApp | Entregue, no main | Ver [A05](A05-link-whatsapp.md) |
+| A06: financeiro da plataforma | Entregue, no main | Ver [A06](A06-financeiro-admin.md) |
+| A07: OAuth 2.1 para conectar o ChatGPT | Em andamento (branch `feature/a07-oauth-dcr`) | Plano em `edha/A07-oauth/plano-oauth-mcp.md`; ainda não está no main |
+
+Decisões que substituem o texto original:
+- **Preços:** Silver 49 · Gold 79 · Diamond 99 · IA 159 (itens 16 e 18). Onde a seção 1 ou o item 9 falam em Diamond 89 ou IA 129, vale a tabela do item 18.
+- **Teste grátis:** 1 mês no Diamond, sem cartão, um por CNPJ, cai para Silver (item 18). Substitui os 14 dias no Gold da seção 8.
+- **Atraso (`past_due`):** 10 dias corridos antes da suspensão (item 16). Substitui os 7 dias da seção 5. Durante o atraso, CSV e MCP ficam bloqueados; o resto do sistema segue normal.
+- **Sem cortesia:** o admin da plataforma não concede plano e não rebaixa ninguém (item 16). Substitui a seção 4 (cortesia com `source=manual` sem cobrança). As empresas de hoje são Diamond legado.
+- **Criação de empresa:** o plano é obrigatório e a assinatura nasce manual (item 17).
+- **Ordem de entrega:** A04a, A04c, A05 e A06 primeiro; A04b por último. A seção 7 deixa de valer para a ordem.
 
 ## 1. Os planos
 
@@ -59,6 +80,8 @@ Empresa sem assinatura = Diamond cortesia (as atuais), marcada `source=manual`.
 
 ## 5. Stripe (decisão de Jef)
 
+> **09/12/2026: pausado.** O A04b é o último módulo (ADR-0018). Os riscos da seção 6 continuam valendo para quando a cobrança voltar à pauta.
+
 - **Stripe Checkout + Billing Portal hospedados.** Nenhum dado de cartão passa pelo nosso servidor: o Admin clica em "Assinar", vai para o Stripe, volta. Cancelamento, troca de cartão e segunda via ficam no portal do Stripe. Isso elimina quase todo o peso de segurança (PCI SAQ-A).
 - **Webhooks** (`checkout.session.completed`, `customer.subscription.updated/deleted`, `invoice.payment_failed`) em rota pública com verificação de assinatura, idempotência por `event.id` e fila. Só o webhook muda o estado da assinatura — nunca o retorno do navegador.
 - **Falta de pagamento:** `past_due` → o sistema continua normal por **7 dias** (aviso só para o Admin) → depois suspende a empresa, reaproveitando a suspensão que já existe no /admin. Nada é apagado.
@@ -73,7 +96,7 @@ Empresa sem assinatura = Diamond cortesia (as atuais), marcada `source=manual`.
 
 **Minha recomendação como diretor:** começar com **A04a sem cobrança** (planos, limites e telas), vender manualmente e, em paralelo, você decidir com um contador se o Stripe irlandês serve ou se vale uma conta brasileira (Stripe Brasil, Asaas, Mercado Pago). O A04b (Stripe) é o mesmo trabalho depois, e o A04a já permite cobrar por fora desde o primeiro cliente.
 
-## 7. Execução proposta
+## 7. Execução proposta (superada pela seção 0)
 
 | Lote | O que | Estimativa |
 |---|---|---|

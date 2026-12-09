@@ -1,6 +1,6 @@
 # A05 — Link para abrir conversa no WhatsApp
 
-**Status:** só plano (Jef, 07/12/2026). Nada implementado; entra na fila quando ele aprovar.
+**Status:** entregue, no main (registro do projeto, 09/12/2026). O escopo abaixo é o aprovado por Jef em 07/12/2026.
 
 ## Pedido
 Se o telefone cadastrado for WhatsApp, mostrar um link que abre a conversa no aplicativo.

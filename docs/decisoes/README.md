@@ -29,3 +29,7 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | [0014](0014-hospedagem-hostinger-sem-servicos-externos.md) | Hospedagem no Hostinger, sem serviços externos | Aceita |
 | [0015](0015-processo-de-desenvolvimento-com-agentes-especializados.md) | Processo de desenvolvimento com agentes especializados | Aceita |
 | [0016](0016-acesso-de-suporte-da-plataforma.md) | Manutenção e acesso de suporte pelo admin da plataforma | Aceita |
+| [0017](0017-planos-e-limites-por-assinatura.md) | Planos e limites por assinatura (manual até o Stripe) | Aceita |
+| [0018](0018-stripe-pausado-e-ultimo-modulo.md) | Stripe (A04b) pausado e último módulo | Aceita |
+| [0019](0019-mcp-com-token-pessoal-e-escrita-em-duas-etapas.md) | MCP com token pessoal e escrita em duas etapas | Aceita |
+| [0020](0020-oauth-no-mcp-para-chatgpt.md) | OAuth 2.1 no MCP para conectar o ChatGPT (A07) | Aceita |

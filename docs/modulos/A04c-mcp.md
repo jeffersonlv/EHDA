@@ -1,6 +1,13 @@
 # A04c — MCP: comportamento, usos e isolamento de dados
 
-**Status:** implementado (09/12/2026): leitura, escrita em duas etapas, margens do pós-venda e resumo do painel. OAuth fica para depois. Detalha o item 12 do A04. Revisão: `A04c-revisao.md`.
+**Status:** implementado (09/12/2026): leitura, escrita em duas etapas, margens do pós-venda e resumo do painel. OAuth fica para depois. Detalha o item 12 do A04. Revisão: `A04c-revisao.md`. Decisão de arquitetura: ADR-0019.
+
+## 0. Entregue e mudanças de rumo (09/12/2026)
+
+- **Entregue:** servidor MCP em `/mcp` com token pessoal por empresa; fase de leitura (painel, editais, calculadora, pós-venda); margens pós-venda; resumo de painel; fase de escrita em duas etapas (prévia e confirmação); guia de configuração para Claude Desktop **sem ponte local**.
+- **Bloqueio:** o MCP recusa o token durante a carência de pagamento (`McpAccess`), como definido no item 16 do A04.
+- **Próxima etapa:** conexão pelo ChatGPT exige OAuth 2.1. É o A07, em andamento. O token pessoal continua valendo para os clientes que já o usam.
+- **Por que o guia não usa ponte e o OAuth ainda não está no main:** o OAuth para o ChatGPT está sendo desenvolvido em paralelo (A07, branch `feature/a07-oauth-dcr`). Por isso o guia atual usa token pessoal, sem ponte local.
 
 ## 1. Como o MCP se comporta
 - O EHDA expõe um **servidor MCP** em `https://<domínio>/mcp` (HTTPS, requisição e resposta, sem conexão longa; roda na hospedagem atual).
