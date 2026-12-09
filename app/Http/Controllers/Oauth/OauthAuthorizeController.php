@@ -118,6 +118,12 @@ class OauthAuthorizeController extends Controller
             return $fail($code);
         }
 
+        // O navegador aplica form-action também ao redirect final do POST: libera só a origem validada.
+        $origin = $this->origin($redirect);
+        if ($origin !== null) {
+            $request->attributes->set('oauth_return_origins', [$origin]);
+        }
+
         return [
             'error' => null,
             'client' => $client,
@@ -138,6 +144,17 @@ class OauthAuthorizeController extends Controller
             'state' => $data['state'] ?? null,
             'iss' => OauthMetadataController::issuer(),
         ], fn ($v) => $v !== null)));
+    }
+
+    private function origin(string $uri): ?string
+    {
+        $parts = parse_url($uri);
+
+        if (! isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+
+        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 
     private function withQuery(string $uri, array $query): string

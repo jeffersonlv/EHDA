@@ -17,7 +17,7 @@ class SecurityHeaders
 
         $headers = $response->headers;
 
-        $headers->set('Content-Security-Policy', $this->contentSecurityPolicy());
+        $headers->set('Content-Security-Policy', $this->contentSecurityPolicy($request));
         $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         $headers->set('X-Frame-Options', 'DENY');
         $headers->set('X-Content-Type-Options', 'nosniff');
@@ -37,9 +37,11 @@ class SecurityHeaders
         return $response;
     }
 
-    protected function contentSecurityPolicy(): string
+    protected function contentSecurityPolicy(?Request $request = null): string
     {
         $dev = $this->viteDevServer();
+        // Origem de retorno de um pedido OAuth já validado contra o cadastro do cliente (A07).
+        $returnOrigins = $request?->attributes->get('oauth_return_origins', []) ?? [];
 
         $directives = [
             'default-src' => ["'self'"],
@@ -50,7 +52,7 @@ class SecurityHeaders
             'connect-src' => ["'self'", $dev, $dev ? str_replace('http', 'ws', $dev) : null],
             'object-src' => ["'none'"],
             'base-uri' => ["'self'"],
-            'form-action' => ["'self'"],
+            'form-action' => array_merge(["'self'"], $returnOrigins),
             'frame-ancestors' => ["'none'"],
         ];
 

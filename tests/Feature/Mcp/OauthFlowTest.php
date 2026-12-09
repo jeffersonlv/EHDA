@@ -270,3 +270,16 @@ it('keeps OAuth tokens inside their own company (A x B)', function () {
     $payload = json_encode(toolPayload(toolCall($access, 'list_suppliers', ['q' => 'Exclusivo'])));
     expect($payload)->not->toContain('Exclusivo B');
 });
+
+it('allows the browser to post back to the registered return origin (CSP form-action), and nothing else', function () {
+    $admin = companyAdminFor(iaCompany());
+    $client = oauthClient();
+
+    $response = $this->actingAs($admin)->post('/oauth/authorize', array_merge(oauthAuthorizeQuery($client), ['decision' => 'approve']));
+
+    $csp = $response->headers->get('Content-Security-Policy');
+    expect($csp)->toContain("form-action 'self' https://chatgpt.com");
+
+    $page = $this->actingAs($admin)->get('/settings/users');
+    expect($page->headers->get('Content-Security-Policy'))->not->toContain('chatgpt.com');
+});
