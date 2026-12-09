@@ -128,6 +128,48 @@
     </section>
 
     <section class="card">
+        <div class="card-header"><h2 class="section-title">{{ __('finance.breakdown.title') }}</h2></div>
+        <div class="grid gap-4 p-4 md:grid-cols-2">
+            <table class="rtable">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ __('plans.fields.plan') }}</th>
+                        <th scope="col">{{ __('finance.cards.mrr') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($summary['by_plan'] as $plan => $value)
+                        <tr>
+                            <td data-label="{{ __('plans.fields.plan') }}">{{ config("plans.plans.{$plan}.label", $plan) }}</td>
+                            <td data-label="{{ __('finance.cards.mrr') }}" class="tabular-nums">{{ $m($value) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="2" class="text-ink-muted">{{ __('finance.breakdown.empty') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+            <table class="rtable">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ __('finance.billing.cycle') }}</th>
+                        <th scope="col">{{ __('finance.breakdown.companies') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($summary['by_cycle'] as $cycle => $count)
+                        <tr>
+                            <td data-label="{{ __('finance.billing.cycle') }}">{{ __('finance.cycles.'.$cycle) }}</td>
+                            <td data-label="{{ __('finance.breakdown.companies') }}" class="tabular-nums">{{ $count }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="2" class="text-ink-muted">{{ __('finance.breakdown.empty') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
         <form method="POST" action="{{ route('admin.finance.alerts.update') }}" class="flex flex-col gap-2 p-4" novalidate>
             @csrf
             @method('PUT')

@@ -247,3 +247,12 @@ it('does not let a company user change the finance alert switch', function () {
 
     $this->actingAs($user)->put(route('admin.finance.alerts.update'), ['finance_alerts_mail' => '1'])->assertNotFound();
 });
+
+it('breaks MRR down by plan and by cycle on the screen', function () {
+    billedCompany('gold', 'annual', 79000, '2026-06-01 10:00:00');
+
+    $this->actingAs(platformAdmin())->get(route('admin.finance.index', ['month' => '2027-03']))
+        ->assertOk()
+        ->assertSee('MRR por plano e por ciclo')
+        ->assertSee('Anual');
+});

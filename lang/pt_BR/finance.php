@@ -52,6 +52,11 @@ return [
         'apply' => 'Recalcular',
         'premises' => 'Premissas: MRR inicial :start, ticket médio :ticket por empresa nova. O contratado não tem churn nem vendas novas.',
     ],
+    'breakdown' => [
+        'title' => 'MRR por plano e por ciclo',
+        'companies' => 'Empresas pagantes',
+        'empty' => 'Nenhuma empresa pagante no mês.',
+    ],
     'alerts' => [
         'switch' => 'Receber alerta de churn por e-mail',
         'switch_hint' => 'Desligado por padrão. Quando ligado, você recebe o alerta no seu e-mail além do registro no log.',
