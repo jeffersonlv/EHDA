@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
 class SubscriptionEvents
 {
     /** Tipos de evento aceitos pelo histórico. */
-    public const TYPES = ['started', 'renewed', 'upgraded', 'canceled', 'past_due', 'suspended', 'reactivated', 'exempted'];
+    public const TYPES = ['started', 'renewed', 'upgraded', 'canceled', 'past_due', 'suspended', 'reactivated', 'exempted', 'trial_started', 'trial_ended'];
 
     public function record(Subscription $subscription, string $type, ?string $source = null, ?CarbonImmutable $at = null): SubscriptionEvent
     {

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
 use App\Services\Finance\SubscriptionEvents;
+use App\Support\Finance\BillingCycle;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
@@ -23,6 +24,35 @@ class RecordFinanceEvents extends Command
         $now = CarbonImmutable::now('UTC');
         $grace = (int) config('finance.grace_days', 10);
         $recorded = 0;
+
+        // RA24/RA26: fim do teste. O plano agendado passa a valer e começa a cobrar; sem agendado, a empresa cai para Silver.
+        Subscription::query()->withoutGlobalScope('company')
+            ->where('status', 'trialing')
+            ->where('trial_ends_on', '<', $now->toDateString())
+            ->get()
+            ->each(function (Subscription $trial) use ($events, $now, &$recorded) {
+                $scheduled = Subscription::query()->withoutGlobalScope('company')
+                    ->where('company_id', $trial->company_id)
+                    ->where('status', 'scheduled')
+                    ->orderByDesc('id')
+                    ->first();
+
+                $trial->update(['status' => 'canceled']);
+                $events->record($trial, 'trial_ended', 'manual', $now);
+                $recorded++;
+
+                if ($scheduled === null) {
+                    return;
+                }
+
+                $cycle = (string) $scheduled->billing_cycle;
+                $periodEnd = CarbonImmutable::parse($trial->trial_ends_on->toDateString().' 23:59:59', 'UTC')
+                    ->addMonthsNoOverflow(BillingCycle::months($cycle));
+
+                $scheduled->update(['status' => 'active', 'current_period_end' => $periodEnd]);
+                $events->record($scheduled, 'started', 'manual', $now);
+                $recorded++;
+            });
 
         Subscription::query()->withoutGlobalScope('company')
             ->where('source', 'manual')

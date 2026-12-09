@@ -65,8 +65,10 @@ class CompanyProvisioner
             ]);
             $company->updateSettings(['timezone' => config('ehda.default_timezone')]);
 
-            // RA35: o plano é escolhido na criação e nasce como assinatura manual, sem fim.
-            app(PlanManager::class)->createManual($company, $data['plan']);
+            // RA24/RA35: teste grátis de 1 mês no Diamond; o plano escolhido começa a cobrar no fim do teste.
+            $manager = app(PlanManager::class);
+            $manager->startTrial($company);
+            $manager->scheduleAfterTrial($company, $data['plan']);
 
             $admin = $this->defaultRoles->ensureFor($company);
 

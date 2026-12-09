@@ -66,6 +66,48 @@ class PlanManager
     }
 
     /**
+     * RA24: teste grátis de 1 mês no Diamond, sem cartão, criado junto com a empresa. Um por CNPJ, porque o CNPJ
+     * é único e empresa não é excluída. Termina no fim do dia local da empresa.
+     */
+    public function startTrial(Company $company, ?CarbonImmutable $now = null): Subscription
+    {
+        $now ??= CarbonImmutable::now('UTC');
+        $endsOn = $now->setTimezone($company->timezone())->addMonthNoOverflow()->toDateString();
+
+        $subscription = new Subscription([
+            'plan' => 'diamond',
+            'status' => 'trialing',
+            'source' => 'manual',
+            'trial_ends_on' => $endsOn,
+        ] + self::billingDefaults('diamond', ['billing_mode' => 'exempt', 'exempt_reason' => 'Teste grátis']));
+        $subscription->company_id = $company->getKey();
+        $subscription->save();
+
+        $this->events->record($subscription, 'trial_started', 'manual', $now);
+
+        return $subscription;
+    }
+
+    /**
+     * Plano que começa a cobrar no fim do teste (RA35 na criação). Fica como linha "scheduled", que o resolvedor
+     * ignora até o teste acabar. Trocar de novo substitui o agendado anterior.
+     */
+    public function scheduleAfterTrial(Company $company, string $plan, array $billing = []): Subscription
+    {
+        if (! self::isKnown($plan)) {
+            throw new \InvalidArgumentException("Plano desconhecido: {$plan}");
+        }
+
+        Subscription::ofCompany($company)->where('status', 'scheduled')->update(['status' => 'canceled']);
+
+        $subscription = new Subscription(['plan' => $plan, 'status' => 'scheduled', 'source' => 'manual'] + self::billingDefaults($plan, $billing));
+        $subscription->company_id = $company->getKey();
+        $subscription->save();
+
+        return $subscription;
+    }
+
+    /**
      * Valores de cobrança: o que o admin informou, senão o valor de lista do plano no ciclo (mensal por padrão).
      *
      * @return array{amount_cents: int, billing_cycle: string, billing_mode: string, exempt_reason: ?string, currency: string}
@@ -96,6 +138,15 @@ class PlanManager
         DB::transaction(function () use ($company, $plan, $endsOn, &$billing) {
             // Trava a empresa: duas trocas simultâneas não podem ler o mesmo plano antigo.
             Company::query()->whereKey($company->getKey())->lockForUpdate()->firstOrFail();
+
+            // Durante o teste, a troca define o plano que começa a cobrar no fim dele (RA24, RA26).
+            if (Subscription::ofCompany($company)->where('status', 'trialing')->exists()) {
+                $this->scheduleAfterTrial($company, $plan, $billing);
+
+                AuditLog::record('platform.plan_scheduled', $company, ['plan' => $plan, 'billing_cycle' => $billing['billing_cycle'] ?? null]);
+
+                return;
+            }
 
             $before = $this->plans->resolve($company)['plan'];
 

@@ -16,7 +16,7 @@ class Subscription extends Model
 
     public const PLANS = ['silver', 'gold', 'diamond', 'ia'];
 
-    public const STATUSES = ['trialing', 'active', 'past_due', 'canceled'];
+    public const STATUSES = ['trialing', 'scheduled', 'active', 'past_due', 'canceled'];
 
     public const SOURCES = ['stripe', 'manual'];
 
