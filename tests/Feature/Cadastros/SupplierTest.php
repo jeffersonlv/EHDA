@@ -45,6 +45,23 @@ it('refuses a wrong check digit and a duplicated CNPJ in the company', function 
     $this->actingAs($this->admin)->post(route('suppliers.store'), supplierPayload())->assertSessionHasErrors('cnpj');
 });
 
+it('accepts a supplier without CNPJ and stores it as null', function () {
+    $this->actingAs($this->admin)->post(route('suppliers.store'), supplierPayload(['cnpj' => '']))->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->post(route('suppliers.store'), supplierPayload(['cnpj' => '']))->assertSessionHasNoErrors();
+
+    expect(Supplier::query()->count())->toBe(2)
+        ->and(Supplier::query()->whereNull('cnpj')->count())->toBe(2);
+});
+
+it('still validates a CNPJ that is filled in, and clears it when emptied on edit', function () {
+    $this->actingAs($this->admin)->post(route('suppliers.store'), supplierPayload(['cnpj' => '11.222.333/0001-82']))->assertSessionHasErrors('cnpj');
+
+    $supplier = Supplier::factory()->create(['company_id' => $this->company->id, 'cnpj' => '11222333000181']);
+    $this->actingAs($this->admin)->put(route('suppliers.update', $supplier), supplierPayload(['cnpj' => '']))->assertSessionHasNoErrors();
+
+    expect($supplier->refresh()->cnpj)->toBeNull();
+});
+
 it('shows the CNPJ masked and finds it with or without mask', function () {
     Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Brilho Sul', 'cnpj' => '11222333000181']);
     Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Outro fornecedor']);

@@ -101,7 +101,7 @@
                                 <select x-picker id="supplier-picker" x-ref="select" class="input">
                                     <option value="">{{ __('products.fields.select_supplier') }}</option>
                                     @foreach ($suppliers as $supplier)
-                                        <option value="{{ $supplier->uuid }}" data-name="{{ $supplier->name }}" @disabled(in_array($supplier->uuid, $linkedUuids, true))>{{ $supplier->name }} · {{ $supplier->formattedCnpj() }}</option>
+                                        <option value="{{ $supplier->uuid }}" data-name="{{ $supplier->name }}" @disabled(in_array($supplier->uuid, $linkedUuids, true))>{{ $supplier->name }}@if ($supplier->cnpj) · {{ $supplier->formattedCnpj() }}@endif</option>
                                     @endforeach
                                 </select>
                             </div>

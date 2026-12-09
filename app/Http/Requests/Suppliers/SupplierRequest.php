@@ -33,7 +33,9 @@ class SupplierRequest extends FormRequest
         $data = [];
 
         if (is_string($this->input('cnpj'))) {
-            $data['cnpj'] = CnpjValue::normalize($this->input('cnpj'));
+            // CNPJ é opcional: campo vazio vira null (não grava string vazia nem checa duplicidade).
+            $cnpj = CnpjValue::normalize($this->input('cnpj'));
+            $data['cnpj'] = $cnpj === '' ? null : $cnpj;
         }
 
         $contacts = $this->input('contacts');
@@ -103,7 +105,7 @@ class SupplierRequest extends FormRequest
             'name' => ['required', 'string', 'max:120'],
             'legal_name' => ['required', 'string', 'max:190'],
             'cnpj' => [
-                'required', 'string', new Cnpj,
+                'nullable', 'string', new Cnpj,
                 Rule::unique('suppliers', 'cnpj')->where('company_id', $companyId)->ignore($editing ? $current->getKey() : null),
             ],
             'active' => ['sometimes', 'boolean'],

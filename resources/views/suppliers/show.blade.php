@@ -65,7 +65,7 @@
             <div class="card-header"><h2 class="section-title">{{ __('suppliers.sections.company') }}</h2></div>
             <div class="card-body form-grid">
                 <x-form.input name="name" :label="__('suppliers.fields.name')" :value="old('name', $supplier->name)" required maxlength="120" :disabled="! $canSave" />
-                <x-form.input name="cnpj" :label="__('suppliers.fields.cnpj')" :value="old('cnpj', $editing ? $supplier->formattedCnpj() : null)" required maxlength="18" autocomplete="off" :hint="__('suppliers.fields.cnpj_hint')" :disabled="! $canSave" />
+                <x-form.input name="cnpj" :label="__('suppliers.fields.cnpj')" :value="old('cnpj', $editing ? $supplier->formattedCnpj() : null)" maxlength="18" autocomplete="off" :hint="__('suppliers.fields.cnpj_hint')" :disabled="! $canSave" />
                 <x-form.input name="legal_name" class="span-full" :label="__('suppliers.fields.legal_name')" :value="old('legal_name', $supplier->legal_name)" required maxlength="190" :disabled="! $canSave" />
                 @if ($editing)
                     <div class="span-full">

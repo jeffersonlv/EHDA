@@ -30,9 +30,9 @@ class CreateSupplierTool extends BaseTool implements McpWriteTool
             'properties' => [
                 'name' => ['type' => 'string', 'maxLength' => 120],
                 'legal_name' => ['type' => 'string', 'maxLength' => 190],
-                'cnpj' => ['type' => 'string', 'description' => 'CNPJ com ou sem máscara.'],
+                'cnpj' => ['type' => 'string', 'description' => 'CNPJ com ou sem máscara. Opcional.'],
             ],
-            'required' => ['name', 'legal_name', 'cnpj'],
+            'required' => ['name', 'legal_name'],
             'additionalProperties' => false,
         ];
     }
@@ -46,19 +46,21 @@ class CreateSupplierTool extends BaseTool implements McpWriteTool
     {
         // O CNPJ entra só com dígitos, como é gravado: a regra de duplicidade compara a forma gravada.
         if (is_string($args['cnpj'] ?? null)) {
-            $args['cnpj'] = CnpjValue::normalize($args['cnpj']);
+            // CNPJ é opcional: vazio vira null.
+            $cnpj = CnpjValue::normalize($args['cnpj']);
+            $args['cnpj'] = $cnpj === '' ? null : $cnpj;
         }
 
         $data = Validator::make($args, [
             'name' => ['required', 'string', 'max:120'],
             'legal_name' => ['required', 'string', 'max:190'],
-            'cnpj' => ['required', 'string', new Cnpj, Rule::unique('suppliers', 'cnpj')->where('company_id', $company->getKey())],
+            'cnpj' => ['nullable', 'string', new Cnpj, Rule::unique('suppliers', 'cnpj')->where('company_id', $company->getKey())],
         ])->validate();
 
         return [
             'name' => trim($data['name']),
             'legal_name' => trim($data['legal_name']),
-            'cnpj' => CnpjValue::normalize($data['cnpj']),
+            'cnpj' => isset($data['cnpj']) ? CnpjValue::normalize($data['cnpj']) : null,
         ];
     }
 

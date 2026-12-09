@@ -49,7 +49,7 @@ class Supplier extends Model implements GuardsDeletion
      */
     protected function cnpj(): Attribute
     {
-        return Attribute::make(set: fn (?string $value) => $value === null ? null : Cnpj::normalize($value));
+        return Attribute::make(set: fn (?string $value) => $value === null || trim($value) === '' ? null : Cnpj::normalize($value));
     }
 
     public function formattedCnpj(): string
