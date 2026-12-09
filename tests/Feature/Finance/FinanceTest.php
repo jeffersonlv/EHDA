@@ -178,3 +178,36 @@ it('shows the 12-month projection with the contracted and base scenarios', funct
     $projection = app(FinanceReport::class)->projection(CarbonImmutable::now('UTC'), 0, 0);
     expect(array_unique($projection['base']))->toBe([4900]);
 });
+
+it('records past_due once inside the grace period without changing MRR, then suspension (RF2)', function () {
+    $company = billedCompany('silver', 'monthly', 4900, '2027-01-10 10:00:00');
+    Subscription::ofCompany($company)->update(['current_period_end' => '2027-03-10 23:59:59']);
+
+    Artisan::call('ehda:finance-events');
+    Artisan::call('ehda:finance-events');
+
+    expect(SubscriptionEvent::where('company_id', $company->getKey())->where('type', 'past_due')->count())->toBe(1)
+        ->and(SubscriptionEvent::where('company_id', $company->getKey())->where('type', 'suspended')->count())->toBe(0)
+        ->and(app(FinanceReport::class)->compute('2027-03')['mrr_end'])->toBe(4900);
+
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-03-25 12:00:00', 'UTC'));
+    Artisan::call('ehda:finance-events');
+
+    expect(SubscriptionEvent::where('company_id', $company->getKey())->where('type', 'suspended')->count())->toBe(1)
+        ->and(app(FinanceReport::class)->compute('2027-03')['mrr_end'])->toBe(0);
+});
+
+it('projects cash from the renewal dates of annual and semiannual plans', function () {
+    $annual = billedCompany('gold', 'annual', 79000, '2026-06-01 10:00:00');
+    $semi = billedCompany('diamond', 'semiannual', 53500, '2026-09-20 10:00:00');
+    $exempt = Company::factory()->create();
+    app(PlanManager::class)->createManual($exempt, 'diamond', null, ['billing_mode' => 'exempt']);
+
+    $projection = app(FinanceReport::class)->projection(CarbonImmutable::now('UTC'));
+
+    // Março/2027 não tem renovação; anual de junho/2026 renova em junho/2027; semestral de setembro/2026 em março/2027.
+    expect($projection['cash'][0])->toBe(53500)
+        ->and($projection['cash'][2])->toBe(0)
+        ->and(array_sum($projection['cash']))->toBe(2 * 53500 + 79000)
+        ->and(app(FinanceReport::class)->cashContracts(CarbonImmutable::now('UTC')))->toHaveCount(2);
+});

@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Finance\BillingCycle;
+use App\Support\Finance\CashProjection;
 use App\Support\Finance\ChurnRate;
 use App\Support\Finance\ExpenseRecurrence;
 use App\Support\Finance\MrrMovements;
@@ -72,5 +73,13 @@ it('returns zero churn on an empty base instead of dividing by zero (case 5)', f
     foreach (financeCases()['churn_rates'] as $case) {
         expect(ChurnRate::bp($case['lost_count'], $case['start_count']))->toBe($case['expected_count_bp'])
             ->and(ChurnRate::bp($case['lost_mrr'], $case['start_mrr']))->toBe($case['expected_mrr_bp']);
+    }
+});
+
+it('projects cash on the renewal dates of each billing cycle (A06b)', function () {
+    foreach (financeCases()['cash_projection'] as $case) {
+        $series = CashProjection::series($case['contracts'], $case['from_month'], $case['months']);
+
+        expect($series)->toBe($case['expected_series'], json_encode($case));
     }
 });

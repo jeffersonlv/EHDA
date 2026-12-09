@@ -8,6 +8,8 @@ use App\Models\PlatformPayment;
 use App\Models\PlatformTaxRule;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
+use App\Support\Finance\BillingCycle;
+use App\Support\Finance\CashProjection;
 use App\Support\Finance\ChurnRate;
 use App\Support\Finance\ExpenseRecurrence;
 use App\Support\Finance\MrrMovements;
@@ -251,6 +253,47 @@ class FinanceReport
             'contracted' => $contracted,
             'base' => $base,
             'net_base' => $netOf($base),
+            'cash' => CashProjection::series($this->cashContracts($today), $today->format('Y-m'), $months),
         ];
+    }
+
+    /**
+     * Contratos vigentes para o caixa: valor do ciclo, ciclo e próxima renovação. A próxima renovação é o fim
+     * do vencimento manual quando existe; senão, o início do ciclo atual mais o ciclo. Sem churn: é o agendado.
+     *
+     * @return list<array{amount_cents: int, cycle: string, next_renewal: string}>
+     */
+    public function cashContracts(CarbonImmutable $now): array
+    {
+        $contracts = [];
+
+        foreach ($this->mrrByCompanyAt($now) as $companyId => $row) {
+            if ($row['mrr'] <= 0) {
+                continue;
+            }
+
+            $anchor = SubscriptionEvent::query()
+                ->where('company_id', $companyId)
+                ->whereIn('type', ['started', 'renewed', 'upgraded'])
+                ->orderByDesc('id')
+                ->first();
+
+            if ($anchor === null) {
+                continue;
+            }
+
+            $subscription = Subscription::query()->withoutGlobalScope('company')->find($anchor->subscription_id);
+            $cycle = (string) $anchor->cycle;
+            $next = $subscription?->current_period_end?->toDateString()
+                ?? CarbonImmutable::instance($anchor->occurred_at)->addMonthsNoOverflow(BillingCycle::months($cycle))->toDateString();
+
+            $contracts[] = [
+                'amount_cents' => (int) $anchor->amount_cents,
+                'cycle' => $cycle,
+                'next_renewal' => $next,
+            ];
+        }
+
+        return $contracts;
     }
 }

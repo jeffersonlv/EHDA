@@ -44,6 +44,8 @@ return [
         'contracted' => 'Contratado',
         'base' => 'Base (com churn e novas)',
         'net_base' => 'Líquido da base',
+        'cash' => 'Caixa contratado (renovações)',
+        'cash_note' => 'Caixa: quanto entra em cada mês pelas renovações já agendadas (mensal, trimestral, semestral e anual), sem churn. Não é MRR; anual e semestral aparecem só no mês da renovação.',
         'churn' => 'Churn mensal (pontos-base)',
         'churn_hint' => '200 = 2% ao mês',
         'new' => 'Novas assinaturas por mês',

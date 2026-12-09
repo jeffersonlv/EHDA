@@ -101,6 +101,7 @@
             </div>
             <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('finance.projection.apply') }}</button>
         </form>
+        <p class="px-4 pt-2 text-sm text-ink-muted">{{ __('finance.projection.cash_note') }}</p>
         <p class="px-4 text-sm text-ink-muted">{{ __('finance.projection.premises', ['ticket' => $m($projection['premises']['ticket']), 'start' => $m($projection['premises']['start_mrr'])]) }}</p>
         <table class="rtable">
             <thead>
@@ -109,6 +110,7 @@
                     <th scope="col">{{ __('finance.projection.contracted') }}</th>
                     <th scope="col">{{ __('finance.projection.base') }}</th>
                     <th scope="col">{{ __('finance.projection.net_base') }}</th>
+                    <th scope="col">{{ __('finance.projection.cash') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -118,6 +120,7 @@
                         <td data-label="{{ __('finance.projection.contracted') }}" class="tabular-nums">{{ $m($projection['contracted'][$i]) }}</td>
                         <td data-label="{{ __('finance.projection.base') }}" class="tabular-nums">{{ $m($projection['base'][$i]) }}</td>
                         <td data-label="{{ __('finance.projection.net_base') }}" class="tabular-nums">{{ $m($projection['net_base'][$i]) }}</td>
+                        <td data-label="{{ __('finance.projection.cash') }}" class="tabular-nums">{{ $m($projection['cash'][$i]) }}</td>
                     </tr>
                 @endforeach
             </tbody>

@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
 class SubscriptionEvents
 {
     /** Tipos de evento aceitos pelo histórico. */
-    public const TYPES = ['started', 'renewed', 'upgraded', 'canceled', 'suspended', 'reactivated', 'exempted'];
+    public const TYPES = ['started', 'renewed', 'upgraded', 'canceled', 'past_due', 'suspended', 'reactivated', 'exempted'];
 
     public function record(Subscription $subscription, string $type, ?string $source = null, ?CarbonImmutable $at = null): SubscriptionEvent
     {
@@ -40,6 +40,7 @@ class SubscriptionEvents
 
     /**
      * MRR que a assinatura contribui depois de um evento: 0 se cancelada, suspensa ou sem cobrança.
+     * Atraso dentro da tolerância (past_due) continua contando no MRR (RF2).
      */
     public static function mrrOf(Subscription $subscription, string $type): int
     {
