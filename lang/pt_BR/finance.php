@@ -5,6 +5,13 @@ return [
     'subtitle' => 'Receita da plataforma, calculada a partir das assinaturas. Visível só para o administrador da plataforma.',
     'nav' => ['title' => 'Financeiro'],
     'month' => 'Mês',
+    'tabs' => [
+        'label' => 'Seções do financeiro',
+        'summary' => 'Resumo',
+        'projection' => 'Projeção',
+        'subscriptions' => 'Assinaturas',
+        'launches' => 'Lançamentos',
+    ],
     'cards' => [
         'label' => 'Indicadores',
         'mrr' => 'MRR (receita mensal recorrente)',

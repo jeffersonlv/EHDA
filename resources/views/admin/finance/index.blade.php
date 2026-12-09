@@ -3,6 +3,7 @@
     $m = fn (int $cents) => Money::brl($cents);
     $bp = fn (int $bp) => Money::percentBp($bp);
     $mv = $summary['movements'];
+    $tab = in_array(request('tab'), ['resumo', 'projecao', 'assinaturas', 'lancamentos'], true) ? request('tab') : 'resumo';
 @endphp
 <x-layouts.admin :title="__('finance.title')">
     <x-page-header :title="__('finance.title')" :subtitle="__('finance.subtitle')">
@@ -12,8 +13,17 @@
         </x-slot:actions>
     </x-page-header>
 
+    <nav class="tabs" aria-label="{{ __('finance.tabs.label') }}">
+        <a href="{{ route('admin.finance.index', ['month' => $month, 'tab' => 'resumo']) }}" class="tab" @if ($tab === 'resumo') aria-current="page" @endif>{{ __('finance.tabs.summary') }}</a>
+        <a href="{{ route('admin.finance.index', ['month' => $month, 'tab' => 'projecao']) }}" class="tab" @if ($tab === 'projecao') aria-current="page" @endif>{{ __('finance.tabs.projection') }}</a>
+        <a href="{{ route('admin.finance.index', ['month' => $month, 'tab' => 'assinaturas']) }}" class="tab" @if ($tab === 'assinaturas') aria-current="page" @endif>{{ __('finance.tabs.subscriptions') }}</a>
+        <a href="{{ route('admin.finance.index', ['month' => $month, 'tab' => 'lancamentos']) }}" class="tab" @if ($tab === 'lancamentos') aria-current="page" @endif>{{ __('finance.tabs.launches') }}</a>
+    </nav>
+
+    @if ($tab === 'resumo')
     <section class="card">
         <form method="GET" action="{{ route('admin.finance.index') }}" class="filter-bar" role="search">
+            <input type="hidden" name="tab" value="resumo">
             <div class="filter-field">
                 <label for="month" class="field-label">{{ __('finance.month') }}</label>
                 <input id="month" name="month" type="month" value="{{ $month }}" class="input">
@@ -87,47 +97,6 @@
     </section>
 
     <section class="card">
-        <div class="card-header"><h2 class="section-title">{{ __('finance.projection.title') }}</h2></div>
-        <form method="GET" action="{{ route('admin.finance.index') }}" class="filter-bar" role="search">
-            <input type="hidden" name="month" value="{{ $month }}">
-            <div class="filter-field">
-                <label for="churn_bp" class="field-label">{{ __('finance.projection.churn') }}</label>
-                <input id="churn_bp" name="churn_bp" type="number" min="0" max="10000" value="{{ $projection['premises']['churn_bp'] }}" class="input" aria-describedby="churn_hint">
-                <p id="churn_hint" class="text-xs text-ink-muted">{{ __('finance.projection.churn_hint') }}</p>
-            </div>
-            <div class="filter-field">
-                <label for="new_per_month" class="field-label">{{ __('finance.projection.new') }}</label>
-                <input id="new_per_month" name="new_per_month" type="number" min="0" max="1000" value="{{ $projection['premises']['new_per_month'] }}" class="input">
-            </div>
-            <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('finance.projection.apply') }}</button>
-        </form>
-        <p class="px-4 pt-2 text-sm text-ink-muted">{{ __('finance.projection.cash_note') }}</p>
-        <p class="px-4 text-sm text-ink-muted">{{ __('finance.projection.premises', ['ticket' => $m($projection['premises']['ticket']), 'start' => $m($projection['premises']['start_mrr'])]) }}</p>
-        <table class="rtable">
-            <thead>
-                <tr>
-                    <th scope="col">{{ __('finance.history.month') }}</th>
-                    <th scope="col">{{ __('finance.projection.contracted') }}</th>
-                    <th scope="col">{{ __('finance.projection.base') }}</th>
-                    <th scope="col">{{ __('finance.projection.net_base') }}</th>
-                    <th scope="col">{{ __('finance.projection.cash') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($projection['labels'] as $i => $label)
-                    <tr>
-                        <td data-label="{{ __('finance.history.month') }}" class="tabular-nums">{{ $label }}</td>
-                        <td data-label="{{ __('finance.projection.contracted') }}" class="tabular-nums">{{ $m($projection['contracted'][$i]) }}</td>
-                        <td data-label="{{ __('finance.projection.base') }}" class="tabular-nums">{{ $m($projection['base'][$i]) }}</td>
-                        <td data-label="{{ __('finance.projection.net_base') }}" class="tabular-nums">{{ $m($projection['net_base'][$i]) }}</td>
-                        <td data-label="{{ __('finance.projection.cash') }}" class="tabular-nums">{{ $m($projection['cash'][$i]) }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </section>
-
-    <section class="card">
         <div class="card-header"><h2 class="section-title">{{ __('finance.breakdown.title') }}</h2></div>
         <div class="grid gap-4 p-4 md:grid-cols-2">
             <table class="rtable">
@@ -167,6 +136,110 @@
                 </tbody>
             </table>
         </div>
+    </section>
+    @endif
+
+    @if ($tab === 'projecao')
+    <section class="card">
+        <div class="card-header"><h2 class="section-title">{{ __('finance.projection.title') }}</h2></div>
+        <form method="GET" action="{{ route('admin.finance.index') }}" class="filter-bar" role="search">
+            <input type="hidden" name="month" value="{{ $month }}">
+            <input type="hidden" name="tab" value="projecao">
+            <div class="filter-field">
+                <label for="churn_bp" class="field-label">{{ __('finance.projection.churn') }}</label>
+                <input id="churn_bp" name="churn_bp" type="number" min="0" max="10000" value="{{ $projection['premises']['churn_bp'] }}" class="input" aria-describedby="churn_hint">
+                <p id="churn_hint" class="text-xs text-ink-muted">{{ __('finance.projection.churn_hint') }}</p>
+            </div>
+            <div class="filter-field">
+                <label for="new_per_month" class="field-label">{{ __('finance.projection.new') }}</label>
+                <input id="new_per_month" name="new_per_month" type="number" min="0" max="1000" value="{{ $projection['premises']['new_per_month'] }}" class="input">
+            </div>
+            <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('finance.projection.apply') }}</button>
+        </form>
+        <p class="px-4 pt-2 text-sm text-ink-muted">{{ __('finance.projection.cash_note') }}</p>
+        <p class="px-4 text-sm text-ink-muted">{{ __('finance.projection.premises', ['ticket' => $m($projection['premises']['ticket']), 'start' => $m($projection['premises']['start_mrr'])]) }}</p>
+        <table class="rtable">
+            <thead>
+                <tr>
+                    <th scope="col">{{ __('finance.history.month') }}</th>
+                    <th scope="col">{{ __('finance.projection.contracted') }}</th>
+                    <th scope="col">{{ __('finance.projection.base') }}</th>
+                    <th scope="col">{{ __('finance.projection.net_base') }}</th>
+                    <th scope="col">{{ __('finance.projection.cash') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($projection['labels'] as $i => $label)
+                    <tr>
+                        <td data-label="{{ __('finance.history.month') }}" class="tabular-nums">{{ $label }}</td>
+                        <td data-label="{{ __('finance.projection.contracted') }}" class="tabular-nums">{{ $m($projection['contracted'][$i]) }}</td>
+                        <td data-label="{{ __('finance.projection.base') }}" class="tabular-nums">{{ $m($projection['base'][$i]) }}</td>
+                        <td data-label="{{ __('finance.projection.net_base') }}" class="tabular-nums">{{ $m($projection['net_base'][$i]) }}</td>
+                        <td data-label="{{ __('finance.projection.cash') }}" class="tabular-nums">{{ $m($projection['cash'][$i]) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </section>
+    @endif
+
+    @if ($tab === 'assinaturas')
+    <section class="card">
+        <div class="card-header"><h2 class="section-title">{{ __('finance.subscriptions.title') }}</h2></div>
+        <table class="rtable">
+            <thead>
+                <tr>
+                    <th scope="col">{{ __('admin.companies.name') }}</th>
+                    <th scope="col">{{ __('plans.fields.plan') }}</th>
+                    <th scope="col">{{ __('finance.billing.cycle') }}</th>
+                    <th scope="col">{{ __('finance.billing.amount') }}</th>
+                    <th scope="col">{{ __('finance.subscriptions.origin') }}</th>
+                    <th scope="col">{{ __('finance.subscriptions.status') }}</th>
+                    <th scope="col">{{ __('finance.subscriptions.next_charge') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($subscriptions as $row)
+                    <tr>
+                        <td data-label="{{ __('admin.companies.name') }}">{{ $row['company'] }}</td>
+                        <td data-label="{{ __('plans.fields.plan') }}">{{ config("plans.plans.{$row['plan']}.label", $row['plan']) }}</td>
+                        <td data-label="{{ __('finance.billing.cycle') }}">{{ $row['billing_mode'] === 'exempt' ? __('finance.billing.exempt') : __('finance.cycles.'.$row['cycle']) }}</td>
+                        <td data-label="{{ __('finance.billing.amount') }}" class="tabular-nums">{{ $row['billing_mode'] === 'exempt' ? '—' : $m($row['amount_cents']) }}</td>
+                        <td data-label="{{ __('finance.subscriptions.origin') }}">{{ $row['source'] === 'stripe' ? __('finance.subscriptions.origin_stripe') : __('finance.subscriptions.origin_manual') }}</td>
+                        <td data-label="{{ __('finance.subscriptions.status') }}">{{ $row['status'] }}</td>
+                        <td data-label="{{ __('finance.subscriptions.next_charge') }}" class="tabular-nums">{{ $row['next_charge'] ? \Illuminate\Support\Carbon::parse($row['next_charge'])->format('d/m/Y') : '—' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </section>
+
+    <section class="card">
+        <div class="card-header"><h2 class="section-title">{{ __('finance.risk.title') }}</h2></div>
+        @if ($atRisk === [])
+            <p class="px-4 py-6 text-sm text-ink-muted">{{ __('finance.risk.empty') }}</p>
+        @else
+            <table class="rtable">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ __('admin.companies.name') }}</th>
+                        <th scope="col">{{ __('plans.fields.plan') }}</th>
+                        <th scope="col">{{ __('finance.risk.days') }}</th>
+                        <th scope="col">{{ __('finance.cards.mrr') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($atRisk as $row)
+                        <tr>
+                            <td data-label="{{ __('admin.companies.name') }}">{{ $row['company'] }}</td>
+                            <td data-label="{{ __('plans.fields.plan') }}">{{ $row['plan'] }}</td>
+                            <td data-label="{{ __('finance.risk.days') }}" class="tabular-nums">{{ $row['days_late'] }}</td>
+                            <td data-label="{{ __('finance.cards.mrr') }}" class="tabular-nums">{{ $m($row['mrr']) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
     </section>
 
     <section class="card">
@@ -220,35 +293,9 @@
             <div><button type="submit" class="btn btn-secondary">{{ __('finance.alerts.save') }}</button></div>
         </form>
     </section>
+    @endif
 
-    <section class="card">
-        <div class="card-header"><h2 class="section-title">{{ __('finance.risk.title') }}</h2></div>
-        @if ($atRisk === [])
-            <p class="px-4 py-6 text-sm text-ink-muted">{{ __('finance.risk.empty') }}</p>
-        @else
-            <table class="rtable">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ __('admin.companies.name') }}</th>
-                        <th scope="col">{{ __('plans.fields.plan') }}</th>
-                        <th scope="col">{{ __('finance.risk.days') }}</th>
-                        <th scope="col">{{ __('finance.cards.mrr') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($atRisk as $row)
-                        <tr>
-                            <td data-label="{{ __('admin.companies.name') }}">{{ $row['company'] }}</td>
-                            <td data-label="{{ __('plans.fields.plan') }}">{{ $row['plan'] }}</td>
-                            <td data-label="{{ __('finance.risk.days') }}" class="tabular-nums">{{ $row['days_late'] }}</td>
-                            <td data-label="{{ __('finance.cards.mrr') }}" class="tabular-nums">{{ $m($row['mrr']) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
-    </section>
-
+    @if ($tab === 'lancamentos')
     <section class="card">
         <div class="card-header"><h2 class="section-title">{{ __('finance.payments.title') }}</h2></div>
         <form method="POST" action="{{ route('admin.finance.payments.store') }}" class="form-grid p-4" novalidate>
@@ -281,34 +328,5 @@
             </ul>
         @endif
     </section>
-
-    <section class="card">
-        <div class="card-header"><h2 class="section-title">{{ __('finance.subscriptions.title') }}</h2></div>
-        <table class="rtable">
-            <thead>
-                <tr>
-                    <th scope="col">{{ __('admin.companies.name') }}</th>
-                    <th scope="col">{{ __('plans.fields.plan') }}</th>
-                    <th scope="col">{{ __('finance.billing.cycle') }}</th>
-                    <th scope="col">{{ __('finance.billing.amount') }}</th>
-                    <th scope="col">{{ __('finance.subscriptions.origin') }}</th>
-                    <th scope="col">{{ __('finance.subscriptions.status') }}</th>
-                    <th scope="col">{{ __('finance.subscriptions.next_charge') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($subscriptions as $row)
-                    <tr>
-                        <td data-label="{{ __('admin.companies.name') }}">{{ $row['company'] }}</td>
-                        <td data-label="{{ __('plans.fields.plan') }}">{{ config("plans.plans.{$row['plan']}.label", $row['plan']) }}</td>
-                        <td data-label="{{ __('finance.billing.cycle') }}">{{ $row['billing_mode'] === 'exempt' ? __('finance.billing.exempt') : __('finance.cycles.'.$row['cycle']) }}</td>
-                        <td data-label="{{ __('finance.billing.amount') }}" class="tabular-nums">{{ $row['billing_mode'] === 'exempt' ? '—' : $m($row['amount_cents']) }}</td>
-                        <td data-label="{{ __('finance.subscriptions.origin') }}">{{ $row['source'] === 'stripe' ? __('finance.subscriptions.origin_stripe') : __('finance.subscriptions.origin_manual') }}</td>
-                        <td data-label="{{ __('finance.subscriptions.status') }}">{{ $row['status'] }}</td>
-                        <td data-label="{{ __('finance.subscriptions.next_charge') }}" class="tabular-nums">{{ $row['next_charge'] ? \Illuminate\Support\Carbon::parse($row['next_charge'])->format('d/m/Y') : '—' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </section>
+    @endif
 </x-layouts.admin>

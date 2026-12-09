@@ -52,7 +52,9 @@ it('shows MRR, movements and the net cascade to the platform admin and audits th
 
     $response = $this->actingAs(platformAdmin())->get(route('admin.finance.index', ['month' => '2027-03']));
 
-    $response->assertOk()->assertSee('R$ 114,83')->assertSee('Sem cobrança');
+    $response->assertOk()->assertSee('R$ 114,83');
+    $this->actingAs(platformAdmin())->get(route('admin.finance.index', ['month' => '2027-03', 'tab' => 'assinaturas']))
+        ->assertOk()->assertSee('Sem cobrança');
     expect(AuditLog::where('action', 'platform.finance_viewed')->exists())->toBeTrue();
 
     $report = app(FinanceReport::class)->compute('2027-03');
@@ -175,7 +177,7 @@ it('exports subscriptions as CSV only to the platform admin and audits it', func
 it('shows the 12-month projection with the contracted and base scenarios', function () {
     billedCompany('silver', 'monthly', 4900);
 
-    $response = $this->actingAs(platformAdmin())->get(route('admin.finance.index', ['churn_bp' => 0, 'new_per_month' => 0]));
+    $response = $this->actingAs(platformAdmin())->get(route('admin.finance.index', ['churn_bp' => 0, 'new_per_month' => 0, 'tab' => 'projecao']));
 
     $response->assertOk()->assertSee('Projeção de 12 meses');
     $projection = app(FinanceReport::class)->projection(CarbonImmutable::now('UTC'), 0, 0);
