@@ -63,6 +63,21 @@
 
             <p class="text-sm"><span class="field-label">{{ __('mcp.screen.server') }}</span> <span class="break-all">{{ $url }}</span></p>
 
+            <details open class="rounded-md border border-line p-4" aria-labelledby="chatgpt-title">
+                <summary id="chatgpt-title" class="cursor-pointer font-medium">{{ __('mcp.screen.chatgpt.title') }}</summary>
+                <p class="mt-3 text-sm text-ink-muted">{{ __('mcp.screen.chatgpt.note') }}</p>
+                <ol class="mt-3 list-decimal space-y-1 pl-5 text-sm">
+                    @foreach (__('mcp.screen.chatgpt.steps') as $step)
+                        <li>{{ $step }}</li>
+                    @endforeach
+                </ol>
+                <div class="mt-3" x-data="credentialCopy" data-copy="{{ __('mcp.screen.copy') }}" data-copied="{{ __('mcp.screen.copied') }}">
+                    <pre x-ref="secret" class="overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-surface-alt p-3 font-mono text-xs">{{ $url }}</pre>
+                    <button type="button" x-on:click="copy" x-text="label" class="btn btn-secondary mt-2">{{ __('mcp.screen.copy') }}</button>
+                    <p class="sr-only" role="status" x-text="status"></p>
+                </div>
+            </details>
+
             @foreach (['claude_code' => $claudeCode, 'claude_desktop' => $desktopHeader, 'claude_desktop_fallback' => $claudeDesktop, 'other' => $other] as $client => $block)
                 <details class="rounded-md border border-line p-4">
                     <summary class="cursor-pointer font-medium">{{ __("mcp.screen.client.{$client}.title") }}</summary>

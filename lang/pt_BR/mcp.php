@@ -37,6 +37,18 @@ return [
     ],
 
     'screen' => [
+        'chatgpt' => [
+            'title' => 'Conectar no ChatGPT (recomendado, sem copiar token)',
+            'note' => 'Você não precisa gerar nem colar token. Copie o endereço abaixo e siga os passos. Você entra com a sua conta de Admin do EHDA e clica em Permitir.',
+            'steps' => [
+                'No ChatGPT, abra Configurações e depois Apps. Procure a opção Avançado e ative o Modo desenvolvedor (exige plano pago do ChatGPT).',
+                'Crie um conector novo e dê o nome EHDA.',
+                'Cole o endereço copiado abaixo no campo do servidor MCP.',
+                'Em Autenticação, escolha OAuth. Deixe Client ID e Client Secret em branco.',
+                'Clique em Conectar. Uma página do EHDA abre: entre com a sua conta de Admin e clique em Permitir.',
+                'Se o ChatGPT mostrar a lista de ferramentas do EHDA, pronto. Se der erro, copie a mensagem e envie para o suporte.',
+            ],
+        ],
         'title' => 'Conectar minha IA',
         'subtitle' => 'Ligue o EHDA a uma IA (Claude, por exemplo) para consultar seus editais, fornecedores e a calculadora em linguagem natural.',
         'readonly' => 'O token nasce somente leitura. Ele age com as permissões que você tem no EHDA e, se elas mudarem, o token muda junto.',
