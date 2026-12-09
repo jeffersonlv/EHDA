@@ -10,6 +10,7 @@
             ],
         ],
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    $desktopHeader = "Nome: EHDA\nEndereço do servidor: {$url}\nAutenticação: Sem login (No sign-in)\nCabeçalho authorization: Bearer {$shownToken}";
     $other = "Endereço: {$url}\nTransporte: HTTP (Streamable HTTP)\nCabeçalho: Authorization: Bearer {$shownToken}";
 @endphp
 <x-layouts.app :title="__('mcp.screen.title')">
@@ -62,7 +63,7 @@
 
             <p class="text-sm"><span class="field-label">{{ __('mcp.screen.server') }}</span> <span class="break-all">{{ $url }}</span></p>
 
-            @foreach (['claude_code' => $claudeCode, 'claude_desktop' => $claudeDesktop, 'other' => $other] as $client => $block)
+            @foreach (['claude_code' => $claudeCode, 'claude_desktop' => $desktopHeader, 'claude_desktop_fallback' => $claudeDesktop, 'other' => $other] as $client => $block)
                 <details class="rounded-md border border-line p-4">
                     <summary class="cursor-pointer font-medium">{{ __("mcp.screen.client.{$client}.title") }}</summary>
                     <ol class="mt-3 list-decimal space-y-1 pl-5 text-sm">

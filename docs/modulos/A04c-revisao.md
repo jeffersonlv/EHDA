@@ -41,6 +41,6 @@ Responsividade: `Conectar minha IA` verificada em 390, 768 e 1440 px no servidor
 
 ## Pendências conhecidas
 
-- O guia do Claude Desktop usa `npx mcp-remote` (configuração por arquivo). Não conferi se a tela de conectores atual do Claude aceita token direto. O guia do ChatGPT não foi incluído: depende de OAuth.
+- Guia do Claude Desktop conferido em 09/12/2026 na documentação oficial (claude.com, Add a connector that isn't in the directory): conector personalizado por URL, autenticação Sem login e cabeçalho `authorization` com `Bearer <token>`. Esse cabeçalho é beta e só aparece para algumas contas; a alternativa com `mcp-remote` continua no guia. O guia do ChatGPT não foi incluído: depende de OAuth.
 - Testes da fase 2 cobrem: prévia sem gravar, confirmação única, token de outro usuário ou outro token, permissão rechecada, isolamento de empresa em cada escrita, item de outro edital recusado, margem só com as duas permissões.
 - Revisão feita pelo próprio agente desta thread, não por agentes separados (QA, segurança e código), para conter custo. Itens conferidos estão acima.

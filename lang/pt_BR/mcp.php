@@ -95,10 +95,20 @@ return [
                 ],
             ],
             'claude_desktop' => [
-                'title' => 'Claude Desktop',
+                'title' => 'Claude Desktop (recomendado)',
+                'steps' => [
+                    'Abra o Claude e vá em Personalizar > Conectores.',
+                    'Clique em Adicionar conector personalizado e informe o endereço do servidor abaixo.',
+                    'Em Autenticação, escolha Sem login (No sign-in).',
+                    'Em Cabeçalhos da requisição, adicione authorization com o valor abaixo, incluindo a palavra Bearer e o espaço.',
+                    'Salve e teste. A opção de cabeçalhos é beta e pode não aparecer para a sua conta. Nesse caso, use a alternativa abaixo.',
+                ],
+            ],
+            'claude_desktop_fallback' => [
+                'title' => 'Claude Desktop (alternativa, se não houver cabeçalhos)',
                 'steps' => [
                     'Instale o Node.js (que traz o npx), se ainda não tiver.',
-                    'Abra o arquivo de configuração do Claude Desktop (claude_desktop_config.json) e cole o bloco abaixo, mantendo o que já existe.',
+                    'Abra o arquivo claude_desktop_config.json e cole o bloco abaixo, mantendo o que já existe.',
                     'Feche e abra o Claude Desktop de novo.',
                 ],
             ],
