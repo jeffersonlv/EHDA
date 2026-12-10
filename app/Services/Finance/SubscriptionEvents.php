@@ -18,7 +18,7 @@ class SubscriptionEvents
     /** Tipos de evento aceitos pelo histórico. */
     public const TYPES = ['started', 'renewed', 'upgraded', 'canceled', 'past_due', 'suspended', 'reactivated', 'exempted', 'trial_started', 'trial_ended'];
 
-    public function record(Subscription $subscription, string $type, ?string $source = null, ?CarbonImmutable $at = null): SubscriptionEvent
+    public function record(Subscription $subscription, string $type, ?string $source = null, ?CarbonImmutable $at = null, ?string $reason = null): SubscriptionEvent
     {
         if (! in_array($type, self::TYPES, true)) {
             throw new \InvalidArgumentException("Evento desconhecido: {$type}");
@@ -33,6 +33,7 @@ class SubscriptionEvents
             'amount_cents' => $subscription->amount_cents,
             'mrr_cents' => self::mrrOf($subscription, $type),
             'source' => $source ?? $subscription->source,
+            'reason' => $reason,
             'occurred_at' => ($at ?? CarbonImmutable::now('UTC'))->utc(),
             'created_at' => CarbonImmutable::now('UTC'),
         ]);

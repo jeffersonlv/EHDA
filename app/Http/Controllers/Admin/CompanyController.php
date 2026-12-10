@@ -10,6 +10,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
 use App\Models\User;
 use App\Services\Auth\PasswordManager;
+use App\Services\Plans\PlanCancellation;
 use App\Services\Plans\PlanManager;
 use App\Services\Plans\PlanService;
 use App\Services\Platform\CompanyManager;
@@ -92,6 +93,8 @@ class CompanyController extends Controller
 
         $trial = Subscription::ofCompany($company)->where('status', 'trialing')->latest('id')->first();
         $scheduled = Subscription::ofCompany($company)->where('status', 'scheduled')->latest('id')->first();
+        $cancelable = Subscription::ofCompany($company)->where('source', 'manual')->where('status', 'active')->exists()
+            && ! Subscription::ofCompany($company)->where('source', 'stripe')->whereIn('status', ['active', 'trialing', 'past_due'])->exists();
 
         return view('admin.companies.plan', [
             'company' => $company,
@@ -102,6 +105,7 @@ class CompanyController extends Controller
             'currentPlanLabel' => config("plans.plans.{$current}.label"),
             'manualEndsOn' => $manual?->current_period_end?->setTimezone($company->timezone())->toDateString(),
             'history' => $this->planHistory($company),
+            'cancelable' => $cancelable,
         ]);
     }
 
@@ -109,7 +113,7 @@ class CompanyController extends Controller
      * Histórico de planos: data e evento de cada troca, e até quando o plano ficou vigente
      * (até a troca seguinte; no último evento, até o vencimento da assinatura).
      *
-     * @return Collection<int, array{date: string, event: string, plan: string, until: string}>
+     * @return Collection<int, array{date: string, event: string, reason: ?string, plan: string, until: string}>
      */
     private function planHistory(Company $company): Collection
     {
@@ -136,7 +140,8 @@ class CompanyController extends Controller
 
             return [
                 'date' => $event->occurred_at->setTimezone($company->timezone())->format(__('app.formats.date')),
-                'event' => __('plans.admin.events.'.$event->type),
+                'event' => __('plans.admin.events.'.($event->source === 'platform' && $event->type === 'canceled' ? 'platform_canceled' : $event->type)),
+                'reason' => $event->reason,
                 'plan' => config("plans.plans.{$event->plan}.label") ?? '',
                 'until' => $endDate === null ? '—' : CarbonImmutable::parse($endDate, $company->timezone())->format(__('app.formats.date')),
             ];
@@ -207,6 +212,22 @@ class CompanyController extends Controller
         $manager->raise($company, $data['plan'], isset($data['ends_on']) ? CarbonImmutable::parse($data['ends_on']) : null, $billing);
 
         return back()->with('status', __('plans.flash.raised'));
+    }
+
+    /**
+     * Encerra o plano agora, pela plataforma. Motivo obrigatório; a empresa cai para o plano básico na hora.
+     */
+    public function cancelPlan(Request $request, Company $company, PlanCancellation $cancellation): RedirectResponse
+    {
+        $this->authorize('update', $company);
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+
+        $cancellation->cancelByPlatform($company, trim($data['reason']));
+
+        return redirect()->route('admin.companies.plan.edit', $company)->with('status', __('plans.admin.cancel.done'));
     }
 
     public function status(Request $request, Company $company, CompanyManager $manager): RedirectResponse

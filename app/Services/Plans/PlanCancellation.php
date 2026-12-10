@@ -31,6 +31,24 @@ class PlanCancellation
         });
     }
 
+    /**
+     * Encerramento pelo admin da plataforma: na hora, com motivo obrigatório. Registra o evento no histórico
+     * da empresa (origem "platform") e na auditoria. Empresa que assina pelo Stripe é recusada (RA38).
+     */
+    public function cancelByPlatform(Company $company, string $reason): void
+    {
+        DB::transaction(function () use ($company, $reason) {
+            Company::query()->whereKey($company->getKey())->lockForUpdate()->firstOrFail();
+
+            $current = $this->currentManual($company);
+
+            $current->update(['status' => 'canceled', 'cancel_at_period_end' => false]);
+            $this->events->record($current, 'canceled', 'platform', null, $reason);
+
+            AuditLog::record('platform.plan_canceled', $company, ['plan' => $current->plan, 'reason' => $reason]);
+        });
+    }
+
     public function cancelAtPeriodEnd(Company $company): void
     {
         DB::transaction(function () use ($company) {

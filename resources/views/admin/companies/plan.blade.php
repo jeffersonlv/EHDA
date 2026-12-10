@@ -32,6 +32,21 @@
             </div>
         </section>
 
+        @if ($cancelable)
+            <section class="card" aria-labelledby="company-plan-cancel-title">
+                <div class="card-body form-grid">
+                    <h2 id="company-plan-cancel-title" class="section-title span-full">{{ __('plans.admin.cancel.title') }}</h2>
+                    <p class="span-full text-sm text-ink-muted">{{ __('plans.admin.cancel.help') }}</p>
+                    <x-confirm-form :action="route('admin.companies.plan.cancel', $company)" class="span-full form-grid" :confirm="__('plans.admin.cancel.confirm')">
+                        <x-form.input name="reason" :label="__('plans.admin.cancel.reason')" :hint="__('plans.admin.cancel.reason_hint')" required maxlength="255" />
+                        <x-form-actions>
+                            <button type="submit" class="btn btn-secondary text-danger-fg">{{ __('plans.admin.cancel.button') }}</button>
+                        </x-form-actions>
+                    </x-confirm-form>
+                </div>
+            </section>
+        @endif
+
         <section class="card" aria-labelledby="company-plan-history-title">
             <div class="card-header">
                 <h2 id="company-plan-history-title" class="section-title">{{ __('plans.admin.history') }}</h2>
@@ -52,7 +67,12 @@
                         @foreach ($history as $row)
                             <tr>
                                 <td data-label="{{ __('plans.admin.history_date') }}" class="whitespace-nowrap tabular-nums">{{ $row['date'] }}</td>
-                                <td data-label="{{ __('plans.admin.history_event') }}">{{ $row['event'] }}</td>
+                                <td data-label="{{ __('plans.admin.history_event') }}">
+                                    {{ $row['event'] }}
+                                    @if ($row['reason'])
+                                        <span class="block text-xs text-ink-muted">{{ $row['reason'] }}</span>
+                                    @endif
+                                </td>
                                 <td data-label="{{ __('plans.admin.history_plan') }}">{{ $row['plan'] }}</td>
                                 <td data-label="{{ __('plans.admin.history_until') }}" class="whitespace-nowrap tabular-nums">{{ $row['until'] }}</td>
                             </tr>
