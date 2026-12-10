@@ -740,7 +740,14 @@ export const quickCreate = () => ({
             button.disabled = true;
         });
         try {
-            return await send();
+            const result = await send();
+            // 419: a sessão expirou. Recarrega a página: o login lembra a página de origem e o rascunho
+            // do formulário é restaurado depois (forms.js). Não mostra "não foi possível salvar".
+            if (result?.status === 419) {
+                window.location.reload();
+                return null;
+            }
+            return result;
         } finally {
             buttons.forEach((button) => {
                 button.disabled = false;

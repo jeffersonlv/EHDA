@@ -18,4 +18,19 @@ describe('quickCreate: um envio por vez (REV10-08)', () => {
         expect(buttons.some((b) => b.disabled)).toBe(false);
         expect(qc.busy).toBe(false);
     });
+
+    it('recarrega a página quando a sessão expirou (419), em vez de mostrar erro genérico', async () => {
+        const reload = vi.fn();
+        const previous = globalThis.window;
+        globalThis.window = { location: { reload } };
+        try {
+            const form = { querySelectorAll: () => [] };
+            const qc = quickCreate();
+            expect(await qc.lock(form, async () => ({ ok: false, status: 419, body: {} }))).toBeNull();
+            expect(reload).toHaveBeenCalledTimes(1);
+            expect(qc.busy).toBe(false);
+        } finally {
+            globalThis.window = previous;
+        }
+    });
 });
