@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\CompanySettingsRequest;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Documents\DocumentStorage;
+use App\Services\Plans\PlanCancellation;
 use App\Services\Plans\PlanService;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -29,13 +32,39 @@ class CompanySettingsController extends Controller
         $usedUsers = User::query()->withoutGlobalScopes()->where('company_id', $company->getKey())->where('active', true)->count();
         $usedBytes = app(DocumentStorage::class)->usedBytes($company);
 
+        // Cancelamento só para plano manual ativo (Stripe fica de fora até o A04b).
+        $manual = Subscription::ofCompany($company)->where('source', 'manual')->where('status', 'active')->orderByDesc('id')->first();
+
         return view('settings.company', [
             'company' => $company,
             'zones' => array_values(array_unique([...DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, 'BR'), $company->timezone()])),
             'features' => $features,
             'usedUsers' => $usedUsers,
             'usedBytes' => $usedBytes,
+            'canCancelPlan' => $manual !== null,
+            'cancelScheduled' => (bool) $manual?->cancel_at_period_end,
         ]);
+    }
+
+    /**
+     * Cancelamento do plano pelo Admin da própria empresa: "now" encerra na hora; "period_end" não renova.
+     */
+    public function cancelPlan(Request $request, PlanCancellation $cancellation): RedirectResponse
+    {
+        $this->authorize('manage-company');
+
+        $data = $request->validate(['mode' => ['required', Rule::in(['now', 'period_end'])]]);
+        $company = $request->user()->company;
+
+        if ($data['mode'] === 'now') {
+            $cancellation->cancelNow($company);
+
+            return redirect()->route('settings.company.edit')->with('status', __('plans.cancel.now_done'));
+        }
+
+        $cancellation->cancelAtPeriodEnd($company);
+
+        return redirect()->route('settings.company.edit')->with('status', __('plans.cancel.period_done'));
     }
 
     public function update(CompanySettingsRequest $request, AuditLogger $audit): RedirectResponse

@@ -42,6 +42,7 @@ Route::middleware(['auth', 'company'])->prefix('settings')->name('settings.')->s
 
     Route::get('/company', [CompanySettingsController::class, 'edit'])->middleware('can:manage-company')->name('company.edit');
     Route::put('/company', [CompanySettingsController::class, 'update'])->middleware('can:manage-company')->name('company.update');
+    Route::post('/company/plan/cancel', [CompanySettingsController::class, 'cancelPlan'])->middleware('can:manage-company')->name('company.plan.cancel');
 
     // A04c: "Conectar minha IA" (tokens do MCP), só para o Admin da empresa.
     Route::get('/mcp', [McpTokenController::class, 'index'])->middleware('can:manage-company')->name('mcp.index');

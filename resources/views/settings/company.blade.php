@@ -30,6 +30,27 @@
                     <p class="mt-2 text-sm text-ink-muted">{{ __('plans.screen.ia_locked') }}</p>
                 @endunless
             </div>
+            @if ($canCancelPlan)
+                <div class="span-full">
+                    <h3 class="text-sm font-semibold">{{ __('plans.cancel.title') }}</h3>
+                    <p class="mt-1 text-sm text-ink-muted">{{ __('plans.cancel.help') }}</p>
+                    @if ($cancelScheduled)
+                        <p class="mt-2 text-sm">{{ __('plans.cancel.scheduled') }}</p>
+                    @endif
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <x-confirm-form :action="route('settings.company.plan.cancel')" method="POST" :confirm="__('plans.cancel.confirm_now')">
+                            <input type="hidden" name="mode" value="now">
+                            <button type="submit" class="btn btn-secondary text-danger-fg">{{ __('plans.cancel.now') }}</button>
+                        </x-confirm-form>
+                        @unless ($cancelScheduled)
+                            <x-confirm-form :action="route('settings.company.plan.cancel')" method="POST" :confirm="__('plans.cancel.confirm_period')">
+                                <input type="hidden" name="mode" value="period_end">
+                                <button type="submit" class="btn btn-secondary">{{ __('plans.cancel.period') }}</button>
+                            </x-confirm-form>
+                        @endunless
+                    </div>
+                </div>
+            @endif
         </div>
     </section>
 

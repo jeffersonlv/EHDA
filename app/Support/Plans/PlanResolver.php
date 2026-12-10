@@ -64,7 +64,8 @@ final class PlanResolver
                     $ok = empty($end) || $now->lt(CarbonImmutable::parse($end));
 
                     // Vencimento de plano manual: suspende e mantém o plano contratado (decisão do Jef).
-                    if (! $ok && $subscription['source'] === 'manual') {
+                    // Cancelado pelo cliente no vencimento: acaba na data, sem a tolerância de 10 dias.
+                    if (! $ok && $subscription['source'] === 'manual' && empty($subscription['cancel_at_period_end'])) {
                         $ok = true;
                         $end = CarbonImmutable::parse($end);
                         $suspended = $now->gte($end->addDays(self::PAST_DUE_TOLERANCE_DAYS));

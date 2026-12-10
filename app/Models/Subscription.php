@@ -36,6 +36,7 @@ class Subscription extends Model
         'currency',
         'billing_mode',
         'exempt_reason',
+        'cancel_at_period_end',
     ];
 
     protected function casts(): array
@@ -44,6 +45,7 @@ class Subscription extends Model
             'trial_ends_on' => 'date:Y-m-d',
             'current_period_end' => 'datetime',
             'past_due_since' => 'datetime',
+            'cancel_at_period_end' => 'boolean',
         ];
     }
 
@@ -61,7 +63,7 @@ class Subscription extends Model
         return $this->belongsTo(Company::class);
     }
 
-    /** @return array{plan: string, status: string, source: string, trial_ends_on: ?string, current_period_end: ?string, past_due_since: ?string} */
+    /** @return array{plan: string, status: string, source: string, trial_ends_on: ?string, current_period_end: ?string, past_due_since: ?string, cancel_at_period_end: bool} */
     public function toResolverRow(): array
     {
         return [
@@ -71,6 +73,7 @@ class Subscription extends Model
             'trial_ends_on' => $this->trial_ends_on?->toDateString(),
             'current_period_end' => $this->current_period_end?->toIso8601String(),
             'past_due_since' => $this->past_due_since?->toIso8601String(),
+            'cancel_at_period_end' => (bool) $this->cancel_at_period_end,
         ];
     }
 }

@@ -8,6 +8,18 @@ return [
     'raise_only' => 'Só é possível subir o plano. Para diminuir, a empresa precisa de uma decisão caso a caso.',
     'fields' => ['plan' => 'Plano'],
     'exports_blocked' => 'Exportações estão indisponíveis enquanto o plano está vencido ou com pagamento em atraso. Regularize com o administrador da plataforma.',
+    'cancel' => [
+        'title' => 'Cancelar plano',
+        'help' => 'Você pode cancelar agora, ou manter o plano até o vencimento, sem renovação e sem o prazo de 10 dias.',
+        'scheduled' => 'Cancelamento marcado: o plano segue até o vencimento e não renova.',
+        'now' => 'Cancelar agora',
+        'period' => 'Cancelar no vencimento',
+        'confirm_now' => 'Cancelar o plano agora? A empresa perde o plano na hora.',
+        'confirm_period' => 'Cancelar no vencimento? O plano segue até a data e não renova, sem tolerância.',
+        'now_done' => 'Plano cancelado. A empresa passou para o plano básico.',
+        'period_done' => 'Cancelamento marcado. O plano segue até o vencimento e não renova.',
+        'none' => 'Não há plano ativo para cancelar.',
+    ],
     'same_plan' => 'Para renovar o mesmo plano, informe a nova data de vencimento. Para subir, escolha um plano maior.',
     'admin' => [
         'title' => 'Plano da empresa',
