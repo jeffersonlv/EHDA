@@ -14,7 +14,6 @@ O ChatGPT só conecta a um servidor MCP por OAuth 2.1 com PKCE e registro de cli
 - **Padrões:** PKCE S256, metadados de recurso (RFC 9728) e de servidor de autorização (RFC 8414), parâmetro `resource` (RFC 8707), RFC 9207 (`iss` na resposta).
 - **Redirect** `https://chatgpt.com/connector_platform_oauth_redirect` entra na allowlist do conector.
 - **Token OAuth válido só para o MCP**, com as mesmas regras de permissão, plano e atraso do token pessoal.
-- **Status:** em desenvolvimento na branch `feature/a07-oauth-dcr`, ainda fora do main.
 
 ## Alternativas consideradas
 

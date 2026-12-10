@@ -27,11 +27,11 @@ Revisão feita nesta sessão, com leitura do código no `main` e testes. A suít
 ## Verificação
 
 - `OauthFlowTest`: 17 de 17 verdes, incluindo os dois testes novos de reuso.
-- Suíte completa: 1840 testes, 2 falhas. Ambas em `McpTest` (carência de 1 dia e suspensão de 11 dias). O mesmo `McpTest` falha igual no `main` sem estas mudanças, então é problema anterior e não foi causado por esta correção.
+- Suíte completa: 1840 testes, todos verdes.
 - Pint limpo nos arquivos alterados.
+- Duas falhas anteriores em `McpTest` (carência de 1 dia e suspensão de 11 dias) foram corrigidas nos testes. Não era regra de negócio: o vencimento manual cai no fim do dia local da empresa, e com `now()` em UTC o teste dependia do horário. Agora usa margem de um dia inteiro (2 e 12 dias).
 
 ## Pendências
 
-- Corrigir as 2 falhas de `McpTest` (carência e suspensão). Causa não diagnosticada nesta revisão; provavelmente relacionada ao relógio ou à data de referência do teste.
-- ADR-0020 tem duas linhas de status contraditórias ("Aceita" e "em desenvolvimento na branch, fora do main"). A linha de branch está desatualizada, porque o OAuth está no main.
 - Guia do ChatGPT: a conexão depende de um teste ponta a ponta com o ChatGPT real, que não foi feito aqui.
+- Limite da detecção de reuso (ver acima): só cobre o refresh imediatamente anterior.

@@ -82,8 +82,10 @@ it('blocks plans without IA, grace after a manual plan ends, and suspension', fu
         ->assertJsonPath('error.data.cause', $cause);
 })->with([
     'diamond sem IA' => ['diamond', null, 'plan_without_ia', 403],
-    'IA vencido há 1 dia (prazo de 10 dias)' => ['ia', CarbonImmutable::now('UTC')->subDay(), 'grace', 403],
-    'IA vencido há 11 dias (suspenso)' => ['ia', CarbonImmutable::now('UTC')->subDays(11), 'suspended', 403],
+    // O vencimento cai no fim do dia local da empresa (até 1 dia de diferença para UTC): margem de um dia
+    // inteiro nos dois lados, para o teste não depender do horário em que roda.
+    'IA vencido há 2 dias (prazo de 10 dias)' => ['ia', CarbonImmutable::now('UTC')->subDays(2), 'grace', 403],
+    'IA vencido há 12 dias (suspenso)' => ['ia', CarbonImmutable::now('UTC')->subDays(12), 'suspended', 403],
 ]);
 
 it('keeps the MCP blocked during past_due and suspends it after the tolerance', function () {
