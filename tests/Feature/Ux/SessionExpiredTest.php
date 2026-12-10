@@ -56,3 +56,20 @@ it('mantém 419 em JSON, sem página de login', function () {
         ->assertStatus(419)
         ->assertJsonMissing(['message' => 'Entrar de novo']);
 });
+
+it('avisa no login quando um envio chega sem sessão ativa', function () {
+    // Token válido na sessão, mas sem usuário logado: o envio cai no redirecionamento de visitante.
+    $this->withSession(['_token' => 'token-de-teste'])
+        ->post(route('products.store'), ['_token' => 'token-de-teste'])
+        ->assertRedirect(route('login'));
+
+    $this->followingRedirects()
+        ->get(route('login'))
+        ->assertSee('Sua sessão expirou. Entre de novo para continuar.');
+});
+
+it('não mostra o aviso de sessão expirada para uma visita comum ao login', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertDontSee('Sua sessão expirou');
+});

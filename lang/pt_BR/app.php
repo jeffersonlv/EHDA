@@ -121,6 +121,7 @@ return [
         'busy' => 'Salvando…',
         'draft_restored' => 'Recuperamos o que você tinha digitado. Confira e salve de novo.',
         'login_again' => 'Entrar de novo',
+        'session_expired' => 'Sua sessão expirou. Entre de novo para continuar.',
     ],
     'errors' => [
         'home' => 'Voltar ao início',

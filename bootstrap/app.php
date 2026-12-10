@@ -68,7 +68,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // O acesso de suporte (validade e bloqueios) vale antes de qualquer outra regra de rota: 403, não 404.
         $middleware->prependToPriorityList(before: SetActingCompany::class, prepend: EnforceImpersonation::class);
 
-        $middleware->redirectGuestsTo(fn () => route('login'));
+        // Envio (não GET) de quem não está logado: quase sempre é sessão expirada. Avisa no login (UX 2.10).
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if (! $request->isMethodSafe()) {
+                $request->session()->flash('warning', __('app.ux.session_expired'));
+            }
+
+            return route('login');
+        });
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->homeRoute() ?? route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
