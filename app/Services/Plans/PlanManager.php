@@ -171,8 +171,8 @@ class PlanManager
                 throw ValidationException::withMessages(['plan' => __('plans.raise_only')]);
             }
 
-            // Mesmo plano só como renovação: exige uma assinatura manual anterior e a nova data de vencimento.
-            if ($rank === 0 && ($endsOn === null || ! Subscription::ofCompany($company)->where('source', 'manual')->exists())) {
+            // Mesmo plano só como renovação ou primeiro vencimento manual: exige a nova data de vencimento.
+            if ($rank === 0 && $endsOn === null) {
                 throw ValidationException::withMessages(['plan' => __('plans.same_plan')]);
             }
 
