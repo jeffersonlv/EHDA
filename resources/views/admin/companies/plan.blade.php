@@ -45,6 +45,7 @@
                             <th scope="col">{{ __('plans.admin.history_date') }}</th>
                             <th scope="col">{{ __('plans.admin.history_event') }}</th>
                             <th scope="col">{{ __('plans.admin.history_plan') }}</th>
+                            <th scope="col">{{ __('plans.admin.history_until') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -53,6 +54,7 @@
                                 <td data-label="{{ __('plans.admin.history_date') }}" class="whitespace-nowrap tabular-nums">{{ $row['date'] }}</td>
                                 <td data-label="{{ __('plans.admin.history_event') }}">{{ $row['event'] }}</td>
                                 <td data-label="{{ __('plans.admin.history_plan') }}">{{ $row['plan'] }}</td>
+                                <td data-label="{{ __('plans.admin.history_until') }}" class="whitespace-nowrap tabular-nums">{{ $row['until'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>

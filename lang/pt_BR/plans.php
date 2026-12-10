@@ -21,6 +21,7 @@ return [
         'history_date' => 'Data',
         'history_event' => 'Evento',
         'history_plan' => 'Plano',
+        'history_until' => 'Vigente até',
         'events' => [
             'started' => 'Início',
             'renewed' => 'Renovação',

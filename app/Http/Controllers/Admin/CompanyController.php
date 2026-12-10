@@ -22,6 +22,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -100,18 +101,46 @@ class CompanyController extends Controller
             'currentPlan' => $current,
             'currentPlanLabel' => config("plans.plans.{$current}.label"),
             'manualEndsOn' => $manual?->current_period_end?->setTimezone($company->timezone())->toDateString(),
-            'history' => SubscriptionEvent::query()
-                ->where('company_id', $company->getKey())
-                ->orderByDesc('occurred_at')
-                ->orderByDesc('id')
-                ->limit(50)
-                ->get()
-                ->map(fn (SubscriptionEvent $event) => [
-                    'date' => $event->occurred_at->setTimezone($company->timezone())->format(__('app.formats.date')),
-                    'event' => __('plans.admin.events.'.$event->type),
-                    'plan' => config("plans.plans.{$event->plan}.label") ?? '',
-                ]),
+            'history' => $this->planHistory($company),
         ]);
+    }
+
+    /**
+     * Histórico de planos: data e evento de cada troca, e até quando o plano ficou vigente
+     * (até a troca seguinte; no último evento, até o vencimento da assinatura).
+     *
+     * @return Collection<int, array{date: string, event: string, plan: string, until: string}>
+     */
+    private function planHistory(Company $company): Collection
+    {
+        $events = SubscriptionEvent::query()
+            ->where('company_id', $company->getKey())
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get();
+
+        // Mesmo filtro por empresa: os ids vêm dos eventos da própria empresa acima.
+        $ends = Subscription::withoutGlobalScopes()
+            ->whereIn('id', $events->pluck('subscription_id'))
+            ->get()
+            ->mapWithKeys(fn (Subscription $subscription) => [
+                $subscription->getKey() => $subscription->trial_ends_on?->format('Y-m-d')
+                    ?? $subscription->current_period_end?->setTimezone($company->timezone())->format('Y-m-d'),
+            ]);
+
+        return $events->values()->map(function (SubscriptionEvent $event, int $index) use ($company, $events, $ends) {
+            $endDate = $index > 0
+                ? $events[$index - 1]->occurred_at->setTimezone($company->timezone())->format('Y-m-d')
+                : ($ends[$event->subscription_id] ?? null);
+
+            return [
+                'date' => $event->occurred_at->setTimezone($company->timezone())->format(__('app.formats.date')),
+                'event' => __('plans.admin.events.'.$event->type),
+                'plan' => config("plans.plans.{$event->plan}.label") ?? '',
+                'until' => $endDate === null ? '—' : CarbonImmutable::parse($endDate, $company->timezone())->format(__('app.formats.date')),
+            ];
+        });
     }
 
     /**

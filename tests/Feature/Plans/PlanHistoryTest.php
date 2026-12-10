@@ -33,8 +33,10 @@ it('lists only the company plan events, newest first', function () {
         ->and($history->first()['date'])->toBe('20/12/2026')
         ->and($history->first()['event'])->toBe('Renovação')
         ->and($history->get(1)['event'])->toBe('Cancelado')
+        ->and($history->get(1)['until'])->toBe('20/12/2026')
         ->and($history->last()['event'])->toBe('Renovação')
         ->and($history->first()['plan'])->toBe('Diamond')
+        ->and($history->first()['until'])->toBe('28/02/2027')
         ->and(SubscriptionEvent::where('company_id', $company->getKey())->count())->toBe(3);
 });
 
