@@ -140,10 +140,21 @@ class PlanManager
             Company::query()->whereKey($company->getKey())->lockForUpdate()->firstOrFail();
 
             // Durante o teste, a troca define o plano que começa a cobrar no fim dele (RA24, RA26).
-            if (Subscription::ofCompany($company)->where('status', 'trialing')->exists()) {
+            $trial = Subscription::ofCompany($company)->where('status', 'trialing')->orderByDesc('id')->first();
+
+            if ($trial !== null) {
                 $this->scheduleAfterTrial($company, $plan, $billing);
 
-                AuditLog::record('platform.plan_scheduled', $company, ['plan' => $plan, 'billing_cycle' => $billing['billing_cycle'] ?? null]);
+                // Data de vencimento informada durante o teste encerra o teste nesse dia (o plano agendado começa depois).
+                if ($endsOn !== null) {
+                    $trial->update(['trial_ends_on' => $endsOn->toDateString()]);
+                }
+
+                AuditLog::record('platform.plan_scheduled', $company, [
+                    'plan' => $plan,
+                    'billing_cycle' => $billing['billing_cycle'] ?? null,
+                    'trial_ends_on' => $endsOn?->toDateString(),
+                ]);
 
                 return;
             }
