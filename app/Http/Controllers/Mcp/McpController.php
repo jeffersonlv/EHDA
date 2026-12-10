@@ -182,8 +182,10 @@ class McpController extends Controller
             return $this->ok($id, $this->toolResult(__('mcp.errors.read_only_token'), true));
         }
 
+        // Cache::pull retira a prévia de forma atômica: duas confirmações simultâneas não passam as duas.
+        // Um preview_id de outro token/usuário também sai do cache ao ser recusado; o id é UUID e não circula.
         $pending = is_string($previewId) && preg_match('/^[0-9a-f-]{36}$/i', $previewId) === 1
-            ? Cache::get($this->pendingKey($previewId))
+            ? Cache::pull($this->pendingKey($previewId))
             : null;
 
         // Mesmo erro para "não existe", "expirou", "é de outro token/usuário": não revela nada.
@@ -192,9 +194,6 @@ class McpController extends Controller
 
             return $this->ok($id, $this->toolResult(__('mcp.errors.preview_unavailable'), true));
         }
-
-        // Consumo único: some antes de gravar, então uma segunda confirmação não repete a escrita.
-        Cache::forget($this->pendingKey($previewId));
 
         $tool = app(ToolRegistry::class)->find($pending['tool']);
 

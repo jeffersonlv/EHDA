@@ -153,15 +153,32 @@ class OauthService
     public function refresh(string $refresh, OauthClient $client): array|string
     {
         return DB::transaction(function () use ($refresh, $client) {
+            $now = CarbonImmutable::now('UTC');
+            $hash = self::hash($refresh);
+
             $token = McpToken::query()->withoutGlobalScope('company')
-                ->where('refresh_token_hash', self::hash($refresh))
+                ->where('refresh_token_hash', $hash)
                 ->lockForUpdate()
                 ->first();
 
-            $now = CarbonImmutable::now('UTC');
+            // Reuso de um refresh já rotacionado: a cadeia inteira é revogada (RFC 6819 §5.2.2.3).
+            // Só vale para o mesmo cliente; outro cliente recebe apenas invalid_grant.
+            if ($token === null) {
+                $stale = McpToken::query()->withoutGlobalScope('company')
+                    ->where('previous_refresh_token_hash', $hash)
+                    ->lockForUpdate()
+                    ->first();
 
-            if ($token === null
-                || $token->revoked_at !== null
+                if ($stale !== null && $stale->revoked_at === null && (int) $stale->oauth_client_id === (int) $client->getKey()) {
+                    $stale->forceFill(['revoked_at' => $now])->save();
+
+                    AuditLog::record('mcp.oauth_reuse_detected', $stale, ['client' => $client->name]);
+                }
+
+                return 'invalid_grant';
+            }
+
+            if ($token->revoked_at !== null
                 || (int) $token->oauth_client_id !== (int) $client->getKey()
                 || $token->refresh_expires_at === null
                 || $token->refresh_expires_at->toImmutable()->lte($now)) {
@@ -205,6 +222,10 @@ class OauthService
         $token->prefix = substr($access, 0, 16);
         $token->expires_at = $now->addMinutes(self::ACCESS_TTL_MINUTES);
         $token->audience = OauthMetadataController::resource();
+        if ($existing !== null) {
+            // Guarda o hash trocado para detectar reuso depois (ver refresh()).
+            $token->previous_refresh_token_hash = $token->refresh_token_hash;
+        }
         $token->refresh_token_hash = self::hash($refresh);
         $token->refresh_expires_at = $now->addDays(self::REFRESH_TTL_DAYS);
         $token->save();

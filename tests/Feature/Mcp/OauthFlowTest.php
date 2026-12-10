@@ -219,6 +219,60 @@ it('rotates the refresh token: the old one stops working and the new access repl
     ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
 });
 
+it('revokes the whole chain when a rotated refresh token is presented again', function () {
+    $admin = companyAdminFor(iaCompany());
+    $client = oauthClient();
+    $first = oauthExchange($client, oauthApprove($admin, $client))->json();
+
+    $second = $this->postJson('/oauth/token', [
+        'grant_type' => 'refresh_token',
+        'refresh_token' => $first['refresh_token'],
+        'client_id' => $client->client_id,
+    ])->assertOk()->json();
+
+    // Reuso do refresh já trocado derruba a cadeia, inclusive o refresh e o access mais novos.
+    $this->postJson('/oauth/token', [
+        'grant_type' => 'refresh_token',
+        'refresh_token' => $first['refresh_token'],
+        'client_id' => $client->client_id,
+    ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+
+    $this->postJson('/oauth/token', [
+        'grant_type' => 'refresh_token',
+        'refresh_token' => $second['refresh_token'],
+        'client_id' => $client->client_id,
+    ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+
+    rpc($second['access_token'], 'tools/list')->assertStatus(401);
+});
+
+it('does not revoke the chain when a different client presents a rotated refresh token', function () {
+    $admin = companyAdminFor(iaCompany());
+    $client = oauthClient();
+    $first = oauthExchange($client, oauthApprove($admin, $client))->json();
+
+    $second = $this->postJson('/oauth/token', [
+        'grant_type' => 'refresh_token',
+        'refresh_token' => $first['refresh_token'],
+        'client_id' => $client->client_id,
+    ])->assertOk()->json();
+
+    $other = OauthClient::create(['client_id' => (string) Str::uuid(), 'name' => 'Outro', 'redirect_uris' => [OAUTH_REDIRECT]]);
+
+    $this->postJson('/oauth/token', [
+        'grant_type' => 'refresh_token',
+        'refresh_token' => $first['refresh_token'],
+        'client_id' => $other->client_id,
+    ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+
+    // O cliente legítimo continua com o refresh mais novo: a cadeia não caiu.
+    $this->postJson('/oauth/token', [
+        'grant_type' => 'refresh_token',
+        'refresh_token' => $second['refresh_token'],
+        'client_id' => $client->client_id,
+    ])->assertOk();
+});
+
 it('refuses refresh for a different client', function () {
     $admin = companyAdminFor(iaCompany());
     $client = oauthClient();
