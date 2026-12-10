@@ -4,6 +4,9 @@ use App\Enums\TenderItemResult;
 use App\Models\AuditLog;
 use App\Models\CommitmentNote;
 use App\Models\McpToken;
+use App\Models\Product;
+use App\Models\PublicBody;
+use App\Models\Tender;
 use App\Models\Quote;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
@@ -42,7 +45,7 @@ it('hides the write tools and confirm_action from a read-only token', function (
 
     $names = collect(rpc($read, 'tools/list')->json('result.tools'))->pluck('name')->all();
 
-    expect($names)->not->toContain('create_supplier', 'answer_quote', 'create_commitment_note', 'confirm_action')
+    expect($names)->not->toContain('create_supplier', 'answer_quote', 'create_commitment_note', 'create_tender', 'confirm_action')
         ->and($names)->toContain('post_sale_margins', 'dashboard_summary');
 });
 
@@ -239,4 +242,72 @@ it('stores the write permission chosen at token creation', function () {
     $this->actingAs($admin)->post(route('settings.mcp.store'), ['name' => 'Só leitura', 'lifetime_days' => 30])->assertRedirect();
 
     expect(McpToken::query()->withoutGlobalScope('company')->orderBy('id')->pluck('ability')->all())->toBe(['write', 'read']);
+});
+
+function tenderArgs(string $publicBody, string $product, array $overrides = []): array
+{
+    return array_merge([
+        'public_body' => $publicBody,
+        'number' => 'PE 045/2026',
+        'uasg' => '123456',
+        'session_date' => CarbonImmutable::now('UTC')->addDays(10)->format('Y-m-d'),
+        'session_time' => '10:00',
+        'object' => 'Aquisição de galões',
+        'items' => [['number' => 1, 'product' => $product, 'quantity' => '2.500']],
+    ], $overrides);
+}
+
+it('creates a tender with items only after the preview is confirmed, once', function () {
+    $company = iaCompany();
+    $admin = companyAdminFor($company);
+    $token = writeToken($admin);
+    $body = PublicBody::factory()->create(['company_id' => $company->getKey()]);
+    $product = Product::factory()->create(['company_id' => $company->getKey()]);
+
+    $preview = toolCall($token, 'create_tender', tenderArgs($body->uuid, $product->uuid));
+    $previewId = previewOf($preview);
+
+    expect(json_decode($preview->json('result.content.0.text'), true)['status'])->toBe('previa')
+        ->and(Tender::query()->withoutGlobalScope('company')->count())->toBe(0);
+
+    $confirmed = rpc($token, 'tools/call', ['name' => 'confirm_action', 'arguments' => ['preview_id' => $previewId]]);
+    expect($confirmed->json('result.isError'))->toBeFalse();
+
+    $tender = Tender::query()->withoutGlobalScope('company')->where('company_id', $company->getKey())->where('number', 'PE 045/2026')->first();
+    expect($tender)->not->toBeNull()
+        ->and($tender->created_by)->toBe($admin->getKey())
+        ->and($tender->items()->withoutGlobalScope('company')->count())->toBe(1);
+
+    $again = rpc($token, 'tools/call', ['name' => 'confirm_action', 'arguments' => ['preview_id' => $previewId]]);
+    expect($again->json('result.isError'))->toBeTrue()
+        ->and(Tender::query()->withoutGlobalScope('company')->count())->toBe(1);
+});
+
+it('refuses a tender with a public body, or a product, of another company', function () {
+    $company = iaCompany();
+    $other = Company::factory()->create();
+    $token = writeToken(companyAdminFor($company));
+    $foreignBody = PublicBody::factory()->create(['company_id' => $other->getKey()]);
+    $ownProduct = Product::factory()->create(['company_id' => $company->getKey()]);
+    $foreignProduct = Product::factory()->create(['company_id' => $other->getKey()]);
+    $ownBody = PublicBody::factory()->create(['company_id' => $company->getKey()]);
+
+    expect(toolCall($token, 'create_tender', tenderArgs($foreignBody->uuid, $ownProduct->uuid))->json('result.isError'))->toBeTrue()
+        ->and(toolCall($token, 'create_tender', tenderArgs($ownBody->uuid, $foreignProduct->uuid))->json('result.isError'))->toBeTrue()
+        ->and(Tender::query()->withoutGlobalScope('company')->count())->toBe(0);
+});
+
+it('refuses a past session and a duplicate number in the same public body', function () {
+    $company = iaCompany();
+    $token = writeToken(companyAdminFor($company));
+    $body = PublicBody::factory()->create(['company_id' => $company->getKey()]);
+    $product = Product::factory()->create(['company_id' => $company->getKey()]);
+
+    $past = toolCall($token, 'create_tender', tenderArgs($body->uuid, $product->uuid, ['session_date' => '2020-01-10']));
+    expect($past->json('result.isError'))->toBeTrue();
+
+    Tender::factory()->forPublicBody($body)->create(['number' => 'PE 045/2026']);
+    $duplicate = toolCall($token, 'create_tender', tenderArgs($body->uuid, $product->uuid));
+    expect($duplicate->json('result.isError'))->toBeTrue()
+        ->and(Tender::query()->withoutGlobalScope('company')->where('number', 'PE 045/2026')->count())->toBe(1);
 });

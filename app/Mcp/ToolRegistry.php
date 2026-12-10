@@ -6,6 +6,7 @@ use App\Mcp\Tools\AddSupplierContactTool;
 use App\Mcp\Tools\AnswerQuoteTool;
 use App\Mcp\Tools\CreateCommitmentNoteTool;
 use App\Mcp\Tools\CreateSupplierTool;
+use App\Mcp\Tools\CreateTenderTool;
 use App\Mcp\Tools\DashboardSummaryTool;
 use App\Mcp\Tools\GetTenderTool;
 use App\Mcp\Tools\ListPendingQuotesTool;
@@ -38,6 +39,7 @@ class ToolRegistry
             app(AddSupplierContactTool::class),
             app(AnswerQuoteTool::class),
             app(CreateCommitmentNoteTool::class),
+            app(CreateTenderTool::class),
         ];
     }
 
