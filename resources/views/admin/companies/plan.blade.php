@@ -31,5 +31,33 @@
                 </form>
             </div>
         </section>
+
+        <section class="card" aria-labelledby="company-plan-history-title">
+            <div class="card-header">
+                <h2 id="company-plan-history-title" class="section-title">{{ __('plans.admin.history') }}</h2>
+            </div>
+            @if ($history->isEmpty())
+                <p class="px-4 py-6 text-sm text-ink-muted sm:px-5">{{ __('plans.admin.history_empty') }}</p>
+            @else
+                <table class="rtable">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ __('plans.admin.history_date') }}</th>
+                            <th scope="col">{{ __('plans.admin.history_event') }}</th>
+                            <th scope="col">{{ __('plans.admin.history_plan') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($history as $row)
+                            <tr>
+                                <td data-label="{{ __('plans.admin.history_date') }}" class="whitespace-nowrap tabular-nums">{{ $row['date'] }}</td>
+                                <td data-label="{{ __('plans.admin.history_event') }}">{{ $row['event'] }}</td>
+                                <td data-label="{{ __('plans.admin.history_plan') }}">{{ $row['plan'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
     </div>
 </x-layouts.admin>

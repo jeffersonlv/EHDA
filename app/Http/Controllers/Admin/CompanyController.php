@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CompanyRequest;
 use App\Models\Company;
 use App\Models\Subscription;
+use App\Models\SubscriptionEvent;
 use App\Models\User;
 use App\Services\Auth\PasswordManager;
 use App\Services\Plans\PlanManager;
@@ -99,6 +100,17 @@ class CompanyController extends Controller
             'currentPlan' => $current,
             'currentPlanLabel' => config("plans.plans.{$current}.label"),
             'manualEndsOn' => $manual?->current_period_end?->setTimezone($company->timezone())->toDateString(),
+            'history' => SubscriptionEvent::query()
+                ->where('company_id', $company->getKey())
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get()
+                ->map(fn (SubscriptionEvent $event) => [
+                    'date' => $event->occurred_at->setTimezone($company->timezone())->format(__('app.formats.date')),
+                    'event' => __('plans.admin.events.'.$event->type),
+                    'plan' => config("plans.plans.{$event->plan}.label") ?? '',
+                ]),
         ]);
     }
 
