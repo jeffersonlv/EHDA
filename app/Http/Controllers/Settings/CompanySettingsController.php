@@ -67,6 +67,18 @@ class CompanySettingsController extends Controller
         return redirect()->route('settings.company.edit')->with('status', __('plans.cancel.period_done'));
     }
 
+    /**
+     * Desfaz o cancelamento marcado para o vencimento, enquanto o plano ainda estiver vigente.
+     */
+    public function undoPlanCancel(PlanCancellation $cancellation): RedirectResponse
+    {
+        $this->authorize('manage-company');
+
+        $cancellation->undoPeriodEnd(request()->user()->company);
+
+        return redirect()->route('settings.company.edit')->with('status', __('plans.cancel.undone'));
+    }
+
     public function update(CompanySettingsRequest $request, AuditLogger $audit): RedirectResponse
     {
         $this->authorize('manage-company');

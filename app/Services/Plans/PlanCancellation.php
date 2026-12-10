@@ -48,6 +48,30 @@ class PlanCancellation
         });
     }
 
+    /**
+     * Desfaz o cancelamento marcado para o vencimento. Só vale enquanto o plano ainda não venceu.
+     */
+    public function undoPeriodEnd(Company $company): void
+    {
+        DB::transaction(function () use ($company) {
+            Company::query()->whereKey($company->getKey())->lockForUpdate()->firstOrFail();
+
+            $current = $this->currentManual($company);
+
+            if (! $current->cancel_at_period_end) {
+                throw ValidationException::withMessages(['plan' => __('plans.cancel.not_scheduled')]);
+            }
+
+            if ($current->current_period_end !== null && $current->current_period_end->isPast()) {
+                throw ValidationException::withMessages(['plan' => __('plans.cancel.undo_expired')]);
+            }
+
+            $current->update(['cancel_at_period_end' => false]);
+
+            AuditLog::record('plan.cancel_undone', $company, ['mode' => 'period_end', 'plan' => $current->plan]);
+        });
+    }
+
     private function currentManual(Company $company): Subscription
     {
         $stripe = Subscription::ofCompany($company)

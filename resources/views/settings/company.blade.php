@@ -48,6 +48,11 @@
                                 <button type="submit" class="btn btn-secondary">{{ __('plans.cancel.period') }}</button>
                             </x-confirm-form>
                         @endunless
+                        @if ($cancelScheduled)
+                            <x-confirm-form :action="route('settings.company.plan.cancel.undo')" method="POST" :confirm="__('plans.cancel.confirm_undo')">
+                                <button type="submit" class="btn btn-primary">{{ __('plans.cancel.undo') }}</button>
+                            </x-confirm-form>
+                        @endif
                     </div>
                 </div>
             @endif

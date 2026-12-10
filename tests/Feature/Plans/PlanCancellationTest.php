@@ -92,3 +92,39 @@ it('refuses cancellation for a member who is not the company admin', function ()
 
     expect(Subscription::ofCompany($company)->where('source', 'manual')->value('status'))->toBe('active');
 });
+
+it('undoes a scheduled cancellation while the plan is still in force', function () {
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-10 12:00:00', 'America/Sao_Paulo'));
+    $company = companyWithManualPlan('2027-06-30');
+    $admin = companyAdminFor($company);
+
+    $this->actingAs($admin)->post(route('settings.company.plan.cancel'), ['mode' => 'period_end']);
+    $this->actingAs($admin)->post(route('settings.company.plan.cancel.undo'))->assertRedirect(route('settings.company.edit'));
+
+    expect(Subscription::ofCompany($company)->where('source', 'manual')->value('cancel_at_period_end'))->toBeFalse()
+        ->and(AuditLog::where('action', 'plan.cancel_undone')->where('company_id', $company->getKey())->exists())->toBeTrue();
+});
+
+it('refuses to undo after the plan has already ended', function () {
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-06-01 12:00:00', 'America/Sao_Paulo'));
+    $company = companyWithManualPlan('2027-06-30');
+    $admin = companyAdminFor($company);
+
+    $this->actingAs($admin)->post(route('settings.company.plan.cancel'), ['mode' => 'period_end']);
+
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-07-02 12:00:00', 'America/Sao_Paulo'));
+
+    $this->actingAs($admin)->post(route('settings.company.plan.cancel.undo'))->assertSessionHasErrors('plan');
+    expect(Subscription::ofCompany($company)->where('source', 'manual')->value('cancel_at_period_end'))->toBeTrue();
+});
+
+it('does not let another company undo the cancellation', function () {
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-10 12:00:00', 'America/Sao_Paulo'));
+    $mine = companyWithManualPlan('2027-06-30');
+    $other = companyWithManualPlan('2027-06-30');
+
+    $this->actingAs(companyAdminFor($mine))->post(route('settings.company.plan.cancel'), ['mode' => 'period_end']);
+    $this->actingAs(companyAdminFor($other))->post(route('settings.company.plan.cancel.undo'))->assertSessionHasErrors('plan');
+
+    expect(Subscription::ofCompany($mine)->where('source', 'manual')->value('cancel_at_period_end'))->toBeTrue();
+});

@@ -19,6 +19,11 @@ return [
         'now_done' => 'Plano cancelado. A empresa passou para o plano básico.',
         'period_done' => 'Cancelamento marcado. O plano segue até o vencimento e não renova.',
         'none' => 'Não há plano ativo para cancelar.',
+        'undo' => 'Desfazer cancelamento',
+        'confirm_undo' => 'Desfazer o cancelamento? O plano volta a renovar normalmente.',
+        'undone' => 'Cancelamento desfeito. O plano volta a renovar.',
+        'undo_expired' => 'O plano já venceu, então não é possível desfazer o cancelamento.',
+        'not_scheduled' => 'Não há cancelamento marcado para desfazer.',
     ],
     'same_plan' => 'Para renovar o mesmo plano, informe a nova data de vencimento. Para subir, escolha um plano maior.',
     'admin' => [
