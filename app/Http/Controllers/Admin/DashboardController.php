@@ -44,16 +44,52 @@ class DashboardController extends Controller
 
         $companies = $query->paginate(20)->withQueryString();
 
+        $expiries = [];
+
         foreach ($companies as $company) {
             $planOf[$company->getKey()] ??= $plans->resolve($company)['plan'];
+            $expiries[$company->getKey()] = $this->expiryOf($company, $plans);
         }
 
         return view('admin.dashboard', [
             'companies' => $companies,
             'filters' => array_filter(['q' => $filters['q'] ?? null, 'status' => $filters['status'] ?? null, 'plan' => $filters['plan'] ?? null]),
             'planOf' => $planOf,
+            'expiries' => $expiries,
             'planOptions' => collect(PlanManager::ORDER)->mapWithKeys(fn (string $p) => [$p => config("plans.plans.{$p}.label")])->all(),
             'timezone' => (string) config('ehda.default_timezone'),
         ]);
+    }
+
+    /**
+     * Vencimento do plano com contador de dias: verde com 10 dias ou mais, amarelo de hoje até 9 dias, vermelho depois do vencimento.
+     *
+     * @return array{date: string, tone: string, label: string}|null
+     */
+    private function expiryOf(Company $company, PlanService $plans): ?array
+    {
+        $expiresOn = $plans->expiresOn($company);
+
+        if ($expiresOn === null) {
+            return null;
+        }
+
+        $days = (int) $company->today()->diffInDays($expiresOn, false);
+
+        $label = match (true) {
+            $days === 0 => __('admin.companies.expires_today'),
+            $days > 0 => trans_choice('admin.companies.expires_in', $days, ['days' => $days]),
+            default => trans_choice('admin.companies.expired_ago', abs($days), ['days' => abs($days)]),
+        };
+
+        return [
+            'date' => $expiresOn->format(__('app.formats.date')),
+            'tone' => match (true) {
+                $days >= 10 => 'success',
+                $days >= 0 => 'warning',
+                default => 'danger',
+            },
+            'label' => $label,
+        ];
     }
 }

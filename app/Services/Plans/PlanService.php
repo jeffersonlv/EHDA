@@ -29,6 +29,30 @@ class PlanService
         return $this->detail($company, $now)['grace'];
     }
 
+    /**
+     * Data de vencimento do plano corrente, no dia local da empresa: fim do teste ou fim do período.
+     * Null quando a assinatura não tem prazo (ex.: plano legado sem assinatura).
+     */
+    public function expiresOn(Company $company): ?CarbonImmutable
+    {
+        $subscription = Subscription::ofCompany($company)
+            ->whereIn('status', ['trialing', 'active', 'past_due'])
+            ->orderByDesc('id')
+            ->first();
+
+        if ($subscription === null) {
+            return null;
+        }
+
+        $timezone = $company->timezone();
+
+        if ($subscription->status === 'trialing') {
+            return $subscription->trial_ends_on === null ? null : CarbonImmutable::parse($subscription->trial_ends_on->format('Y-m-d'), $timezone)->startOfDay();
+        }
+
+        return $subscription->current_period_end === null ? null : CarbonImmutable::parse($subscription->current_period_end->setTimezone($timezone)->format('Y-m-d'), $timezone)->startOfDay();
+    }
+
     /** @return array{plan: string, suspended: bool, grace: bool} */
     private function detail(Company $company, ?CarbonImmutable $now = null): array
     {

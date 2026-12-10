@@ -78,6 +78,6 @@ it('keeps the CNPJ in one line and the status badge at content width on /admin (
     Company::factory()->create(['cnpj' => '11222333000181']);
 
     $this->actingAs(platformAdmin())->get('/admin')
-        ->assertSee('class="whitespace-nowrap tabular-nums">11.222.333/0001-81', false)
+        ->assertSee('class="whitespace-nowrap text-xs tabular-nums text-ink-muted">11.222.333/0001-81', false)
         ->assertSee('badge justify-self-start', false);
 });
