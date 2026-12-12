@@ -312,3 +312,26 @@ it('refuses a past session and a duplicate number in the same public body', func
     expect($duplicate->json('result.isError'))->toBeTrue()
         ->and(Tender::query()->withoutGlobalScope('company')->where('number', 'PE 045/2026')->count())->toBe(1);
 });
+
+it('refuses a confirmation while another request holds the preview lock, and keeps the preview for the next try', function () {
+    $company = iaCompany();
+    $admin = companyAdminFor($company);
+    $token = writeToken($admin);
+
+    $previewId = previewOf(toolCall($token, 'create_supplier', supplierArgs()));
+
+    $held = Cache::lock('mcp-confirm-lock:'.$previewId, 10);
+    expect($held->get())->toBeTrue();
+
+    $blocked = rpc($token, 'tools/call', ['name' => 'confirm_action', 'arguments' => ['preview_id' => $previewId]]);
+    expect($blocked->json('result.isError'))->toBeTrue()
+        ->and(Cache::has('mcp-pending:'.$previewId))->toBeTrue()
+        ->and(Supplier::query()->withoutGlobalScope('company')->count())->toBe(0);
+
+    $held->release();
+
+    $confirmed = rpc($token, 'tools/call', ['name' => 'confirm_action', 'arguments' => ['preview_id' => $previewId]]);
+    expect($confirmed->json('result.isError'))->toBeFalse()
+        ->and(Cache::has('mcp-pending:'.$previewId))->toBeFalse()
+        ->and(Supplier::query()->withoutGlobalScope('company')->count())->toBe(1);
+});

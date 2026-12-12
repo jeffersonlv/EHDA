@@ -182,10 +182,8 @@ class McpController extends Controller
             return $this->ok($id, $this->toolResult(__('mcp.errors.read_only_token'), true));
         }
 
-        // Cache::pull retira a prévia de forma atômica: duas confirmações simultâneas não passam as duas.
-        // Um preview_id de outro token/usuário também sai do cache ao ser recusado; o id é UUID e não circula.
         $pending = is_string($previewId) && preg_match('/^[0-9a-f-]{36}$/i', $previewId) === 1
-            ? Cache::pull($this->pendingKey($previewId))
+            ? $this->consumePreview($previewId)
             : null;
 
         // Mesmo erro para "não existe", "expirou", "é de outro token/usuário": não revela nada.
@@ -219,6 +217,29 @@ class McpController extends Controller
     private function pendingKey(string $previewId): string
     {
         return 'mcp-pending:'.$previewId;
+    }
+
+    /**
+     * Retira a prévia do cache de forma exclusiva. O driver database não é atômico no pull() (get + forget),
+     * então um lock por preview_id garante que só uma confirmação leia e apague. Sem o lock, a chamada é recusada.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function consumePreview(string $previewId): ?array
+    {
+        $lock = Cache::lock('mcp-confirm-lock:'.$previewId, 10);
+
+        if (! $lock->get()) {
+            return null;
+        }
+
+        try {
+            $pending = Cache::pull($this->pendingKey($previewId));
+        } finally {
+            $lock->release();
+        }
+
+        return is_array($pending) ? $pending : null;
     }
 
     /** @param  list<string>  $permissions */
