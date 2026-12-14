@@ -28,8 +28,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // A04c: o MCP fica em /mcp, sem sessão nem CSRF (grupo "api", credencial no cabeçalho).
         api: __DIR__.'/../routes/api.php',
         apiPrefix: '',
-        health: '/up',
         then: function (): void {
+            // /up: sonda de saúde simples (texto puro). Não usa a página padrão do Laravel, que carrega CDN.
+            Route::get('/up', fn () => response('OK', 200)->header('Content-Type', 'text/plain; charset=UTF-8'));
+
             // Um arquivo de rotas por módulo (M1+ acrescenta public-bodies, suppliers…),
             // para os módulos não editarem o mesmo arquivo. Todos usam o grupo "web".
             foreach (['admin', 'public-bodies', 'products', 'suppliers', 'documents', 'tenders', 'quotes', 'calculator', 'post-sale', 'settings', 'support'] as $module) {
