@@ -33,5 +33,5 @@ Revisão feita nesta sessão, com leitura do código no `main` e testes. A suít
 
 ## Pendências
 
-- Guia do ChatGPT: a conexão depende de um teste ponta a ponta com o ChatGPT real, que não foi feito aqui.
+- Guia do ChatGPT: conexão ponta a ponta confirmada pelo Jef com o ChatGPT real.
 - Limite da detecção de reuso (ver acima): só cobre o refresh imediatamente anterior.
