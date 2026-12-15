@@ -69,6 +69,6 @@ class PlanService
 
     public function features(Company $company, ?CarbonImmutable $now = null): PlanFeatures
     {
-        return PlanFeatures::forPlan($this->resolve($company, $now)['plan'], config('plans.plans'));
+        return PlanFeatures::forPlan($this->resolve($company, $now)['plan'], app(PlanCatalog::class)->plans());
     }
 }

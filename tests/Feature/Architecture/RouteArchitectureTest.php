@@ -199,7 +199,7 @@ it('protects every M6b route with auth, scope and an authorization middleware', 
     $admin = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'admin.'));
 
     // 26 de Configurações (perfis 6, usuários 10, empresa 4 com o cancelamento do plano e o desfazer, índice 1, Conectar minha IA 4: A04c, armazenamento 2: aba Armazenamento e pedido de cota) e 35 da plataforma (9 do M6b, inclusive o plano da empresa do A04a, + 16 da manutenção da empresa, ADR-0016: perfis 6, usuários 10, + 8 do financeiro A06, + 1 da aba Plano, + 1 do encerramento do plano pela plataforma).
-    expect($settings->count())->toBe(27)->and($admin->count())->toBe(35);
+    expect($settings->count())->toBe(27)->and($admin->count())->toBe(37);
 
     foreach ($settings as $route) {
         expect($route->gatherMiddleware())->toContain('auth', 'company')

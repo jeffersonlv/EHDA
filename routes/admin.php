@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CompanyUserController;
 use App\Http\Controllers\Admin\CompanyUserPermissionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FinanceController;
+use App\Http\Controllers\Admin\PlanLimitController;
 use App\Models\Company;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'platform-admin'])->
         Route::post('/impostos', [FinanceController::class, 'storeTaxRule'])->name('tax.store');
         Route::put('/alertas', [FinanceController::class, 'alertPreference'])->name('alerts.update');
         Route::put('/precos', [FinanceController::class, 'updatePrices'])->name('prices.update');
+    });
+
+    // Cota de armazenamento por plano (sobrepõe config/plans.php): só o admin da plataforma.
+    Route::prefix('planos')->name('plans.')->can('viewAny', Company::class)->group(function () {
+        Route::get('/', [PlanLimitController::class, 'index'])->name('index');
+        Route::put('/{plan}', [PlanLimitController::class, 'update'])->where('plan', 'silver|gold|diamond|ia')->name('update');
     });
 
     Route::get('/companies/create', [CompanyController::class, 'create'])->can('create', Company::class)->name('companies.create');

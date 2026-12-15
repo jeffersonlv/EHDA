@@ -26,6 +26,8 @@ arch('models outside the allowlist use BelongsToCompany and HasPublicUuid')
         'App\Models\PlatformTaxRule',
         'App\Models\FinanceSnapshot',
         'App\Models\PlanPrice',
+        // Cota de armazenamento por plano (sobrepõe config/plans.php): é da plataforma, não de empresa; só o admin da plataforma escreve.
+        'App\Models\PlanStorageLimit',
         // Filhas de Role/User sem URL; só lidas pelo pai já isolado (ADR-0012).
         'App\Models\RolePermission',
         'App\Models\UserPermissionOverride',

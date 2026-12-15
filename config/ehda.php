@@ -138,6 +138,7 @@ return [
     'admin_navigation' => [
         ['route' => 'admin.dashboard', 'label' => 'admin.nav.companies', 'icon' => 'companies', 'bottom' => true, 'module' => null],
         ['route' => 'admin.finance.index', 'label' => 'finance.nav.title', 'icon' => 'finance', 'bottom' => true, 'module' => null],
+        ['route' => 'admin.plans.index', 'label' => 'plans.limits.nav', 'icon' => 'settings', 'bottom' => true, 'module' => null],
     ],
 
 ];

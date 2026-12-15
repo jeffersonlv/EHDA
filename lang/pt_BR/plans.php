@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'limits' => [
+        'nav' => 'Planos e cotas',
+        'title' => 'Planos e cotas de armazenamento',
+        'subtitle' => 'Defina quanto de armazenamento cada plano tem. Vale para todas as empresas daquele plano; reduzir a cota não apaga nada.',
+        'current' => 'Cota atual: :mb MB',
+        'no_upload' => 'Este plano não envia arquivos: a cota fica em 0 MB.',
+        'field' => 'Cota em MB',
+        'hint' => 'Entre 0 e 102.400 MB (100 GB). Para 1 GB use 1024.',
+        'save' => 'Salvar cota',
+        'saved' => 'Cota do plano :plan atualizada.',
+    ],
     'upload_blocked' => 'Anexos e arquivos estão disponíveis a partir do plano Gold. Peça ao administrador da empresa para assinar um plano pago e liberar o envio.',
     'users_limit' => 'O plano :plan permite até :max usuários ativos. Desative um usuário ou fale com o administrador da empresa sobre o plano.',
     'unknown' => 'Escolha um plano válido.',
