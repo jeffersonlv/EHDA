@@ -35,6 +35,16 @@ class SupplierCatalogController extends Controller
         return $storage->downloadFile((string) $item->path, (string) $item->original_name, $supplier->company()->firstOrFail(), DocumentStorage::CATALOG);
     }
 
+    public function view(Supplier $supplier, SupplierCatalogItem $item, DocumentStorage $storage, AuditLogger $audit): StreamedResponse
+    {
+        $this->authorize('view', $supplier);
+        abort_unless($item->supplier_id === $supplier->getKey() && $item->canPreview(), 404);
+
+        $audit->log('supplier_catalog.viewed', $item);
+
+        return $storage->viewFile((string) $item->path, (string) $item->original_name, $supplier->company()->firstOrFail(), DocumentStorage::CATALOG);
+    }
+
     public function destroy(Supplier $supplier, SupplierCatalogItem $item, SupplierCatalogService $service): RedirectResponse
     {
         $this->authorize('update', $supplier);

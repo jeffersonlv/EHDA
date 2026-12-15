@@ -8,6 +8,7 @@ use App\Http\Requests\Suppliers\SupplierRequest;
 use App\Models\Product;
 use App\Models\Segment;
 use App\Models\Supplier;
+use App\Models\SupplierCatalogItem;
 use App\Services\AuditLogger;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Suppliers\SupplierService;
@@ -143,6 +144,7 @@ class SupplierController extends Controller
         return Supplier::query()
             ->filter($filters)
             ->with(['primaryContact', 'products' => fn (BelongsToMany $q) => $q->with('segment')->orderBy('name')])
+            ->withCount(['catalogItems as files_count' => fn (Builder $q) => $q->where('kind', SupplierCatalogItem::KIND_FILE)])
             ->orderBy('name')
             ->orderBy('id');
     }

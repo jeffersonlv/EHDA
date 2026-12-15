@@ -213,7 +213,7 @@
                             <li class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="min-w-0">
                                     @if ($item->isFile())
-                                        <a href="{{ route('suppliers.catalog.download', [$supplier, $item]) }}" class="link link-touch break-words">{{ $item->displayName() }}</a>
+                                        <span class="break-words font-medium">{{ $item->displayName() }}</span>
                                     @else
                                         <a href="{{ $item->url }}" target="_blank" rel="noopener noreferrer nofollow" class="link link-touch break-all">{{ $item->displayName() }}</a>
                                     @endif
@@ -223,11 +223,19 @@
                                     @endif
                                     <p class="text-sm text-ink-muted">{{ $item->addedLabel(auth()->user()->company) }}</p>
                                 </div>
+                                <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                                @if ($item->isFile())
+                                    @if ($item->canPreview())
+                                        <a href="{{ route('suppliers.catalog.view', [$supplier, $item]) }}" target="_blank" rel="noopener" class="btn btn-secondary" title="{{ __('suppliers.catalog.open_hint') }}">{{ __('suppliers.catalog.open') }}<span class="sr-only"> {{ $item->displayName() }}</span></a>
+                                    @endif
+                                    <a href="{{ route('suppliers.catalog.download', [$supplier, $item]) }}" class="btn btn-secondary">{{ __('suppliers.catalog.download') }}<span class="sr-only"> {{ $item->displayName() }}</span></a>
+                                @endif
                                 @if ($canSave)
                                     <x-confirm-form :action="route('suppliers.catalog.destroy', [$supplier, $item])" method="DELETE" :confirm="__('suppliers.catalog.confirm_delete', ['name' => $item->displayName()])" class="shrink-0">
                                         <button type="submit" class="btn btn-secondary text-danger-fg max-sm:w-full">{{ __('app.actions.remove') }}<span class="sr-only"> {{ $item->displayName() }}</span></button>
                                     </x-confirm-form>
                                 @endif
+                                </div>
                             </li>
                         @endforeach
                     </ul>
@@ -248,6 +256,7 @@
                                 <label for="catalog-url" class="field-label">{{ __('suppliers.catalog.fields.url') }}</label>
                                 <input type="url" id="catalog-url" name="catalog_url" class="input" maxlength="2048" value="{{ old('catalog_url') }}" placeholder="https://" @error('catalog_url') aria-invalid="true" aria-describedby="catalog_url-error" @enderror>
                                 <x-input-error name="catalog_url" />
+                                <p class="field-hint">{{ __('suppliers.catalog.warnings.link') }}</p>
                             </div>
                             <div>
                                 <label for="catalog-name" class="field-label">{{ __('suppliers.catalog.fields.name') }}</label>
@@ -260,6 +269,24 @@
                                 <input type="text" id="catalog-description" name="catalog_description" class="input" maxlength="500" value="{{ old('catalog_description') }}" @error('catalog_description') aria-invalid="true" aria-describedby="catalog_description-error" @enderror>
                                 <x-input-error name="catalog_description" />
                             </div>
+                        </div>
+                        <div class="flex flex-col gap-3">
+                            <label class="inline-flex items-start gap-2 text-sm">
+                                <input type="checkbox" name="catalog_link_consent" value="1" class="checkbox mt-0.5" @checked(old('catalog_link_consent')) aria-describedby="catalog_link_consent-error">
+                                <span>{{ __('suppliers.catalog.warnings.consent') }}</span>
+                            </label>
+                            <x-input-error name="catalog_link_consent" />
+                            @if (str_starts_with(strtolower((string) old('catalog_url')), 'http://') || $errors->has('catalog_http_consent'))
+                                <div class="alert alert-warn" role="alert">
+                                    <p class="font-semibold">{{ __('suppliers.catalog.warnings.http_title') }}</p>
+                                    <p>{{ __('suppliers.catalog.warnings.http') }}</p>
+                                    <label class="mt-2 inline-flex items-start gap-2 text-sm">
+                                        <input type="checkbox" name="catalog_http_consent" value="1" class="checkbox mt-0.5" @checked(old('catalog_http_consent')) aria-describedby="catalog_http_consent-error">
+                                        <span>{{ __('suppliers.catalog.warnings.http_consent') }}</span>
+                                    </label>
+                                    <x-input-error name="catalog_http_consent" />
+                                </div>
+                            @endif
                         </div>
                         <div class="flex justify-end">
                             <button type="submit" class="btn btn-secondary max-sm:w-full">{{ __('suppliers.catalog.add') }}</button>

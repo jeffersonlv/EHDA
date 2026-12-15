@@ -301,15 +301,38 @@ class DocumentStorage
      */
     public function downloadFile(string $path, string $name, Company $company, string $folder = self::DOCUMENTS): StreamedResponse
     {
+        return $this->streamFile($path, $name, $company, $folder, inline: false);
+    }
+
+    /**
+     * Abre no navegador (inline) um arquivo da pasta da empresa. Fora do PDF, a resposta vai com CSP "sandbox",
+     * para que um arquivo de texto ou imagem nunca rode script na origem do sistema.
+     */
+    public function viewFile(string $path, string $name, Company $company, string $folder = self::DOCUMENTS): StreamedResponse
+    {
+        return $this->streamFile($path, $name, $company, $folder, inline: true);
+    }
+
+    private function streamFile(string $path, string $name, Company $company, string $folder, bool $inline): StreamedResponse
+    {
         $disk = Storage::disk(self::DISK);
 
         if (! $this->insideCompanyFolder($path, $company, $folder) || ! $disk->exists($path)) {
             throw new NotFoundHttpException;
         }
 
-        $response = $disk->download($path, $name, [
-            'Content-Type' => self::contentType($path),
-        ]);
+        $headers = ['Content-Type' => self::contentType($path)];
+
+        if ($inline) {
+            if (! str_ends_with($path, '.pdf')) {
+                $headers['Content-Security-Policy'] = 'sandbox';
+            }
+
+            $response = $disk->response($path, $name, $headers, 'inline');
+        } else {
+            $response = $disk->download($path, $name, $headers);
+        }
+
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;

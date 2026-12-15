@@ -22,10 +22,18 @@ class SupplierCatalogItem extends Model implements GuardsDeletion
 
     public const KIND_LINK = 'link';
 
+    /** Extensões que o navegador exibe sem plugin. */
+    public const PREVIEWABLE = ['pdf', 'png', 'jpg', 'txt'];
+
     /**
      * @var list<string>
      */
     protected $fillable = ['kind', 'name', 'description', 'url'];
+
+    protected function casts(): array
+    {
+        return ['responsibility_accepted_at' => 'datetime'];
+    }
 
     /**
      * O arquivo tem caminho interno; a auditoria registra só o que o usuário digitou.
@@ -33,6 +41,14 @@ class SupplierCatalogItem extends Model implements GuardsDeletion
      * @var list<string>
      */
     protected array $auditIgnored = ['path', 'original_name', 'size'];
+
+    /**
+     * Abre no navegador só o que ele exibe sozinho (PDF, PNG, JPG, TXT). Office e outros: só download.
+     */
+    public function canPreview(): bool
+    {
+        return $this->isFile() && in_array(strtolower(pathinfo((string) $this->path, PATHINFO_EXTENSION)), self::PREVIEWABLE, true);
+    }
 
     /**
      * Item do catálogo não bloqueia exclusão: pode ser removido a qualquer momento (sem desfazer).

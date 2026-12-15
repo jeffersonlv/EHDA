@@ -28,6 +28,7 @@ class SupplierCatalogService
         if ($file === null) {
             $item = new SupplierCatalogItem([...$attributes, 'kind' => SupplierCatalogItem::KIND_LINK, 'url' => $data['url']]);
             $item->supplier_id = $supplier->getKey();
+            $item->responsibility_accepted_at = now();
             $item->save();
 
             return $item;

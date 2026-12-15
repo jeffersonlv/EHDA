@@ -71,7 +71,7 @@ it('protects every M1 route with auth, company and a can: middleware', function 
     $routes = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($r) => Str::startsWith((string) $r->getName(), ['public-bodies.', 'segments.', 'products.', 'suppliers.', 'documents.']));
 
-    expect($routes->count())->toBe(41); // +4 restore (P2 desfazer); +3 catálogo do fornecedor
+    expect($routes->count())->toBe(42); // +4 restore (P2 desfazer); +4 catálogo do fornecedor
 
     foreach ($routes as $route) {
         $middleware = $route->gatherMiddleware();

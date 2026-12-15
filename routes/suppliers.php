@@ -19,6 +19,7 @@ Route::middleware(['auth', 'company'])->prefix('suppliers')->name('suppliers.')-
     Route::delete('/{supplier}', [SupplierController::class, 'destroy'])->can('delete', 'supplier')->name('destroy');
     Route::post('/{supplier}/catalog', [SupplierCatalogController::class, 'store'])->can('update', 'supplier')->middleware('throttle:document-uploads')->name('catalog.store');
     Route::get('/{supplier}/catalog/{item}/download', [SupplierCatalogController::class, 'download'])->can('view', 'supplier')->middleware('throttle:downloads')->name('catalog.download');
+    Route::get('/{supplier}/catalog/{item}/view', [SupplierCatalogController::class, 'view'])->can('view', 'supplier')->middleware('throttle:downloads')->name('catalog.view');
     Route::delete('/{supplier}/catalog/{item}', [SupplierCatalogController::class, 'destroy'])->can('update', 'supplier')->name('catalog.destroy');
     Route::post('/{supplier}/restore', [SupplierController::class, 'restore'])->withTrashed()->can('delete', 'supplier')->name('restore');
 });

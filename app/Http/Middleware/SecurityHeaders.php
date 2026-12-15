@@ -17,7 +17,10 @@ class SecurityHeaders
 
         $headers = $response->headers;
 
-        $headers->set('Content-Security-Policy', $this->contentSecurityPolicy($request));
+        // Resposta de arquivo que já trouxe a própria CSP (sandbox na visualização) mantém a sua.
+        if (! $headers->has('Content-Security-Policy')) {
+            $headers->set('Content-Security-Policy', $this->contentSecurityPolicy($request));
+        }
         $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         $headers->set('X-Frame-Options', 'DENY');
         $headers->set('X-Content-Type-Options', 'nosniff');

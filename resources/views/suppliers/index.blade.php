@@ -80,6 +80,12 @@
                                         @unless ($supplier->active)
                                             <span class="badge badge-neutral">{{ __('suppliers.status.inactive') }}</span>
                                         @endunless
+                                        @if ($supplier->files_count > 0)
+                                            <span class="inline-flex items-center gap-1 text-xs text-ink-muted" title="{{ trans_choice('suppliers.catalog.attachments', $supplier->files_count, ['count' => $supplier->files_count]) }}">
+                                                <x-icon name="attachment" :size="14" />
+                                                <span class="sr-only">{{ trans_choice('suppliers.catalog.attachments', $supplier->files_count, ['count' => $supplier->files_count]) }}</span>
+                                            </span>
+                                        @endif
                                     </span>
                                     <span class="text-xs text-ink-muted">{{ $supplier->legal_name }}</span>
                                 </span>

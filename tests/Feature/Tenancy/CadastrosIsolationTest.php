@@ -83,6 +83,7 @@ function m1RouteInventory(): array
         // Catálogo: rotas aninhadas em {supplier}; o terceiro item é o pai.
         'suppliers.catalog.store' => ['POST', null, 'supplier'],
         'suppliers.catalog.download' => ['GET', 'catalogItem', 'supplier'],
+        'suppliers.catalog.view' => ['GET', 'catalogItem', 'supplier'],
         'suppliers.catalog.destroy' => ['DELETE', 'catalogItem', 'supplier'],
         'documents.index' => ['GET', null],
         'documents.export' => ['GET', null],
