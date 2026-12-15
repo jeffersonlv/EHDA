@@ -79,6 +79,7 @@ return [
         ],
         'fields' => [
             'file' => 'Arquivo',
+            'file_hint' => 'PDF, PNG, JPG, TXT, DOC, DOCX, XLS ou XLSX, até 10 MB.',
             'url' => 'Link externo',
             'name' => 'Nome (opcional)',
             'name_hint' => 'Se ficar vazio, usa o nome do arquivo ou o endereço do link.',
@@ -86,6 +87,11 @@ return [
             'source_hint' => 'Envie um arquivo ou informe um link. Use apenas um dos dois.',
         ],
         'add' => 'Adicionar ao catálogo',
+        'choose' => 'O que você quer cadastrar?',
+        'kind_choice' => [
+            'file' => 'Anexar arquivo',
+            'link' => 'Cadastrar link',
+        ],
         'open' => 'Abrir',
         'open_hint' => 'Abre em nova aba, se o navegador conseguir exibir o arquivo.',
         'download' => 'Baixar',
@@ -107,6 +113,9 @@ return [
             'http_consent' => 'Entendo o risco do link http e confirmo que sou responsável por cadastrá-lo.',
         ],
         'errors' => [
+            'kind_required' => 'Escolha se você vai anexar um arquivo ou cadastrar um link.',
+            'file_required' => 'Escolha o arquivo a anexar.',
+            'url_required' => 'Informe o link.',
             'consent_required' => 'Confirme que você é responsável por este link.',
             'http_consent_required' => 'Confirme que entende o risco do link http.',
             'one_source' => 'Envie um arquivo ou um link, não os dois.',

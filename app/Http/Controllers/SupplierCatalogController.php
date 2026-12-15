@@ -20,7 +20,7 @@ class SupplierCatalogController extends Controller
     {
         $this->authorize('update', $supplier);
 
-        $service->add($supplier, $request->catalogData(), $request->file('catalog_file'));
+        $service->add($supplier, $request->catalogData(), $request->catalogFile());
 
         return redirect()->route('suppliers.show', $supplier)->withFragment('catalogo')->with('status', __('suppliers.catalog.flash.created'));
     }
