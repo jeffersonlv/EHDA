@@ -214,13 +214,17 @@ it('does not open another company item inline', function () {
     $this->actingAs($otherAdmin)->get(route('suppliers.catalog.view', [$this->supplier, $item]))->assertNotFound();
 });
 
-it('marks suppliers that have file attachments in the list', function () {
+it('shows the catalog clip in the supplier list only for suppliers with catalog items', function () {
     $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => catalogTextFile()]);
-    $withoutFiles = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Sem Arquivos']);
-    catalogLinkFor($this->company, $withoutFiles);
+    $withLinkOnly = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Só Link']);
+    catalogLinkFor($this->company, $withLinkOnly);
+    $empty = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Sem Catálogo']);
 
     $this->actingAs($this->admin)->get(route('suppliers.index'))
         ->assertOk()
-        ->assertSee('1 anexo no catálogo')
-        ->assertDontSee('2 anexos no catálogo');
+        ->assertSee('1 item no catálogo')
+        ->assertDontSee('2 itens no catálogo');
+
+    $html = $this->actingAs($this->admin)->get(route('suppliers.index'))->getContent();
+    expect(substr_count($html, 'title="1 item no catálogo"'))->toBe(2); // clipe só em quem tem item
 });

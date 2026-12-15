@@ -95,7 +95,7 @@ return [
         'open' => 'Abrir',
         'open_hint' => 'Abre em nova aba, se o navegador conseguir exibir o arquivo.',
         'download' => 'Baixar',
-        'attachments' => '{1} 1 anexo no catálogo|[2,*] :count anexos no catálogo',
+        'items_count' => '{1} 1 item no catálogo|[2,*] :count itens no catálogo',
         'remove' => 'Remover :name',
         'confirm_delete' => 'Remover :name do catálogo? Se for arquivo, ele também será apagado.',
         'added_at' => 'inserido em :date — :ago',
