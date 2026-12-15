@@ -108,6 +108,7 @@ return [
         'warnings' => [
             'link' => 'Ao informar um link, você fica responsável por ele e pelo conteúdo que ele aponta.',
             'consent' => 'Declaro que sou responsável por este link e pelo conteúdo que ele aponta.',
+            'file_consent' => 'Declaro que sou responsável por este arquivo e pelo conteúdo dele.',
             'http_title' => 'Atenção: link sem criptografia (http)',
             'http' => 'Este endereço começa com http://, e não com https://. A conexão não é criptografada: quem estiver no meio do caminho pode ver ou alterar o conteúdo acessado. Confirme que o destino é seguro antes de cadastrar.',
             'http_consent' => 'Entendo o risco do link http e confirmo que sou responsável por cadastrá-lo.',
@@ -117,6 +118,7 @@ return [
             'file_required' => 'Escolha o arquivo a anexar.',
             'url_required' => 'Informe o link.',
             'consent_required' => 'Confirme que você é responsável por este link.',
+            'file_consent_required' => 'Confirme que você é responsável por este arquivo.',
             'http_consent_required' => 'Confirme que entende o risco do link http.',
             'one_source' => 'Envie um arquivo ou um link, não os dois.',
             'source_required' => 'Envie um arquivo ou informe um link.',

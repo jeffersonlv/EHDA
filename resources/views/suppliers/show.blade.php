@@ -257,6 +257,11 @@
                                     <input type="file" id="catalog-file" name="catalog_file" class="input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx,.xls,.xlsx" aria-describedby="catalog-file-hint" @error('catalog_file') aria-invalid="true" @enderror>
                                     <p id="catalog-file-hint" class="field-hint">{{ __('suppliers.catalog.fields.file_hint') }}</p>
                                     <x-input-error name="catalog_file" />
+                                    <label class="mt-3 inline-flex items-start gap-2 text-sm">
+                                        <input type="checkbox" name="catalog_file_consent" value="1" class="checkbox mt-0.5" @checked(old('catalog_file_consent')) @error('catalog_file_consent') aria-invalid="true" @enderror>
+                                        <span>{{ __('suppliers.catalog.warnings.file_consent') }} <span class="field-required" aria-hidden="true">*</span></span>
+                                    </label>
+                                    <x-input-error name="catalog_file_consent" />
                                 </div>
 
                                 <div class="flex w-full flex-col gap-4" x-show="isLink">

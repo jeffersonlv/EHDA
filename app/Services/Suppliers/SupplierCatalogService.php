@@ -43,6 +43,7 @@ class SupplierCatalogService
                 $item = new SupplierCatalogItem([...$attributes, 'kind' => SupplierCatalogItem::KIND_FILE]);
                 $item->supplier_id = $supplier->getKey();
                 $item->forceFill($stored);
+                $item->responsibility_accepted_at = now();
                 $item->save();
 
                 return $item;

@@ -38,7 +38,7 @@ it('adds a link item with optional name and description and lists it with the da
 
 it('stores an uploaded file under a random name in the company private folder and serves it to the company only', function () {
     $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), [
-        'catalog_kind' => 'file', 'catalog_file' => catalogTextFile('../../segredo.txt'),
+        'catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile('../../segredo.txt'),
     ])->assertRedirect();
 
     $item = SupplierCatalogItem::query()->firstOrFail();
@@ -57,7 +57,7 @@ it('stores an uploaded file under a random name in the company private folder an
 it('rejects a file whose content does not match its extension', function () {
     $fake = UploadedFile::fake()->createWithContent('planilha.pdf', "isto não é um pdf\n");
 
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => $fake])
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => $fake])
         ->assertSessionHasErrors('catalog_file');
 
     expect(SupplierCatalogItem::query()->count())->toBe(0);
@@ -67,7 +67,7 @@ it('rejects a file whose content does not match its extension', function () {
 it('rejects a disallowed extension even when the content is harmless', function () {
     $fake = UploadedFile::fake()->createWithContent('script.php', '<?php echo 1;');
 
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => $fake])
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => $fake])
         ->assertSessionHasErrors('catalog_file');
     expect(SupplierCatalogItem::query()->count())->toBe(0);
 });
@@ -108,7 +108,7 @@ it('needs a choice of file or link, and only validates the chosen one', function
 
     // Escolheu arquivo: o link preenchido por engano é ignorado, não gravado.
     $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), [
-        'catalog_kind' => 'file', 'catalog_file' => catalogTextFile(), 'catalog_url' => 'https://exemplo.com.br',
+        'catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile(), 'catalog_url' => 'https://exemplo.com.br',
     ])->assertSessionHasNoErrors();
 
     $item = SupplierCatalogItem::query()->firstOrFail();
@@ -117,7 +117,7 @@ it('needs a choice of file or link, and only validates the chosen one', function
 });
 
 it('removes a file item and its file after the commit', function () {
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => catalogTextFile()]);
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile()]);
     $item = SupplierCatalogItem::query()->firstOrFail();
     $path = $item->path;
 
@@ -129,14 +129,14 @@ it('removes a file item and its file after the commit', function () {
 });
 
 it('counts catalog files against the company storage quota', function () {
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => catalogTextFile()]);
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile()]);
 
     expect(app(DocumentStorage::class)->usedBytes($this->company))->toBeGreaterThan(0);
 });
 
 it('isolates catalogs between companies: another company gets 404 and cannot download or delete', function () {
     $otherAdmin = companyAdminFor(Company::factory()->create());
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => catalogTextFile()]);
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile()]);
     $item = SupplierCatalogItem::query()->firstOrFail();
 
     $this->actingAs($otherAdmin)->get(route('suppliers.show', $this->supplier))->assertNotFound();
@@ -148,7 +148,7 @@ it('isolates catalogs between companies: another company gets 404 and cannot dow
 });
 
 it('refuses an item of another supplier in the same company', function () {
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => catalogTextFile()]);
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile()]);
     $item = SupplierCatalogItem::query()->firstOrFail();
     $otherSupplier = Supplier::factory()->create(['company_id' => $this->company->id]);
 
@@ -158,7 +158,7 @@ it('refuses an item of another supplier in the same company', function () {
 });
 
 it('lets a member of the company download the catalog file', function () {
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => catalogTextFile()]);
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile()]);
     $item = SupplierCatalogItem::query()->firstOrFail();
     $viewer = memberFor($this->company, 'operator');
     $this->actingAs($viewer)->get(route('suppliers.catalog.download', [$this->supplier, $item]))->assertSuccessful();
@@ -167,7 +167,7 @@ it('lets a member of the company download the catalog file', function () {
 });
 
 it('opens a previewable file inline with a sandbox header for non-PDF content', function () {
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => catalogTextFile()]);
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile()]);
     $item = SupplierCatalogItem::query()->firstOrFail();
 
     $this->actingAs($this->admin)->get(route('suppliers.catalog.view', [$this->supplier, $item]))
@@ -179,7 +179,7 @@ it('opens a previewable file inline with a sandbox header for non-PDF content', 
 
 it('does not preview a PDF in the sandbox, but still serves it inline', function () {
     $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), [
-        'catalog_kind' => 'file', 'catalog_file' => UploadedFile::fake()->createWithContent('folder.pdf', '%PDF-1.4 conteúdo'),
+        'catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => UploadedFile::fake()->createWithContent('folder.pdf', '%PDF-1.4 conteúdo'),
     ]);
     $item = SupplierCatalogItem::query()->firstOrFail();
 
@@ -196,7 +196,7 @@ it('refuses to open an Office file inline (download only)', function () {
     $archive->close();
 
     $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), [
-        'catalog_kind' => 'file', 'catalog_file' => UploadedFile::fake()->createWithContent('proposta.docx', file_get_contents($zip)),
+        'catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => UploadedFile::fake()->createWithContent('proposta.docx', file_get_contents($zip)),
     ])->assertSessionHasNoErrors();
     unlink($zip);
     $item = SupplierCatalogItem::query()->firstOrFail();
@@ -208,14 +208,14 @@ it('refuses to open an Office file inline (download only)', function () {
 
 it('does not open another company item inline', function () {
     $otherAdmin = companyAdminFor(Company::factory()->create());
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => catalogTextFile()]);
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile()]);
     $item = SupplierCatalogItem::query()->firstOrFail();
 
     $this->actingAs($otherAdmin)->get(route('suppliers.catalog.view', [$this->supplier, $item]))->assertNotFound();
 });
 
 it('shows the catalog clip in the supplier list only for suppliers with catalog items', function () {
-    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file' => catalogTextFile()]);
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_kind' => 'file', 'catalog_file_consent' => '1', 'catalog_file' => catalogTextFile()]);
     $withLinkOnly = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Só Link']);
     catalogLinkFor($this->company, $withLinkOnly);
     $empty = Supplier::factory()->create(['company_id' => $this->company->id, 'name' => 'Sem Catálogo']);
@@ -237,4 +237,12 @@ it('renders the file-or-link choice as an Alpine component with both panels', fu
         ->toContain('name="catalog_kind" value="link"')
         ->toContain('x-show="isFile"')
         ->toContain('x-show="isLink"');
+});
+
+it('requires the responsibility consent for a file too', function () {
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), [
+        'catalog_kind' => 'file', 'catalog_file' => catalogTextFile(),
+    ])->assertSessionHasErrors(['catalog_file_consent']);
+
+    expect(SupplierCatalogItem::query()->count())->toBe(0);
 });

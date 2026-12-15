@@ -30,6 +30,7 @@ class SupplierCatalogRequest extends FormRequest
             'catalog_kind' => ['required', Rule::in(['file', 'link'])],
             // exclude_unless: o campo do outro tipo nem é validado.
             'catalog_file' => ['exclude_unless:catalog_kind,file', 'required', 'file', 'max:'.$maxKb, new CatalogFile],
+            'catalog_file_consent' => ['exclude_unless:catalog_kind,file', 'required', Rule::in(['1'])],
             'catalog_url' => ['exclude_unless:catalog_kind,link', 'required', 'url:http,https', 'max:2048'],
             // 'in:1' (e não 'accepted', que roda mesmo sem o campo) é o aceite de quem responde pelo link.
             'catalog_link_consent' => ['exclude_unless:catalog_kind,link', 'required', Rule::in(['1'])],
@@ -48,6 +49,8 @@ class SupplierCatalogRequest extends FormRequest
             'catalog_kind.required' => __('suppliers.catalog.errors.kind_required'),
             'catalog_kind.in' => __('suppliers.catalog.errors.kind_required'),
             'catalog_file.required' => __('suppliers.catalog.errors.file_required'),
+            'catalog_file_consent.required' => __('suppliers.catalog.errors.file_consent_required'),
+            'catalog_file_consent.in' => __('suppliers.catalog.errors.file_consent_required'),
             'catalog_url.required' => __('suppliers.catalog.errors.url_required'),
             'catalog_url.url' => __('suppliers.catalog.errors.url'),
             'catalog_link_consent.required' => __('suppliers.catalog.errors.consent_required'),
