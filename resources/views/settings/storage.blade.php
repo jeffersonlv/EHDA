@@ -1,6 +1,8 @@
 <x-layouts.app :title="__('storage.title')">
     <x-page-header :title="__('storage.title')" :subtitle="__('storage.subtitle')" />
 
+    <x-settings.tabs active="storage" />
+
     @error('quota')
         <div class="card mb-4" role="alert">
             <div class="card-body text-sm text-danger-fg">{{ $message }}</div>
@@ -28,7 +30,7 @@
                     <p class="rounded-md border border-line p-3 text-sm font-medium" role="alert">{{ __('storage.alerts.full') }}</p>
 
                     @if ($canRequest)
-                        <form method="POST" action="{{ route('account.storage.quota_request') }}" class="flex flex-col gap-2">
+                        <form method="POST" action="{{ route('settings.storage.quota_request') }}" class="flex flex-col gap-2">
                             @csrf
                             <button type="submit" class="btn btn-primary self-start">{{ __('storage.request.button') }}</button>
                             <p class="text-xs text-ink-muted">{{ __('storage.request.note') }}</p>

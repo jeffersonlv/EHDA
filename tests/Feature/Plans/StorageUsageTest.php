@@ -40,42 +40,48 @@ it('has no level without quota and caps the percentage at 100', function () {
     expect(StorageUsage::percent(125 * MB, 500 * MB))->toBe(25);
 });
 
-it('shows each company only its own usage on the storage page', function () {
+it('shows each company only its own usage on the storage tab', function () {
     Document::factory()->create(['company_id' => $this->companyA->id, 'size' => 100 * MB]);
     Document::factory()->create(['company_id' => $this->companyB->id, 'size' => 350 * MB]);
 
-    $this->actingAs(memberFor($this->companyA));
+    $this->actingAs(companyAdminFor($this->companyA));
 
-    $this->get(route('account.storage'))
+    $this->get(route('settings.storage.edit'))
         ->assertOk()
         ->assertSee('100 MB de 500 MB')
         ->assertDontSee('350');
 });
 
-it('shows the warning to any member and the request button only to the company admin at 100%', function () {
+it('shows the critical alert on the storage tab, and the request button only at 100%', function () {
     Document::factory()->create(['company_id' => $this->companyA->id, 'size' => 480 * MB]);
 
-    $this->actingAs(memberFor($this->companyA))
-        ->get(route('account.storage'))
+    $this->actingAs(companyAdminFor($this->companyA))
+        ->get(route('settings.storage.edit'))
         ->assertOk()
         ->assertSee(__('storage.alerts.critical'))
         ->assertDontSee(__('storage.request.button'));
+});
+
+it('keeps the storage tab away from ordinary members', function () {
+    $this->actingAs(memberFor($this->companyA))
+        ->get(route('settings.storage.edit'))
+        ->assertForbidden();
 });
 
 it('lets only the company admin request more quota, and only when the quota is full', function () {
     Document::factory()->create(['company_id' => $this->companyA->id, 'size' => 500 * MB]);
 
     $this->actingAs(memberFor($this->companyA))
-        ->post(route('account.storage.quota_request'))
+        ->post(route('settings.storage.quota_request'))
         ->assertForbidden();
 
     $this->actingAs(companyAdminFor($this->companyA))
-        ->get(route('account.storage'))
+        ->get(route('settings.storage.edit'))
         ->assertSee(__('storage.request.button'));
 
     $this->actingAs(companyAdminFor($this->companyA))
-        ->post(route('account.storage.quota_request'))
-        ->assertRedirect(route('account.storage'))
+        ->post(route('settings.storage.quota_request'))
+        ->assertRedirect(route('settings.storage.edit'))
         ->assertSessionHasNoErrors();
 
     expect(AuditLog::query()->where('action', 'storage.quota_requested')->count())->toBe(1);
@@ -85,7 +91,7 @@ it('refuses a quota request while the company is below 100%', function () {
     Document::factory()->create(['company_id' => $this->companyA->id, 'size' => 100 * MB]);
 
     $this->actingAs(companyAdminFor($this->companyA))
-        ->post(route('account.storage.quota_request'))
+        ->post(route('settings.storage.quota_request'))
         ->assertSessionHasErrors('quota');
 
     expect(AuditLog::query()->where('action', 'storage.quota_requested')->count())->toBe(0);
@@ -96,8 +102,8 @@ it('records a quota request only against the admin\'s own company, ignoring any 
     Document::factory()->create(['company_id' => $this->companyB->id, 'size' => 500 * MB]);
 
     $this->actingAs(companyAdminFor($this->companyA))
-        ->post(route('account.storage.quota_request'), ['company_id' => $this->companyB->id, 'company' => $this->companyB->uuid])
-        ->assertRedirect(route('account.storage'));
+        ->post(route('settings.storage.quota_request'), ['company_id' => $this->companyB->id, 'company' => $this->companyB->uuid])
+        ->assertRedirect(route('settings.storage.edit'));
 
     $log = AuditLog::query()->where('action', 'storage.quota_requested')->sole();
     expect($log->subject_id)->toBe($this->companyA->id);
@@ -107,7 +113,7 @@ it('does not show company B usage to a company A admin even with the id in the U
     Document::factory()->create(['company_id' => $this->companyB->id, 'size' => 480 * MB]);
 
     $this->actingAs(companyAdminFor($this->companyA))
-        ->get(route('account.storage').'?company='.$this->companyB->uuid)
+        ->get(route('settings.storage.edit').'?company='.$this->companyB->uuid)
         ->assertOk()
         ->assertDontSee(__('storage.alerts.critical'))
         ->assertSee('0 MB de 500 MB');

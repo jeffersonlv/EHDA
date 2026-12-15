@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\CompanySettingsController;
 use App\Http\Controllers\Settings\McpTokenController;
 use App\Http\Controllers\Settings\RoleController;
+use App\Http\Controllers\Settings\StorageController;
 use App\Http\Controllers\Settings\UserController;
 use App\Http\Controllers\Settings\UserPermissionController;
 use App\Models\Role;
@@ -44,6 +45,12 @@ Route::middleware(['auth', 'company'])->prefix('settings')->name('settings.')->s
     Route::put('/company', [CompanySettingsController::class, 'update'])->middleware('can:manage-company')->name('company.update');
     Route::post('/company/plan/cancel', [CompanySettingsController::class, 'cancelPlan'])->middleware('can:manage-company')->name('company.plan.cancel');
     Route::post('/company/plan/cancel/undo', [CompanySettingsController::class, 'undoPlanCancel'])->middleware('can:manage-company')->name('company.plan.cancel.undo');
+
+    // Armazenamento da empresa (cota do plano): aba em Configurações, só o Admin da empresa.
+    Route::get('/storage', [StorageController::class, 'show'])->middleware('can:manage-company')->name('storage.edit');
+    Route::post('/storage/quota-request', [StorageController::class, 'requestQuota'])
+        ->middleware(['can:manage-company', 'throttle:storage-quota'])
+        ->name('storage.quota_request');
 
     // A04c: "Conectar minha IA" (tokens do MCP), só para o Admin da empresa.
     Route::get('/mcp', [McpTokenController::class, 'index'])->middleware('can:manage-company')->name('mcp.index');

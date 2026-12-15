@@ -11,6 +11,7 @@ return [
         'company' => 'Empresa',
         'plan' => 'Plano',
         'mcp' => 'Conectar minha IA',
+        'storage' => 'Armazenamento',
     ],
 
     'effective' => [

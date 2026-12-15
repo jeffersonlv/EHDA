@@ -24,7 +24,6 @@ return [
         'logout' => 'Sair',
         'my_password' => 'Minha senha',
         'my_alerts' => 'Alertas por e-mail',
-        'my_storage' => 'Armazenamento',
         'account' => 'Conta de :name',
         'account_menu' => 'Menu da conta',
     ],

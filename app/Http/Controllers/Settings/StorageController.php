@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Account;
+namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
@@ -11,7 +11,7 @@ use Illuminate\View\View;
 
 /**
  * Armazenamento da PRÓPRIA empresa, na área "Minha conta". Qualquer usuário da empresa vê o uso;
- * só o Admin da empresa pede mais cota, e só quando a cota está em 100%. A empresa vem da sessão, nunca da requisição.
+ * ele pede mais cota, e só quando a cota está em 100%. A empresa vem da sessão, nunca da requisição.
  */
 class StorageController extends Controller
 {
@@ -20,7 +20,7 @@ class StorageController extends Controller
         $user = $request->user();
         $summary = $usage->summary($user->company);
 
-        return view('account.storage', [
+        return view('settings.storage', [
             'summary' => $summary,
             'canRequest' => $user->canManageCompany(),
             'usedMb' => self::toMb($summary['used']),
@@ -34,7 +34,7 @@ class StorageController extends Controller
         $summary = $usage->summary($company);
 
         if ($summary['level'] !== 'full') {
-            return redirect()->route('account.storage')->withErrors(['quota' => __('storage.request.not_full')]);
+            return redirect()->route('settings.storage.edit')->withErrors(['quota' => __('storage.request.not_full')]);
         }
 
         // Compra de cota ainda manual: o pedido fica registrado na auditoria até o módulo de pagamentos (A04b).
@@ -44,7 +44,7 @@ class StorageController extends Controller
             'quota_bytes' => $summary['quota'],
         ], $request->user());
 
-        return redirect()->route('account.storage')->with('status', __('storage.request.saved'));
+        return redirect()->route('settings.storage.edit')->with('status', __('storage.request.saved'));
     }
 
     private static function toMb(int $bytes): string
