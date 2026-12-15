@@ -69,6 +69,39 @@ return [
         'empty' => 'Nenhum produto vinculado.',
     ],
 
+    'catalog' => [
+        'title' => 'Catálogo (:count)',
+        'help' => 'Materiais que o fornecedor oferece: arquivos (PDF, imagens, TXT, Word ou Excel) ou links externos. Cada item mostra quando foi inserido.',
+        'empty' => 'Nenhum item no catálogo.',
+        'kind' => [
+            'file' => 'Arquivo',
+            'link' => 'Link',
+        ],
+        'fields' => [
+            'file' => 'Arquivo',
+            'url' => 'Link externo',
+            'name' => 'Nome (opcional)',
+            'name_hint' => 'Se ficar vazio, usa o nome do arquivo ou o endereço do link.',
+            'description' => 'Descrição (opcional)',
+            'source_hint' => 'Envie um arquivo ou informe um link. Use apenas um dos dois.',
+        ],
+        'add' => 'Adicionar ao catálogo',
+        'remove' => 'Remover :name',
+        'confirm_delete' => 'Remover :name do catálogo? Se for arquivo, ele também será apagado.',
+        'added_at' => 'inserido em :date — :ago',
+        'today' => 'hoje',
+        'days_ago' => '{1} há 1 dia|[2,*] há :count dias',
+        'flash' => [
+            'created' => 'Item adicionado ao catálogo.',
+            'deleted' => 'Item removido do catálogo.',
+        ],
+        'errors' => [
+            'one_source' => 'Envie um arquivo ou um link, não os dois.',
+            'source_required' => 'Envie um arquivo ou informe um link.',
+            'url' => 'Informe um link válido começando com http:// ou https://.',
+        ],
+    ],
+
     'export' => [
         'name' => 'Nome fantasia',
         'legal_name' => 'Razão social',

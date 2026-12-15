@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Quote;
 use App\Models\Supplier;
+use App\Models\SupplierCatalogItem;
 use App\Models\SupplierContact;
 use App\Services\AuditLogger;
 use App\Services\Documents\DocumentStorage;
@@ -86,6 +87,9 @@ class TrashService
             } elseif ($model instanceof Supplier) {
                 $model->products()->detach();
                 $this->clearTrashedQuotes('supplier_id', $model->getKey());
+                // Catálogo: os arquivos saem do disco; as linhas vão junto com o fornecedor (FK cascade).
+                SupplierCatalogItem::withoutGlobalScopes()->where('supplier_id', $model->getKey())->whereNotNull('path')->pluck('path')
+                    ->each(fn (string $path) => $this->storage->discard($path));
                 $contactIds = SupplierContact::withoutGlobalScopes()->where('supplier_id', $model->getKey())->pluck('id');
                 $this->clearTrashedQuotes('contact_id', $contactIds->all());
                 SupplierContact::withoutGlobalScopes()->where('supplier_id', $model->getKey())->get()->each->delete();

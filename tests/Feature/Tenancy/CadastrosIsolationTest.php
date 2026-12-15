@@ -9,6 +9,7 @@ use App\Models\Supplier;
 use App\Models\SupplierContact;
 use App\Models\Tender;
 use App\Services\Documents\DocumentStorage;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -24,8 +25,29 @@ const M1_ROUTE_PREFIXES = ['public-bodies.', 'segments.', 'products.', 'supplier
 /**
  * Inventário: rota => [método, registro do parâmetro (null = sem parâmetro)].
  *
- * @return array<string, array{0: string, 1: ?string}>
+ * @return array<string, array{0: string, 1: ?string, 2?: ?string}>
  */
+/**
+ * URL de uma rota da inventário: [pai (se houver), parâmetro (se houver)] na ordem da rota.
+ *
+ * @param  array{0: string, 1: ?string, 2?: ?string}  $spec
+ * @param  array<string, Model>  $records
+ */
+function m1CatalogUrl(string $name, array $spec, array $records): string
+{
+    $args = [];
+
+    if (($spec[2] ?? null) !== null) {
+        $args[] = $records[$spec[2]];
+    }
+
+    if (($spec[1] ?? null) !== null) {
+        $args[] = $records[$spec[1]];
+    }
+
+    return route($name, $args);
+}
+
 function m1RouteInventory(): array
 {
     return [
@@ -58,6 +80,10 @@ function m1RouteInventory(): array
         'suppliers.update' => ['PUT', 'supplier'],
         'suppliers.destroy' => ['DELETE', 'supplier'],
         'suppliers.restore' => ['POST', 'supplier'],
+        // Catálogo: rotas aninhadas em {supplier}; o terceiro item é o pai.
+        'suppliers.catalog.store' => ['POST', null, 'supplier'],
+        'suppliers.catalog.download' => ['GET', 'catalogItem', 'supplier'],
+        'suppliers.catalog.destroy' => ['DELETE', 'catalogItem', 'supplier'],
         'documents.index' => ['GET', null],
         'documents.export' => ['GET', null],
         'documents.create' => ['GET', null],
@@ -83,6 +109,8 @@ beforeEach(function () {
     $this->companyB = Company::factory()->create(['name' => 'Boa Vista Suprimentos']);
     $this->a = cadastrosFor($this->companyA, 'Alfa');
     $this->b = cadastrosFor($this->companyB, 'Bravo');
+    $this->a['catalogItem'] = catalogLinkFor($this->companyA, $this->a['supplier']);
+    $this->b['catalogItem'] = catalogLinkFor($this->companyB, $this->b['supplier']);
     $this->adminA = companyAdminFor($this->companyA);
 });
 
@@ -96,10 +124,11 @@ it('lists every M1 route in the isolation inventory (a new route without a test 
 });
 
 it('answers 404 for a record of company B on every parameterized route and keeps it intact', function (string $name) {
-    [$method, $param] = m1RouteInventory()[$name];
+    $spec = m1RouteInventory()[$name];
+    [$method, $param] = $spec;
     $recordB = $this->b[$param];
 
-    $this->actingAs($this->adminA)->call($method, route($name, $recordB), ['name' => 'Invadido'])->assertNotFound();
+    $this->actingAs($this->adminA)->call($method, m1CatalogUrl($name, $spec, $this->b), ['name' => 'Invadido'])->assertNotFound();
 
     $fresh = $recordB::withoutGlobalScopes()->findOrFail($recordB->id);
     expect($fresh->name)->toBe($recordB->name);
@@ -110,10 +139,9 @@ it('answers 404 for a record of company B on every parameterized route and keeps
 })->with(fn () => collect(m1RouteInventory())->filter(fn ($r) => $r[1] !== null)->keys()->all());
 
 it('answers 404 to the platform admin on every M1 route', function (string $name) {
-    [$method, $param] = m1RouteInventory()[$name];
-    $url = $param === null ? route($name) : route($name, $this->a[$param]);
+    $spec = m1RouteInventory()[$name];
 
-    $this->actingAs(platformAdmin())->call($method, $url, ['name' => 'X'])->assertNotFound();
+    $this->actingAs(platformAdmin())->call($spec[0], m1CatalogUrl($name, $spec, $this->a), ['name' => 'X'])->assertNotFound();
 })->with(fn () => array_keys(m1RouteInventory()));
 
 it('never shows company B data in the lists and exports of company A, with search and filters', function () {

@@ -1,0 +1,138 @@
+<?php
+
+use App\Models\Company;
+use App\Models\Supplier;
+use App\Models\SupplierCatalogItem;
+use App\Services\Documents\DocumentStorage;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    Storage::fake('local');
+    $this->company = Company::factory()->create(['settings' => ['timezone' => 'America/Sao_Paulo']]);
+    $this->admin = companyAdminFor($this->company);
+    $this->supplier = Supplier::factory()->create(['company_id' => $this->company->id]);
+});
+
+function catalogTextFile(string $name = 'tabela.txt'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, "Preço unitário: 10,00\n");
+}
+
+it('adds a link item with optional name and description and lists it with the date', function () {
+    $this->travelTo(Carbon::parse('2026-12-10 10:00', 'America/Sao_Paulo'));
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), [
+        'catalog_url' => 'https://exemplo.com.br/catalogo', 'catalog_name' => 'Catálogo 2026', 'catalog_description' => 'Linha completa',
+    ])->assertRedirect(route('suppliers.show', $this->supplier).'#catalogo');
+
+    $item = SupplierCatalogItem::query()->firstOrFail();
+    expect($item->kind)->toBe('link')->and($item->path)->toBeNull()->and($item->name)->toBe('Catálogo 2026');
+
+    $this->travelTo(Carbon::parse('2026-12-14 10:00', 'America/Sao_Paulo'));
+    $this->actingAs($this->admin)->get(route('suppliers.show', $this->supplier))
+        ->assertSee('Catálogo 2026')->assertSee('inserido em 10/12/2026 — há 4 dias')->assertSee('rel="noopener noreferrer nofollow"', false);
+});
+
+it('stores an uploaded file under a random name in the company private folder and serves it to the company only', function () {
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), [
+        'catalog_file' => catalogTextFile('../../segredo.txt'),
+    ])->assertRedirect();
+
+    $item = SupplierCatalogItem::query()->firstOrFail();
+    expect($item->kind)->toBe('file')
+        ->and($item->path)->toStartWith("companies/{$this->company->uuid}/supplier-catalog/")
+        ->and($item->path)->toMatch('/\/[0-9a-f-]{36}\.txt$/')
+        ->and($item->path)->not->toContain('segredo')
+        ->and($item->original_name)->toBe('segredo.txt');
+    Storage::disk('local')->assertExists($item->path);
+
+    $this->actingAs($this->admin)->get(route('suppliers.catalog.download', [$this->supplier, $item]))
+        ->assertOk()->assertHeader('Content-Disposition')
+        ->assertHeader('Cache-Control', 'no-store, private');
+});
+
+it('rejects a file whose content does not match its extension', function () {
+    $fake = UploadedFile::fake()->createWithContent('planilha.pdf', "isto não é um pdf\n");
+
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_file' => $fake])
+        ->assertSessionHasErrors('catalog_file');
+
+    expect(SupplierCatalogItem::query()->count())->toBe(0);
+    Storage::disk('local')->assertDirectoryEmpty("companies/{$this->company->uuid}/supplier-catalog");
+});
+
+it('rejects a disallowed extension even when the content is harmless', function () {
+    $fake = UploadedFile::fake()->createWithContent('script.php', '<?php echo 1;');
+
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_file' => $fake])
+        ->assertSessionHasErrors('catalog_file');
+    expect(SupplierCatalogItem::query()->count())->toBe(0);
+});
+
+it('rejects links that are not http or https', function (string $url) {
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_url' => $url])
+        ->assertSessionHasErrors('catalog_url');
+    expect(SupplierCatalogItem::query()->count())->toBe(0);
+})->with(['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'ftp://exemplo.com/a.pdf', 'exemplo sem esquema']);
+
+it('requires exactly one source: a file or a link, not both and not neither', function () {
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), [])
+        ->assertSessionHasErrors(['catalog_file', 'catalog_url']);
+
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), [
+        'catalog_file' => catalogTextFile(), 'catalog_url' => 'https://exemplo.com.br',
+    ])->assertSessionHasErrors(['catalog_file', 'catalog_url']);
+
+    expect(SupplierCatalogItem::query()->count())->toBe(0);
+});
+
+it('removes a file item and its file after the commit', function () {
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_file' => catalogTextFile()]);
+    $item = SupplierCatalogItem::query()->firstOrFail();
+    $path = $item->path;
+
+    $this->actingAs($this->admin)->delete(route('suppliers.catalog.destroy', [$this->supplier, $item]))
+        ->assertRedirect(route('suppliers.show', $this->supplier).'#catalogo');
+
+    expect(SupplierCatalogItem::query()->count())->toBe(0);
+    Storage::disk('local')->assertMissing($path);
+});
+
+it('counts catalog files against the company storage quota', function () {
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_file' => catalogTextFile()]);
+
+    expect(app(DocumentStorage::class)->usedBytes($this->company))->toBeGreaterThan(0);
+});
+
+it('isolates catalogs between companies: another company gets 404 and cannot download or delete', function () {
+    $otherAdmin = companyAdminFor(Company::factory()->create());
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_file' => catalogTextFile()]);
+    $item = SupplierCatalogItem::query()->firstOrFail();
+
+    $this->actingAs($otherAdmin)->get(route('suppliers.show', $this->supplier))->assertNotFound();
+    $this->actingAs($otherAdmin)->get(route('suppliers.catalog.download', [$this->supplier, $item]))->assertNotFound();
+    $this->actingAs($otherAdmin)->delete(route('suppliers.catalog.destroy', [$this->supplier, $item]))->assertNotFound();
+
+    expect(SupplierCatalogItem::withoutGlobalScopes()->count())->toBe(1);
+    Storage::disk('local')->assertExists($item->path);
+});
+
+it('refuses an item of another supplier in the same company', function () {
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_file' => catalogTextFile()]);
+    $item = SupplierCatalogItem::query()->firstOrFail();
+    $otherSupplier = Supplier::factory()->create(['company_id' => $this->company->id]);
+
+    $this->actingAs($this->admin)->get(route('suppliers.catalog.download', [$otherSupplier, $item]))->assertNotFound();
+    $this->actingAs($this->admin)->delete(route('suppliers.catalog.destroy', [$otherSupplier, $item]))->assertNotFound();
+    expect(SupplierCatalogItem::query()->count())->toBe(1);
+});
+
+it('lets a member of the company download the catalog file', function () {
+    $this->actingAs($this->admin)->post(route('suppliers.catalog.store', $this->supplier), ['catalog_file' => catalogTextFile()]);
+    $item = SupplierCatalogItem::query()->firstOrFail();
+    $viewer = memberFor($this->company, 'operator');
+    $this->actingAs($viewer)->get(route('suppliers.catalog.download', [$this->supplier, $item]))->assertSuccessful();
+
+    expect($viewer->can('update', $this->supplier))->toBeTrue(); // perfil operador pode editar fornecedores
+});

@@ -81,6 +81,10 @@ beforeEach(function () {
     $this->a = cadastrosFor($this->companyA, 'Alfa');
     $this->b = cadastrosFor($this->companyB, 'Bravo');
 
+    // Catálogo do fornecedor entra na varredura (rotas com {supplier} e {item}).
+    $this->a['catalogItem'] = catalogLinkFor($this->companyA, $this->a['supplier']);
+    $this->b['catalogItem'] = catalogLinkFor($this->companyB, $this->b['supplier']);
+
     // M2: editais entram na varredura (rotas com {tender}).
     $this->a['tender'] = tenderFor($this->companyA, 1, ['number' => 'PE Alfa 001/2026']);
     $this->b['tender'] = tenderFor($this->companyB, 1, ['number' => 'PE Bravo 001/2026']);

@@ -31,6 +31,7 @@ beforeEach(function () {
     $this->company = Company::factory()->create();
     $this->r = cadastrosFor($this->company, 'Alfa');
     $this->r['emptySegment'] = Segment::factory()->create(['company_id' => $this->company->id, 'name' => 'Vazio']);
+    $this->r['catalogItem'] = catalogLinkFor($this->company, $this->r['supplier']);
 });
 
 function m1qaDenyView(Company $company, Module $module): User
@@ -51,7 +52,7 @@ function m1qaModuleRoutes(string $module, array $records): array
 {
     $byParam = [
         'publicBody' => $records['publicBody'], 'product' => $records['product'], 'segment' => $records['emptySegment'],
-        'supplier' => $records['supplier'], 'document' => $records['document'],
+        'supplier' => $records['supplier'], 'document' => $records['document'], 'item' => $records['catalogItem'],
     ];
     $out = [];
 

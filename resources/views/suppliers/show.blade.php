@@ -200,6 +200,75 @@
     </form>
 
     @if ($editing)
+        <section id="catalogo" class="card mt-5">
+            <div class="card-header"><h2 class="section-title">{{ __('suppliers.catalog.title', ['count' => $supplier->catalogItems->count()]) }}</h2></div>
+            <div class="card-body flex flex-col gap-4">
+                <p class="field-hint">{{ __('suppliers.catalog.help') }}</p>
+
+                @if ($supplier->catalogItems->isEmpty())
+                    <p class="text-sm text-ink-muted">{{ __('suppliers.catalog.empty') }}</p>
+                @else
+                    <ul class="flex flex-col divide-y divide-line">
+                        @foreach ($supplier->catalogItems as $item)
+                            <li class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="min-w-0">
+                                    @if ($item->isFile())
+                                        <a href="{{ route('suppliers.catalog.download', [$supplier, $item]) }}" class="link link-touch break-words">{{ $item->displayName() }}</a>
+                                    @else
+                                        <a href="{{ $item->url }}" target="_blank" rel="noopener noreferrer nofollow" class="link link-touch break-all">{{ $item->displayName() }}</a>
+                                    @endif
+                                    <span class="chip ml-2">{{ $item->isFile() ? __('suppliers.catalog.kind.file') : __('suppliers.catalog.kind.link') }}</span>
+                                    @if ($item->description)
+                                        <p class="text-sm text-ink-muted">{{ $item->description }}</p>
+                                    @endif
+                                    <p class="text-sm text-ink-muted">{{ $item->addedLabel(auth()->user()->company) }}</p>
+                                </div>
+                                @if ($canSave)
+                                    <x-confirm-form :action="route('suppliers.catalog.destroy', [$supplier, $item])" method="DELETE" :confirm="__('suppliers.catalog.confirm_delete', ['name' => $item->displayName()])" class="shrink-0">
+                                        <button type="submit" class="btn btn-secondary text-danger-fg max-sm:w-full">{{ __('app.actions.remove') }}<span class="sr-only"> {{ $item->displayName() }}</span></button>
+                                    </x-confirm-form>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                @if ($canSave)
+                    <form method="POST" action="{{ route('suppliers.catalog.store', $supplier) }}" enctype="multipart/form-data" class="flex flex-col gap-4 rounded-md border border-line p-4" novalidate>
+                        @csrf
+                        <p class="text-sm font-semibold">{{ __('suppliers.catalog.add') }}</p>
+                        <p class="field-hint">{{ __('suppliers.catalog.fields.source_hint') }}</p>
+                        <div class="form-grid">
+                            <div>
+                                <label for="catalog-file" class="field-label">{{ __('suppliers.catalog.fields.file') }}</label>
+                                <input type="file" id="catalog-file" name="catalog_file" class="input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx,.xls,.xlsx" @error('catalog_file') aria-invalid="true" aria-describedby="catalog_file-error" @enderror>
+                                <x-input-error name="catalog_file" />
+                            </div>
+                            <div>
+                                <label for="catalog-url" class="field-label">{{ __('suppliers.catalog.fields.url') }}</label>
+                                <input type="url" id="catalog-url" name="catalog_url" class="input" maxlength="2048" value="{{ old('catalog_url') }}" placeholder="https://" @error('catalog_url') aria-invalid="true" aria-describedby="catalog_url-error" @enderror>
+                                <x-input-error name="catalog_url" />
+                            </div>
+                            <div>
+                                <label for="catalog-name" class="field-label">{{ __('suppliers.catalog.fields.name') }}</label>
+                                <input type="text" id="catalog-name" name="catalog_name" class="input" maxlength="190" value="{{ old('catalog_name') }}" aria-describedby="catalog-name-hint" @error('catalog_name') aria-invalid="true" aria-describedby="catalog_name-error" @enderror>
+                                <p id="catalog-name-hint" class="field-hint">{{ __('suppliers.catalog.fields.name_hint') }}</p>
+                                <x-input-error name="catalog_name" />
+                            </div>
+                            <div>
+                                <label for="catalog-description" class="field-label">{{ __('suppliers.catalog.fields.description') }}</label>
+                                <input type="text" id="catalog-description" name="catalog_description" class="input" maxlength="500" value="{{ old('catalog_description') }}" @error('catalog_description') aria-invalid="true" aria-describedby="catalog_description-error" @enderror>
+                                <x-input-error name="catalog_description" />
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="btn btn-secondary max-sm:w-full">{{ __('suppliers.catalog.add') }}</button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+        </section>
+
         @canModule(Module::Suppliers, 'delete')
             <x-confirm-form :action="route('suppliers.destroy', $supplier)" method="DELETE" :confirm="__('suppliers.confirm_delete', ['name' => $supplier->name])" class="flex justify-end">
                 <button type="submit" class="btn btn-secondary text-danger-fg max-sm:w-full">{{ __('app.actions.delete') }}<span class="sr-only"> {{ $supplier->name }}</span></button>

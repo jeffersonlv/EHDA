@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SupplierCatalogController;
 use App\Http\Controllers\SupplierController;
 use App\Models\Supplier;
 use Illuminate\Support\Facades\Route;
@@ -16,5 +17,8 @@ Route::middleware(['auth', 'company'])->prefix('suppliers')->name('suppliers.')-
     Route::get('/{supplier}', [SupplierController::class, 'show'])->can('view', 'supplier')->name('show');
     Route::put('/{supplier}', [SupplierController::class, 'update'])->can('update', 'supplier')->name('update');
     Route::delete('/{supplier}', [SupplierController::class, 'destroy'])->can('delete', 'supplier')->name('destroy');
+    Route::post('/{supplier}/catalog', [SupplierCatalogController::class, 'store'])->can('update', 'supplier')->middleware('throttle:document-uploads')->name('catalog.store');
+    Route::get('/{supplier}/catalog/{item}/download', [SupplierCatalogController::class, 'download'])->can('view', 'supplier')->middleware('throttle:downloads')->name('catalog.download');
+    Route::delete('/{supplier}/catalog/{item}', [SupplierCatalogController::class, 'destroy'])->can('update', 'supplier')->name('catalog.destroy');
     Route::post('/{supplier}/restore', [SupplierController::class, 'restore'])->withTrashed()->can('delete', 'supplier')->name('restore');
 });

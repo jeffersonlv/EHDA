@@ -9,6 +9,7 @@ use App\Models\Quote;
 use App\Models\Role;
 use App\Models\Segment;
 use App\Models\Supplier;
+use App\Models\SupplierCatalogItem;
 use App\Models\SupplierContact;
 use App\Models\Tender;
 use App\Models\TenderItem;
@@ -71,6 +72,19 @@ function userWithPermissions(Company $company, array $matrix): User
 function fakePdf(string $name = 'certidao.pdf', string $title = 'Documento'): UploadedFile
 {
     return UploadedFile::fake()->createWithContent($name, DemoPdf::make($title));
+}
+
+/**
+ * Item de catálogo (link) de um fornecedor, sem usuário logado (crie antes do actingAs()).
+ */
+function catalogLinkFor(Company $company, Supplier $supplier, string $name = 'Catálogo'): SupplierCatalogItem
+{
+    $item = new SupplierCatalogItem(['kind' => SupplierCatalogItem::KIND_LINK, 'name' => $name, 'url' => 'https://exemplo.com.br/catalogo']);
+    $item->company_id = $company->id;
+    $item->supplier_id = $supplier->id;
+    $item->save();
+
+    return $item;
 }
 
 /**

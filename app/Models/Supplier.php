@@ -67,6 +67,14 @@ class Supplier extends Model implements GuardsDeletion
         return $this->hasOne(SupplierContact::class)->where('is_primary', true);
     }
 
+    /**
+     * Catálogo: arquivos e links, mais recentes primeiro.
+     */
+    public function catalogItems(): HasMany
+    {
+        return $this->hasMany(SupplierCatalogItem::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class)->withTimestamps();

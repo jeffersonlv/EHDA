@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\Quote;
+use App\Models\SupplierCatalogItem;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
 use App\Services\Plans\PlanService;
@@ -40,6 +41,9 @@ class DocumentStorage
 
     public const INVOICES = 'invoices';
 
+    /** Catálogo do fornecedor: PDF, imagens, TXT e Office (validados por conteúdo em App\Rules\CatalogFile). */
+    public const CATALOG = 'supplier-catalog';
+
     /**
      * Extensões aceitas em cada pasta (o nome gravado é sempre {uuid}.{extensão}).
      */
@@ -48,6 +52,7 @@ class DocumentStorage
         self::QUOTES => ['pdf'],
         self::COMMITMENTS => ['pdf'],
         self::INVOICES => ['pdf', 'xml'],
+        self::CATALOG => ['pdf', 'png', 'jpg', 'txt', 'doc', 'docx', 'xls', 'xlsx'],
     ];
 
     public function __construct(
@@ -213,7 +218,8 @@ class DocumentStorage
         return (int) Document::query()->forCompany($company)->sum('size')
             + (int) Quote::query()->forCompany($company)->sum('datasheet_size')
             + (int) CommitmentNote::query()->forCompany($company)->sum('attachment_size')
-            + (int) Invoice::query()->forCompany($company)->sum('attachment_size');
+            + (int) Invoice::query()->forCompany($company)->sum('attachment_size')
+            + (int) SupplierCatalogItem::query()->forCompany($company)->sum('size');
     }
 
     /**
@@ -302,11 +308,26 @@ class DocumentStorage
         }
 
         $response = $disk->download($path, $name, [
-            'Content-Type' => str_ends_with($path, '.xml') ? 'application/xml' : 'application/pdf',
+            'Content-Type' => self::contentType($path),
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;
+    }
+
+    /**
+     * Content-Type pela extensão gravada (o servidor escolheu pelo conteúdo). Office e outros: octet-stream, sempre "attachment".
+     */
+    private static function contentType(string $path): string
+    {
+        return match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            'pdf' => 'application/pdf',
+            'xml' => 'application/xml',
+            'png' => 'image/png',
+            'jpg' => 'image/jpeg',
+            'txt' => 'text/plain; charset=UTF-8',
+            default => 'application/octet-stream',
+        };
     }
 
     /**

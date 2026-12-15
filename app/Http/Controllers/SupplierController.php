@@ -100,7 +100,7 @@ class SupplierController extends Controller
     {
         $this->authorize('view', $supplier);
 
-        $supplier->load(['contacts', 'products' => fn (BelongsToMany $q) => $q->with('segment')->orderBy('name')]);
+        $supplier->load(['contacts', 'catalogItems', 'products' => fn (BelongsToMany $q) => $q->with('segment')->orderBy('name')]);
 
         return $this->form($supplier, request()->user()->can('update', $supplier));
     }
