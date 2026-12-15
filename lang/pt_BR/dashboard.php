@@ -5,6 +5,8 @@ return [
     'see' => 'Ver',
     'see_all' => 'Ver tudo',
     'item_n' => 'item :number',
+    'month_filter' => 'Mês dos empenhos',
+    'month_current' => 'Mês atual',
 
     'cards' => [
         'sessions' => 'Sessões nos próximos 7 dias',

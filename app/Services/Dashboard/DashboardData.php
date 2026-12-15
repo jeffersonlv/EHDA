@@ -45,9 +45,10 @@ class DashboardData
 
     /**
      * @param  list<string>|null  $onlyKinds  só estes tipos de alerta (null = todos)
+     * @param  CarbonImmutable|null  $commitmentsMonth  qualquer dia do mês dos empenhos (null = mês corrente da empresa)
      * @return array{today: CarbonImmutable, cards: list<array<string, mixed>>, alerts: list<array<string, mixed>>}
      */
-    public function for(User $user, ?array $onlyKinds = null): array
+    public function for(User $user, ?array $onlyKinds = null, ?CarbonImmutable $commitmentsMonth = null): array
     {
         $company = $user->company;
         $today = $company->today();
@@ -78,7 +79,7 @@ class DashboardData
         }
 
         if ($postSale) {
-            $cards[] = $this->commitments($today);
+            $cards[] = $this->commitments($commitmentsMonth ?? $today);
             [$card, $rows] = $this->purchases($today);
             $cards[] = $card;
             $alerts = $alerts->concat($rows);
@@ -236,18 +237,20 @@ class DashboardData
     }
 
     /**
-     * Empenhos do mês: quantidade e soma do valor de VENDA (único valor em R$ do painel) + os 3 mais recentes.
+     * Empenhos do mês escolhido: quantidade e soma do valor de VENDA (único valor em R$ do painel) + os 3 mais recentes.
      *
      * @return array<string, mixed>
      */
-    private function commitments(CarbonImmutable $today): array
+    private function commitments(CarbonImmutable $month): array
     {
+        $start = $month->startOfMonth();
+
         $rows = CommitmentNote::query()
             ->join('tenders', fn ($join) => $join->on('tenders.id', '=', 'commitment_notes.tender_id')->on('tenders.company_id', '=', 'commitment_notes.company_id'))
             ->select(['commitment_notes.uuid', 'commitment_notes.number', 'commitment_notes.issued_at', 'tenders.uuid as tender_uuid', 'tenders.number as tender_number'])
             ->selectRaw('count(*) over () as total')
             ->selectRaw('sum(cast(round(commitment_notes.amount * 100) as signed)) over () as amount_cents')
-            ->where('commitment_notes.issued_at', '>=', $today->startOfMonth()->toDateString())->where('commitment_notes.issued_at', '<', $today->startOfMonth()->addMonth()->toDateString())
+            ->where('commitment_notes.issued_at', '>=', $start->toDateString())->where('commitment_notes.issued_at', '<', $start->addMonth()->toDateString())
             ->orderByDesc('commitment_notes.issued_at')->orderByDesc('commitment_notes.id')
             ->limit(3)
             ->get();

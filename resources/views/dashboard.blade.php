@@ -1,6 +1,19 @@
 <x-layouts.app :title="__('app.dashboard.title')">
     <x-page-header :title="__('app.dashboard.title')" :subtitle="$today" />
 
+    @if ($cards !== [])
+        <form method="GET" action="{{ route('dashboard') }}" class="mb-4 flex flex-wrap items-end gap-3" role="search">
+            <div class="flex flex-col gap-1">
+                <label for="mes" class="text-sm font-medium text-ink-soft">{{ __('dashboard.month_filter') }}</label>
+                <input id="mes" name="mes" type="month" value="{{ $month }}" min="2000-01" max="2099-12" class="input">
+            </div>
+            <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
+            @if ($month !== $currentMonth)
+                <a href="{{ route('dashboard') }}" class="link link-touch text-sm">{{ __('dashboard.month_current') }}</a>
+            @endif
+        </form>
+    @endif
+
     @if ($cards === [])
         {{-- Sem "Ver" em nenhum módulo de origem não há cartão (nem número): o estado vazio do M0. --}}
         <section class="card flex flex-col items-center gap-3 px-4 py-12 text-center sm:px-6">

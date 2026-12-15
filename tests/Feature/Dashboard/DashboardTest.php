@@ -383,3 +383,27 @@ it('marks a purchase as received only once and unmarks only a received one (REV7
     expect(Purchase::withoutGlobalScopes()->findOrFail($purchase->id)->received_at->toDateString())->toBe('2026-12-02')
         ->and(AuditLog::query()->where('action', 'purchases.received')->count())->toBe(1);
 });
+
+it('filters the commitments card by the chosen month and defaults to the current one', function () {
+    $company = Company::factory()->create();
+    $w = cadastrosFor($company, 'F');
+    foreach (['2026-10-31' => '7.00', '2026-11-30' => '1.00', '2026-12-01' => '10.00', '2026-12-31' => '20.00'] as $date => $amount) {
+        $tender = Tender::factory()->forPublicBody($w['publicBody'])->create();
+        CommitmentNote::factory()->forTender($tender)->create(['issued_at' => $date, 'amount' => $amount]);
+    }
+    $admin = companyAdminFor($company);
+
+    $default = $this->actingAs($admin)->get(route('dashboard'))->assertOk()->getContent();
+    expect(cardValue($default, 'commitments'))->toBe(2)->and(card($default, 'commitments'))->toContain('R$ 30,00')
+        ->and($default)->toContain('value="2026-12"');
+
+    $november = $this->actingAs($admin)->get(route('dashboard', ['mes' => '2026-11']))->assertOk()->getContent();
+    expect(cardValue($november, 'commitments'))->toBe(1)->and(card($november, 'commitments'))->toContain('R$ 1,00')
+        ->and($november)->toContain('value="2026-11"');
+
+    // Mês inválido ou fora da faixa cai no mês corrente, sem erro.
+    foreach (['2026-13', 'abc', '1999-12', '2026-1-5'] as $bad) {
+        $html = $this->actingAs($admin)->get(route('dashboard', ['mes' => $bad]))->assertOk()->getContent();
+        expect(cardValue($html, 'commitments'))->toBe(2);
+    }
+});
