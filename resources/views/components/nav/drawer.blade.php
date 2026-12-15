@@ -30,6 +30,10 @@
                 <x-icon name="quotes" />
                 {{ __('app.nav.my_alerts') }}
             </a>
+            <a href="{{ route('account.storage') }}" class="nav-item w-full">
+                <x-icon name="quotes" />
+                {{ __('app.nav.my_storage') }}
+            </a>
         @endunless
         <a href="{{ route('password.change') }}" class="nav-item w-full @if (auth()->user()->isPlatformAdmin()) mt-auto @endif">
             <x-icon name="settings" />
