@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="busy-label" content="{{ __('app.ux.busy') }}">
+    <meta name="inline-error" content="{{ __('app.ux.inline_error') }}">
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" href="{{ asset('images/favicon-32.png') }}" sizes="32x32">

@@ -18,7 +18,7 @@
                 <p class="alert alert-warn" role="note">{{ __('oauth.no_plan') }}</p>
             @endunless
 
-            <form method="POST" action="{{ route('oauth.authorize.approve') }}" class="flex flex-col gap-4">
+            <form method="POST" action="{{ route('oauth.authorize.approve') }}" class="flex flex-col gap-4" data-native>
                 @csrf
                 <input type="hidden" name="client_id" value="{{ $client->client_id }}">
                 <input type="hidden" name="redirect_uri" value="{{ $params['redirect_uri'] }}">

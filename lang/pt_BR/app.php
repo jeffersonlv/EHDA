@@ -119,6 +119,7 @@ return [
     ],
     'ux' => [
         'busy' => 'Salvando…',
+        'inline_error' => 'Não foi possível enviar agora. Confira a conexão e tente de novo; o que você digitou foi mantido.',
         'draft_restored' => 'Recuperamos o que você tinha digitado. Confira e salve de novo.',
         'login_again' => 'Entrar de novo',
         'session_expired' => 'Sua sessão expirou. Entre de novo para continuar.',

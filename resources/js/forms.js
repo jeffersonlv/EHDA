@@ -1,7 +1,11 @@
 // Padrões de UX para formulários de escrita (docs/modulos/UX-padroes-de-estado.md, 2.1, 2.6 e 2.7):
 // 1) trava o envio duplo: um envio por vez, botões desabilitados e rótulo "Salvando…";
 // 2) rascunho local em formulários de criação longos (sem senha e sem arquivo), restaurado
-//    se a sessão expirar. O servidor continua decidindo tudo; aqui só se preserva o digitado.
+//    se a sessão expirar. O servidor continua decidindo tudo; aqui só se preserva o digitado;
+// 3) envio sem recarregar a página (inline-submit.js): erros aparecem e a tela rola até o campo pendente.
+//    Formulário com data-native mantém o envio normal.
+
+import { buildBody, initInlineNavigation, sendInline } from './inline-submit.js';
 
 const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 const SKIP_TYPES = ['password', 'file', 'hidden', 'submit', 'button', 'reset', 'image'];
@@ -113,6 +117,31 @@ const unlock = (form) => {
     });
 };
 
+const showInlineError = (form) => {
+    const notice = document.createElement('p');
+    notice.className = 'alert alert-err mb-4';
+    notice.setAttribute('role', 'alert');
+    notice.textContent = document.querySelector('meta[name="inline-error"]')?.content || 'Não foi possível enviar. Tente de novo.';
+    form.before(notice);
+};
+
+// Envio sem recarregar. Com sucesso, o rascunho do formulário é descartado. Com erro, ele fica.
+const sendInlineForm = (form, submitter) => {
+    const draft = form.dataset.draft ? draftKey(form) : null;
+    const body = buildBody(form, submitter);
+    setTimeout(() => lock(form, submitter), 0);
+    sendInline(form, body)
+        .then(({ errors }) => {
+            if (!errors && draft) {
+                storage.remove(draft);
+            }
+        })
+        .catch(() => {
+            unlock(form);
+            showInlineError(form);
+        });
+};
+
 const onSubmit = (event) => {
     const form = event.target;
     // defaultPrevented: confirmação cancelada ou envio por JS (cadastro rápido) já tratado.
@@ -125,6 +154,11 @@ const onSubmit = (event) => {
     }
     form.dataset.busy = '1';
     form.setAttribute('aria-busy', 'true');
+    if (form.dataset.native === undefined) {
+        event.preventDefault();
+        sendInlineForm(form, event.submitter);
+        return;
+    }
     if (form.dataset.draft) {
         storage.set(PENDING_KEY, draftKey(form));
     }
@@ -181,4 +215,5 @@ export const initFormGuards = () => {
     });
     reconcilePending();
     restoreAll();
+    initInlineNavigation();
 };
