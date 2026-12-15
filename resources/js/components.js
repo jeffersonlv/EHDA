@@ -1380,3 +1380,20 @@ export const credentialCopy = () => ({
         return this.done ? this.$root.dataset.copied : this.$root.dataset.copy;
     },
 });
+
+/**
+ * Catálogo do fornecedor: escolhe "arquivo" ou "link" e mostra só o campo do tipo escolhido.
+ * Os painéis ficam visíveis sem script (o servidor já trata a escolha pelo valor enviado).
+ */
+export const catalogKind = () => ({
+    kind: 'file',
+    init() {
+        this.kind = this.$el.dataset.kind === 'link' ? 'link' : 'file';
+    },
+    get isFile() {
+        return this.kind === 'file';
+    },
+    get isLink() {
+        return this.kind === 'link';
+    },
+});

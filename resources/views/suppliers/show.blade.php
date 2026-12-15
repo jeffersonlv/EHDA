@@ -242,45 +242,47 @@
                         <fieldset class="flex flex-col gap-4">
                             <legend class="field-label">{{ __('suppliers.catalog.choose') }}</legend>
 
-                            {{-- Escolha só com CSS (sem script): o rádio marcado mostra o painel do seu tipo. --}}
-                            <div class="flex flex-wrap items-center gap-2">
-                                <input type="radio" id="catalog-kind-file" name="catalog_kind" value="file" class="peer/file sr-only" @checked($kind === 'file')>
-                                <label for="catalog-kind-file" class="btn btn-secondary cursor-pointer peer-checked/file:border-brand-700 peer-checked/file:bg-brand-50 peer-checked/file:text-brand-800 peer-focus-visible/file:ring-2 peer-focus-visible/file:ring-brand-600">{{ __('suppliers.catalog.kind_choice.file') }}</label>
-
-                                <input type="radio" id="catalog-kind-link" name="catalog_kind" value="link" class="peer/link sr-only" @checked($kind === 'link')>
-                                <label for="catalog-kind-link" class="btn btn-secondary cursor-pointer peer-checked/link:border-brand-700 peer-checked/link:bg-brand-50 peer-checked/link:text-brand-800 peer-focus-visible/link:ring-2 peer-focus-visible/link:ring-brand-600">{{ __('suppliers.catalog.kind_choice.link') }}</label>
-                            </div>
-
-                            <div class="hidden w-full peer-checked/file:block">
-                                <label for="catalog-file" class="field-label">{{ __('suppliers.catalog.fields.file') }}</label>
-                                <input type="file" id="catalog-file" name="catalog_file" class="input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx,.xls,.xlsx" aria-describedby="catalog-file-hint" @error('catalog_file') aria-invalid="true" @enderror>
-                                <p id="catalog-file-hint" class="field-hint">{{ __('suppliers.catalog.fields.file_hint') }}</p>
-                                <x-input-error name="catalog_file" />
-                            </div>
-
-                            <div class="hidden w-full gap-4 peer-checked/link:flex peer-checked/link:flex-col">
-                                <div>
-                                    <label for="catalog-url" class="field-label">{{ __('suppliers.catalog.fields.url') }}</label>
-                                    <input type="url" id="catalog-url" name="catalog_url" class="input" maxlength="2048" value="{{ old('catalog_url') }}" placeholder="https://" aria-describedby="catalog-url-hint" @error('catalog_url') aria-invalid="true" @enderror>
-                                    <p id="catalog-url-hint" class="field-hint">{{ __('suppliers.catalog.warnings.link') }}</p>
-                                    <x-input-error name="catalog_url" />
-                                </div>
-                                <label class="inline-flex items-start gap-2 text-sm">
-                                    <input type="checkbox" name="catalog_link_consent" value="1" class="checkbox mt-0.5" @checked(old('catalog_link_consent')) @error('catalog_link_consent') aria-invalid="true" @enderror>
-                                    <span>{{ __('suppliers.catalog.warnings.consent') }} <span class="field-required" aria-hidden="true">*</span></span>
+                            <div class="flex flex-wrap gap-4" x-data="catalogKind" data-kind="{{ $kind }}">
+                                <label class="inline-flex min-h-touch items-center gap-2 text-sm font-semibold lg:min-h-[2.5rem]">
+                                    <input type="radio" name="catalog_kind" value="file" class="mt-0.5 h-4 w-4" x-model="kind" @checked($kind === 'file')>
+                                    {{ __('suppliers.catalog.kind_choice.file') }}
                                 </label>
-                                <x-input-error name="catalog_link_consent" />
-                                @if (str_starts_with(strtolower((string) old('catalog_url')), 'http://') || $errors->has('catalog_http_consent'))
-                                    <div class="alert alert-warn" role="alert">
-                                        <p class="font-semibold">{{ __('suppliers.catalog.warnings.http_title') }}</p>
-                                        <p>{{ __('suppliers.catalog.warnings.http') }}</p>
-                                        <label class="mt-2 inline-flex items-start gap-2 text-sm">
-                                            <input type="checkbox" name="catalog_http_consent" value="1" class="checkbox mt-0.5" @checked(old('catalog_http_consent')) @error('catalog_http_consent') aria-invalid="true" @enderror>
-                                            <span>{{ __('suppliers.catalog.warnings.http_consent') }} <span class="field-required" aria-hidden="true">*</span></span>
-                                        </label>
-                                        <x-input-error name="catalog_http_consent" />
+                                <label class="inline-flex min-h-touch items-center gap-2 text-sm font-semibold lg:min-h-[2.5rem]">
+                                    <input type="radio" name="catalog_kind" value="link" class="mt-0.5 h-4 w-4" x-model="kind" @checked($kind === 'link')>
+                                    {{ __('suppliers.catalog.kind_choice.link') }}
+                                </label>
+
+                                <div class="w-full" x-show="isFile">
+                                    <label for="catalog-file" class="field-label">{{ __('suppliers.catalog.fields.file') }}</label>
+                                    <input type="file" id="catalog-file" name="catalog_file" class="input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx,.xls,.xlsx" aria-describedby="catalog-file-hint" @error('catalog_file') aria-invalid="true" @enderror>
+                                    <p id="catalog-file-hint" class="field-hint">{{ __('suppliers.catalog.fields.file_hint') }}</p>
+                                    <x-input-error name="catalog_file" />
+                                </div>
+
+                                <div class="flex w-full flex-col gap-4" x-show="isLink">
+                                    <div>
+                                        <label for="catalog-url" class="field-label">{{ __('suppliers.catalog.fields.url') }}</label>
+                                        <input type="url" id="catalog-url" name="catalog_url" class="input" maxlength="2048" value="{{ old('catalog_url') }}" placeholder="https://" aria-describedby="catalog-url-hint" @error('catalog_url') aria-invalid="true" @enderror>
+                                        <p id="catalog-url-hint" class="field-hint">{{ __('suppliers.catalog.warnings.link') }}</p>
+                                        <x-input-error name="catalog_url" />
                                     </div>
-                                @endif
+                                    <label class="inline-flex items-start gap-2 text-sm">
+                                        <input type="checkbox" name="catalog_link_consent" value="1" class="checkbox mt-0.5" @checked(old('catalog_link_consent')) @error('catalog_link_consent') aria-invalid="true" @enderror>
+                                        <span>{{ __('suppliers.catalog.warnings.consent') }} <span class="field-required" aria-hidden="true">*</span></span>
+                                    </label>
+                                    <x-input-error name="catalog_link_consent" />
+                                    @if (str_starts_with(strtolower((string) old('catalog_url')), 'http://') || $errors->has('catalog_http_consent'))
+                                        <div class="alert alert-warn" role="alert">
+                                            <p class="font-semibold">{{ __('suppliers.catalog.warnings.http_title') }}</p>
+                                            <p>{{ __('suppliers.catalog.warnings.http') }}</p>
+                                            <label class="mt-2 inline-flex items-start gap-2 text-sm">
+                                                <input type="checkbox" name="catalog_http_consent" value="1" class="checkbox mt-0.5" @checked(old('catalog_http_consent')) @error('catalog_http_consent') aria-invalid="true" @enderror>
+                                                <span>{{ __('suppliers.catalog.warnings.http_consent') }} <span class="field-required" aria-hidden="true">*</span></span>
+                                            </label>
+                                            <x-input-error name="catalog_http_consent" />
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
                         </fieldset>
 

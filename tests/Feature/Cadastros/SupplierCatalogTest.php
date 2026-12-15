@@ -228,3 +228,13 @@ it('shows the catalog clip in the supplier list only for suppliers with catalog 
     $html = $this->actingAs($this->admin)->get(route('suppliers.index'))->getContent();
     expect(substr_count($html, 'title="1 item no catálogo"'))->toBe(2); // clipe só em quem tem item
 });
+
+it('renders the file-or-link choice as an Alpine component with both panels', function () {
+    $html = $this->actingAs($this->admin)->get(route('suppliers.show', $this->supplier))->getContent();
+
+    expect($html)->toContain('x-data="catalogKind"')
+        ->toContain('name="catalog_kind" value="file"')
+        ->toContain('name="catalog_kind" value="link"')
+        ->toContain('x-show="isFile"')
+        ->toContain('x-show="isLink"');
+});
