@@ -1,7 +1,12 @@
-@props(['title', 'subtitle' => null])
+@props(['title', 'subtitle' => null, 'help' => null])
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex min-w-0 flex-col">
-        <h1 class="page-title">{{ $title }}</h1>
+        <div class="flex min-w-0 items-center gap-2">
+            <h1 class="page-title">{{ $title }}</h1>
+            @if ($help)
+                <x-page-help :page="$help" />
+            @endif
+        </div>
         @if ($subtitle)
             <p class="page-subtitle">{{ $subtitle }}</p>
         @endif

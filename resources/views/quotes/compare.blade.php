@@ -15,7 +15,7 @@
         <span aria-current="page">{{ __('quotes.compare.crumb') }}</span>
     </nav>
 
-    <x-page-header :title="__('quotes.compare.title')">
+    <x-page-header help="quotes_compare" :title="__('quotes.compare.title')">
         <x-slot:actions>
             @if ($product)
                 @canModule(Module::Quotes, 'export')

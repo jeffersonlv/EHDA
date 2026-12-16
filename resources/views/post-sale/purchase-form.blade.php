@@ -19,7 +19,7 @@
         <span aria-current="page">{{ $title }}</span>
     </nav>
 
-    <x-page-header :title="$title" :subtitle="__('post_sale.purchase.subtitle', ['note' => $line->note->number, 'quantity' => \App\Models\TenderItem::formatQuantity((string) $line->quantity), 'unit' => $item->unit, 'price' => Money::format(Money::toCents((string) $line->unit_price))])">
+    <x-page-header help="post_sale_purchase" :title="$title" :subtitle="__('post_sale.purchase.subtitle', ['note' => $line->note->number, 'quantity' => \App\Models\TenderItem::formatQuantity((string) $line->quantity), 'unit' => $item->unit, 'price' => Money::format(Money::toCents((string) $line->unit_price))])">
         <x-slot:actions>
             <a href="{{ route('tenders.post-sale.show', $tender) }}" class="btn btn-secondary max-lg:hidden">{{ __('app.actions.cancel') }}</a>
             <button type="submit" form="purchase-form" class="btn btn-primary max-lg:hidden">{{ __('post_sale.purchase.save') }}</button>

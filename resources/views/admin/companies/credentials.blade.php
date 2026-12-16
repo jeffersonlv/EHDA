@@ -1,5 +1,5 @@
 <x-layouts.admin :title="__('admin.companies.created_title')">
-    <x-page-header :title="__('admin.companies.created_title')" :subtitle="__('settings.credentials.subtitle')" />
+    <x-page-header help="admin_company_credentials" :title="__('admin.companies.created_title')" :subtitle="__('settings.credentials.subtitle')" />
 
     <x-settings.credential-box :credential="$credential" />
 

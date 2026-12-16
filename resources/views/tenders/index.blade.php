@@ -9,7 +9,7 @@
     $tabUrl = fn (string $key) => route('tenders.index', array_filter(array_merge($filters, ['tab' => $key === 'all' ? null : $key]), fn ($v) => $v !== null));
 @endphp
 <x-layouts.app :title="__('tenders.title')">
-    <x-page-header :title="__('tenders.title')">
+    <x-page-header help="tenders" :title="__('tenders.title')">
         @if ($user->can('tenders.export') || $user->can('tenders.create'))
             <x-slot:actions>
                 @canModule(Module::Tenders, 'export')

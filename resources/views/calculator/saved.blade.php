@@ -3,7 +3,7 @@
     $period = $filters['period'] ?? 'all';
 @endphp
 <x-layouts.app :title="__('price_simulations.saved_title')">
-    <x-page-header :title="__('price_simulations.saved_title')" :subtitle="__('price_simulations.saved_subtitle')">
+    <x-page-header help="calculator_saved" :title="__('price_simulations.saved_title')" :subtitle="__('price_simulations.saved_subtitle')">
         <x-slot:actions>
             <a href="{{ route('price-simulations.index') }}" class="btn btn-secondary">{{ __('price_simulations.back_to_tool') }}</a>
             @can('export', PriceSimulation::class)

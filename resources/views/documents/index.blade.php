@@ -4,7 +4,7 @@
     $user = auth()->user();
 @endphp
 <x-layouts.app :title="__('documents.title')">
-    <x-page-header :title="__('documents.title')" :subtitle="__('documents.subtitle', ['days' => $alertDays])">
+    <x-page-header help="documents" :title="__('documents.title')" :subtitle="__('documents.subtitle', ['days' => $alertDays])">
         @if ($user->can('documents.export') || $user->can('documents.create'))
             <x-slot:actions>
                 @canModule(Module::Documents, 'export')

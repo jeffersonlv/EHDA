@@ -14,7 +14,7 @@
     $other = "Endereço: {$url}\nTransporte: HTTP (Streamable HTTP)\nCabeçalho: Authorization: Bearer {$shownToken}";
 @endphp
 <x-layouts.app :title="__('mcp.screen.title')">
-    <x-page-header :title="__('mcp.screen.title')" :subtitle="__('mcp.screen.subtitle')" />
+    <x-page-header help="settings_mcp" :title="__('mcp.screen.title')" :subtitle="__('mcp.screen.subtitle')" />
 
     <x-settings.tabs active="mcp" />
 

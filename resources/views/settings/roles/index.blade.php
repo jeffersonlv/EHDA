@@ -1,5 +1,5 @@
 <x-layouts.settings :routes="$routes" :title="__('settings.roles.title')">
-    <x-page-header :title="__('settings.title')" :subtitle="__('settings.subtitle')">
+    <x-page-header help="settings_roles" :title="__('settings.title')" :subtitle="__('settings.subtitle')">
         <x-slot:actions>
             <a href="{{ $routes->url('roles.create') }}" class="btn btn-primary">{{ __('settings.roles.new') }}</a>
         </x-slot:actions>

@@ -14,7 +14,7 @@
         <span aria-current="page">{{ __('quotes.new_title') }}</span>
     </nav>
 
-    <x-page-header :title="__('quotes.new_title')" :subtitle="__('app.common.required_hint')" />
+    <x-page-header help="quotes_create" :title="__('quotes.new_title')" :subtitle="__('app.common.required_hint')" />
 
     @if ($errorCount > 0)
         <div class="alert alert-err" role="alert">

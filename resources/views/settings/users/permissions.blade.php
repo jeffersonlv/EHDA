@@ -1,5 +1,5 @@
 <x-layouts.settings :routes="$routes" :title="__('settings.permissions.title', ['name' => $target->name])">
-    <x-page-header :title="__('settings.permissions.title', ['name' => $target->name])" :subtitle="$readOnly ? __('settings.permissions.admin_ignores') : __('settings.permissions.subtitle')" />
+    <x-page-header help="settings_users_permissions" :title="__('settings.permissions.title', ['name' => $target->name])" :subtitle="$readOnly ? __('settings.permissions.admin_ignores') : __('settings.permissions.subtitle')" />
 
     <x-settings.tabs active="users" :routes="$routes" />
 

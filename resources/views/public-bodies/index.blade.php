@@ -1,6 +1,6 @@
 @php use App\Enums\Module; @endphp
 <x-layouts.app :title="__('public_bodies.title')">
-    <x-page-header :title="__('public_bodies.title')">
+    <x-page-header help="public_bodies" :title="__('public_bodies.title')">
         @if (auth()->user()->can('public_bodies.export') || auth()->user()->can('public_bodies.create'))
             <x-slot:actions>
                 @canModule(Module::PublicBodies, 'export')

@@ -1397,3 +1397,47 @@ export const catalogKind = () => ({
         return this.kind === 'link';
     },
 });
+
+// Ajuda da página (ícone "i" ao lado do título): modal com o que dá para fazer na tela.
+// Fecha no Esc, no botão fechar e no fundo; devolve o foco ao ícone.
+export const pageHelp = () => ({
+    open: false,
+    opener: null,
+    show() {
+        this.opener = typeof document !== 'undefined' ? document.activeElement : null;
+        this.open = true;
+        this.$nextTick(() => this.$refs.close?.focus());
+    },
+    close() {
+        if (!this.open) {
+            return;
+        }
+        this.open = false;
+        const opener = this.opener;
+        this.opener = null;
+        this.$nextTick(() => opener?.focus?.());
+    },
+    get expanded() {
+        return this.open ? 'true' : 'false';
+    },
+});
+
+// Botão "Copiar" de uma dica de prompt: copia o texto do <p x-ref="text"> e mostra confirmação.
+export const promptCopy = () => ({
+    done: false,
+    async copy() {
+        const text = this.$refs.text?.textContent?.trim() ?? '';
+        try {
+            await navigator.clipboard.writeText(text);
+            this.done = true;
+            setTimeout(() => {
+                this.done = false;
+            }, 2000);
+        } catch {
+            this.done = false;
+        }
+    },
+    get label() {
+        return this.done ? this.$root.dataset.copied : this.$root.dataset.copy;
+    },
+});

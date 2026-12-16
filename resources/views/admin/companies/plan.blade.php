@@ -1,5 +1,5 @@
 <x-layouts.admin :title="__('plans.admin.title')">
-    <x-page-header :title="__('plans.admin.title')" :subtitle="$company->name" />
+    <x-page-header help="admin_company_plan" :title="__('plans.admin.title')" :subtitle="$company->name" />
 
     <x-settings.tabs active="plan" :routes="new \App\Support\SettingsRoutes($company)" />
 

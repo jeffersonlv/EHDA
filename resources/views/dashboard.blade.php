@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('app.dashboard.title')">
-    <x-page-header :title="__('app.dashboard.title')" :subtitle="$today" />
+    <x-page-header help="dashboard" :title="__('app.dashboard.title')" :subtitle="$today" />
 
     @if ($cards !== [])
         <form method="GET" action="{{ route('dashboard') }}" class="mb-4 flex flex-wrap items-end gap-3" role="search">

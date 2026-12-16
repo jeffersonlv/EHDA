@@ -16,7 +16,7 @@
         <span aria-current="page">{{ $title }}</span>
     </nav>
 
-    <x-page-header :title="$title" :subtitle="__('post_sale.invoice.subtitle', ['amount' => Money::format($noteAmount)])">
+    <x-page-header help="post_sale_invoice" :title="$title" :subtitle="__('post_sale.invoice.subtitle', ['amount' => Money::format($noteAmount)])">
         <x-slot:actions>
             <a href="{{ route('tenders.post-sale.show', $tender) }}" class="btn btn-secondary max-lg:hidden">{{ __('app.actions.cancel') }}</a>
             <button type="submit" form="invoice-form" class="btn btn-primary max-lg:hidden">{{ __('post_sale.invoice.save') }}</button>

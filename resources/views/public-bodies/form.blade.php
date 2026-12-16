@@ -3,7 +3,7 @@
     $title = ! $editing ? __('public_bodies.new_title') : ($canSave ? __('public_bodies.edit_title') : __('public_bodies.view_title'));
 @endphp
 <x-layouts.app :title="$title">
-    <x-page-header :title="$title" :subtitle="$editing ? $publicBody->name : __('app.common.required_hint')" />
+    <x-page-header help="public_bodies_form" :title="$title" :subtitle="$editing ? $publicBody->name : __('app.common.required_hint')" />
 
     @if (! $canSave)
         <p class="alert alert-warn" role="status">{{ __('app.common.read_only') }}</p>

@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('storage.title')">
-    <x-page-header :title="__('storage.title')" :subtitle="__('storage.subtitle')" />
+    <x-page-header help="settings_storage" :title="__('storage.title')" :subtitle="__('storage.subtitle')" />
 
     <x-settings.tabs active="storage" />
 

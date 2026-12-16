@@ -4,7 +4,7 @@
     $currentRole = old('role', $target->role?->uuid);
 @endphp
 <x-layouts.settings :routes="$routes" :title="$title">
-    <x-page-header :title="$title" :subtitle="$editing ? $target->name : __('app.common.required_hint')" />
+    <x-page-header help="settings_users_form" :title="$title" :subtitle="$editing ? $target->name : __('app.common.required_hint')" />
 
     <x-settings.tabs active="users" :routes="$routes" />
 

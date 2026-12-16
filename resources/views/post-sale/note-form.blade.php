@@ -42,7 +42,7 @@
         <span aria-current="page">{{ $editing ? __('app.actions.edit') : __('post_sale.note.new_title') }}</span>
     </nav>
 
-    <x-page-header :title="$title" :subtitle="__('post_sale.note.subtitle', ['number' => $tender->number, 'count' => $won->count()])">
+    <x-page-header help="post_sale_note" :title="$title" :subtitle="__('post_sale.note.subtitle', ['number' => $tender->number, 'count' => $won->count()])">
         <x-slot:actions>
             <a href="{{ route('tenders.post-sale.show', $tender) }}" class="btn btn-secondary max-lg:hidden">{{ __('app.actions.cancel') }}</a>
             <button type="submit" form="note-form" class="btn btn-primary max-lg:hidden">{{ __('post_sale.note.save') }}</button>

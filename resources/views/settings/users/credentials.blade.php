@@ -1,5 +1,5 @@
 <x-layouts.settings :routes="$routes" :title="__('settings.credentials.created_title')">
-    <x-page-header :title="__('settings.credentials.created_title')" :subtitle="__('settings.credentials.subtitle')" />
+    <x-page-header help="settings_users_credentials" :title="__('settings.credentials.created_title')" :subtitle="__('settings.credentials.subtitle')" />
 
     <x-settings.credential-box :credential="$credential" />
 

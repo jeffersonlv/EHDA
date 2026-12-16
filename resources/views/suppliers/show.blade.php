@@ -38,7 +38,7 @@
         <span aria-current="page">{{ $title }}</span>
     </nav>
 
-    <x-page-header :title="$title" :subtitle="$editing
+    <x-page-header help="suppliers_show" :title="$title" :subtitle="$editing
         ? __('suppliers.registered_at', ['date' => $supplier->created_at->timezone(auth()->user()->company->timezone())->format(__('app.formats.date'))])
         : __('app.common.required_hint')">
         @if ($canSave)

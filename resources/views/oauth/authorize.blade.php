@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('oauth.title')">
-    <x-page-header :title="__('oauth.title')" :subtitle="__('oauth.subtitle', ['client' => $client->name])" />
+    <x-page-header help="oauth_authorize" :title="__('oauth.title')" :subtitle="__('oauth.subtitle', ['client' => $client->name])" />
 
     <section class="card" aria-labelledby="consent-title">
         <div class="card-body flex flex-col gap-4">

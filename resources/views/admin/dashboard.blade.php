@@ -1,5 +1,5 @@
 <x-layouts.admin :title="__('admin.companies.title')">
-    <x-page-header :title="__('admin.companies.title')" :subtitle="__('admin.companies.subtitle')">
+    <x-page-header help="admin_companies" :title="__('admin.companies.title')" :subtitle="__('admin.companies.subtitle')">
         <x-slot:actions>
             <a href="{{ route('admin.companies.create') }}" class="btn btn-primary">{{ __('admin.companies.new') }}</a>
         </x-slot:actions>

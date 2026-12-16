@@ -3,7 +3,7 @@
     $title = ! $editing ? __('documents.new_title') : ($canSave ? __('documents.edit_title') : __('documents.view_title'));
 @endphp
 <x-layouts.app :title="$title">
-    <x-page-header :title="$title" :subtitle="$editing ? $document->name : __('app.common.required_hint')" />
+    <x-page-header help="documents_form" :title="$title" :subtitle="$editing ? $document->name : __('app.common.required_hint')" />
 
     @if (! $canSave)
         <p class="alert alert-warn" role="status">{{ __('app.common.read_only') }}</p>

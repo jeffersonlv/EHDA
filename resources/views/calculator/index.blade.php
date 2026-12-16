@@ -35,7 +35,7 @@
     }
 @endphp
 <x-layouts.app :title="__('price_simulations.title')">
-    <x-page-header :title="$editing ? $simulation->label($see) : __('price_simulations.title')" :subtitle="__('price_simulations.subtitle')">
+    <x-page-header help="calculator" :title="$editing ? $simulation->label($see) : __('price_simulations.title')" :subtitle="__('price_simulations.subtitle')">
         <x-slot:actions>
             @if ($editing)
                 <a href="{{ route('price-simulations.index') }}" class="btn btn-secondary">{{ __('price_simulations.new_simulation') }}</a>

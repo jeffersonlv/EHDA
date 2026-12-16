@@ -48,7 +48,7 @@
         <span aria-current="page">{{ $editing ? __('app.actions.edit') : __('tenders.new_title') }}</span>
     </nav>
 
-    <x-page-header :title="$title" :subtitle="__('app.common.required_hint')">
+    <x-page-header help="tenders_form" :title="$title" :subtitle="__('app.common.required_hint')">
         <x-slot:actions>
             <a href="{{ $editing ? route('tenders.show', $tender) : route('tenders.index') }}" class="btn btn-secondary max-lg:hidden">{{ __('app.actions.cancel') }}</a>
             <button type="submit" form="tender-form" class="btn btn-primary max-lg:hidden">{{ $editing ? __('tenders.save_changes') : __('tenders.save') }}</button>

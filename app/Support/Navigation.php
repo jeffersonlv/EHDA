@@ -86,7 +86,7 @@ class Navigation
     {
         $company = $user->company;
 
-        if ($company === null || app(PlanService::class)->features($company)->mcp()) {
+        if ($company === null || app(PlanService::class)->aiEnabled($company)) {
             return [];
         }
 

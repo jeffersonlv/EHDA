@@ -1,5 +1,5 @@
 <x-layouts.admin :title="__('plans.limits.title')">
-    <x-page-header :title="__('plans.limits.title')" :subtitle="__('plans.limits.subtitle')" />
+    <x-page-header help="admin_plans" :title="__('plans.limits.title')" :subtitle="__('plans.limits.subtitle')" />
 
     <div class="flex flex-col gap-5">
         @foreach ($plans as $plan)

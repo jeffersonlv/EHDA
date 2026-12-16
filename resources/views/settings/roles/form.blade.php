@@ -3,7 +3,7 @@
     $title = ! $editing ? __('settings.roles.new_title') : ($readOnly ? __('settings.roles.view_title', ['name' => $role->name]) : __('settings.roles.edit_title', ['name' => $role->name]));
 @endphp
 <x-layouts.settings :routes="$routes" :title="$title">
-    <x-page-header :title="$title" :subtitle="$readOnly ? __('settings.roles.admin_read_only') : __('app.common.required_hint')" />
+    <x-page-header help="settings_roles_form" :title="$title" :subtitle="$readOnly ? __('settings.roles.admin_read_only') : __('app.common.required_hint')" />
 
     <x-settings.tabs active="roles" :routes="$routes" />
 

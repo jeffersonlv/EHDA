@@ -6,7 +6,7 @@
     $tab = in_array(request('tab'), ['resumo', 'projecao', 'assinaturas', 'lancamentos'], true) ? request('tab') : 'resumo';
 @endphp
 <x-layouts.admin :title="__('finance.title')">
-    <x-page-header :title="__('finance.title')" :subtitle="__('finance.subtitle')">
+    <x-page-header help="admin_finance" :title="__('finance.title')" :subtitle="__('finance.subtitle')">
         <x-slot:actions>
             <a href="{{ route('admin.finance.expenses') }}" class="btn btn-secondary">{{ __('finance.expenses.nav') }}</a>
             <a href="{{ route('admin.finance.index', ['format' => 'csv']) }}" class="btn btn-secondary">{{ __('finance.subscriptions.csv') }}</a>

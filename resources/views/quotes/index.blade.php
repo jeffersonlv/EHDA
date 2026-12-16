@@ -7,7 +7,7 @@
     $canSimulate = $see->canSimulate();
 @endphp
 <x-layouts.app :title="__('quotes.title')">
-    <x-page-header :title="__('quotes.title')">
+    <x-page-header help="quotes" :title="__('quotes.title')">
         <x-slot:actions>
             <a href="{{ route('quotes.compare') }}" class="btn btn-secondary">{{ __('quotes.compare_by_product') }}</a>
             @canModule(Module::Quotes, 'export')

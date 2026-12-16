@@ -3,7 +3,7 @@
     $title = ! $editing ? __('products.segments.new_title') : ($canSave ? __('products.segments.edit_title') : __('products.segments.view_title'));
 @endphp
 <x-layouts.app :title="$title">
-    <x-page-header :title="$title" :subtitle="$editing ? $segment->name : __('app.common.required_hint')" />
+    <x-page-header help="segments_form" :title="$title" :subtitle="$editing ? $segment->name : __('app.common.required_hint')" />
 
     @if (! $canSave)
         <p class="alert alert-warn" role="status">{{ __('app.common.read_only') }}</p>

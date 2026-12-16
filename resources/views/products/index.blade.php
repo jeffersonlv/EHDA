@@ -4,7 +4,7 @@
     $segmentQuery = fn ($segment) => array_filter(['segment' => $segment?->uuid, 'type' => $filters['type'] ?? null]);
 @endphp
 <x-layouts.app :title="__('products.title')">
-    <x-page-header :title="__('products.title')">
+    <x-page-header help="products" :title="__('products.title')">
         @if ($user->can('products.export') || $user->can('products.create'))
             <x-slot:actions>
                 @canModule(Module::Products, 'export')

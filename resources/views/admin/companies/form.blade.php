@@ -3,7 +3,7 @@
     $title = $editing ? __('admin.companies.edit_title') : __('admin.companies.new_title');
 @endphp
 <x-layouts.admin :title="$title">
-    <x-page-header :title="$title" :subtitle="$editing ? $company->name : __('app.common.required_hint')" />
+    <x-page-header help="admin_company_form" :title="$title" :subtitle="$editing ? $company->name : __('app.common.required_hint')" />
 
     @if ($editing)
         <x-settings.tabs active="company" :routes="new \App\Support\SettingsRoutes($company)" />

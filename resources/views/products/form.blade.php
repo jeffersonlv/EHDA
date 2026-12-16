@@ -7,7 +7,7 @@
     $linked = $suppliers->whereIn('uuid', $linkedUuids)->sortBy('name');
 @endphp
 <x-layouts.app :title="$title">
-    <x-page-header :title="$title" :subtitle="$editing ? $product->name : __('app.common.required_hint')" />
+    <x-page-header help="products_form" :title="$title" :subtitle="$editing ? $product->name : __('app.common.required_hint')" />
 
     @if (! $canSave)
         <p class="alert alert-warn" role="status">{{ __('app.common.read_only') }}</p>

@@ -3,7 +3,7 @@
     $user = auth()->user();
 @endphp
 <x-layouts.app :title="__('suppliers.title')">
-    <x-page-header :title="__('suppliers.title')">
+    <x-page-header help="suppliers" :title="__('suppliers.title')">
         @if ($user->can('suppliers.export') || $user->can('suppliers.create'))
             <x-slot:actions>
                 @canModule(Module::Suppliers, 'export')

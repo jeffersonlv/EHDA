@@ -54,7 +54,7 @@
         <span aria-current="page">{{ __('post_sale.result.inform') }}</span>
     </nav>
 
-    <x-page-header :title="__('post_sale.result.title', ['number' => $tender->number])" :subtitle="__('post_sale.result.subtitle', ['date' => $local->format(__('app.formats.date')), 'time' => $local->format('H:i'), 'count' => $items->count()])">
+    <x-page-header help="post_sale_result" :title="__('post_sale.result.title', ['number' => $tender->number])" :subtitle="__('post_sale.result.subtitle', ['date' => $local->format(__('app.formats.date')), 'time' => $local->format('H:i'), 'count' => $items->count()])">
         @if ($sessionPassed && $items->isNotEmpty())
             <x-slot:actions>
                 <a href="{{ route('tenders.results.show', $tender) }}" class="btn btn-secondary max-lg:hidden">{{ __('app.actions.cancel') }}</a>

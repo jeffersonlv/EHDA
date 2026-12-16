@@ -1,5 +1,5 @@
 <x-layouts.admin :title="__('finance.expenses.title')">
-    <x-page-header :title="__('finance.expenses.title')" :subtitle="__('finance.expenses.subtitle')">
+    <x-page-header help="admin_finance_expenses" :title="__('finance.expenses.title')" :subtitle="__('finance.expenses.subtitle')">
         <x-slot:actions>
             <a href="{{ route('admin.finance.index') }}" class="btn btn-secondary">{{ __('finance.nav.title') }}</a>
         </x-slot:actions>

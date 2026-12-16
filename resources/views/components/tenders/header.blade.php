@@ -12,6 +12,8 @@
         $tender->object,
     ]);
     $itemsCount = $tender->items->count();
+    // Ajuda (ícone "i") da aba atual do edital.
+    $helpPage = ['data' => 'tenders_show', 'documents' => 'tenders_documents', 'clarifications' => 'tenders_clarifications', 'result' => 'post_sale_result', 'post-sale' => 'post_sale_note'][$active] ?? 'tenders_show';
     // M5: o botão exige a rota e o poder de informar resultado (Ver em Editais + Editar em "Resultado e pós-venda").
     $canResult = Route::has('tenders.results.edit') && auth()->user()->can('updateResult', $tender);
 @endphp
@@ -26,6 +28,7 @@
     <div class="flex min-w-0 flex-col gap-1.5">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h1 class="page-title">{{ __('tenders.header.title', ['number' => $tender->number, 'uasg' => $tender->uasg]) }}</h1>
+            <x-page-help :page="$helpPage" />
             <x-tenders.status-badge :tender="$tender" />
             <span class="text-sm text-ink-muted">{{ __('tenders.summary.informed_of', ['informed' => $informed, 'total' => $itemsCount]) }}</span>
         </div>

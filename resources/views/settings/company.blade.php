@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('settings.company.title')">
-    <x-page-header :title="__('settings.title')" :subtitle="__('settings.subtitle')" />
+    <x-page-header help="settings_company" :title="__('settings.title')" :subtitle="__('settings.subtitle')" />
 
     <x-settings.tabs active="company" />
 

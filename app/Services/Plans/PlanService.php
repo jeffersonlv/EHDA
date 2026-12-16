@@ -71,4 +71,20 @@ class PlanService
     {
         return PlanFeatures::forPlan($this->resolve($company, $now)['plan'], app(PlanCatalog::class)->plans());
     }
+
+    /**
+     * Se a empresa tem o plano de IA (MCP). Lido uma vez por requisição: a navegação e a ajuda
+     * da página usam o mesmo valor, sem consultar a assinatura de novo.
+     */
+    public function aiEnabled(Company $company): bool
+    {
+        $key = 'ehda.ai_plan.'.$company->getKey();
+        $attributes = request()->attributes;
+
+        if (! $attributes->has($key)) {
+            $attributes->set($key, $this->features($company)->mcp());
+        }
+
+        return (bool) $attributes->get($key);
+    }
 }
