@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\AuditLogController;
 use App\Http\Controllers\Settings\CompanySettingsController;
 use App\Http\Controllers\Settings\McpTokenController;
 use App\Http\Controllers\Settings\RoleController;
@@ -57,4 +58,7 @@ Route::middleware(['auth', 'company'])->prefix('settings')->name('settings.')->s
     Route::post('/mcp', [McpTokenController::class, 'store'])->middleware('can:manage-company')->name('mcp.store');
     Route::post('/mcp/test', [McpTokenController::class, 'test'])->middleware('can:manage-company')->name('mcp.test');
     Route::delete('/mcp/{token}', [McpTokenController::class, 'revoke'])->middleware('can:manage-company')->name('mcp.revoke');
+
+    // Logs da empresa (OWASP A09): trilha de auditoria filtrável, só o Admin da empresa.
+    Route::get('/logs', [AuditLogController::class, 'index'])->middleware('can:manage-company')->name('logs.index');
 });
