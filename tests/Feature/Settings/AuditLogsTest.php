@@ -2,6 +2,7 @@
 
 use App\Models\AuditLog;
 use App\Models\Company;
+use App\Models\Document;
 
 /*
 | Aba "Logs" em Configurações (OWASP A09): trilha da empresa, filtros e isolamento entre empresas.
@@ -137,4 +138,46 @@ it('adds the Logs tab next to Conectar minha IA', function () {
         ->assertOk()
         ->assertSee('href="'.route('settings.logs.index').'"', false)
         ->assertSee('>Logs<', false);
+});
+
+it('names the record in the action, such as the document downloaded', function () {
+    $admin = companyAdminFor();
+    $document = Document::factory()->create(['company_id' => $admin->company_id, 'name' => 'Certidão Negativa Federal.pdf']);
+
+    AuditLog::record('documents.downloaded', $document, [], $admin);
+
+    $this->actingAs($admin)->get(route('settings.logs.index'))
+        ->assertOk()
+        ->assertSee('Baixou documento: Certidão Negativa Federal.pdf</td>', false);
+});
+
+it('keeps the name of a deleted record in the history', function () {
+    $admin = companyAdminFor();
+    $document = Document::factory()->create(['company_id' => $admin->company_id, 'name' => 'Contrato Antigo.pdf']);
+
+    AuditLog::record('documents.deleted', $document, ['name' => 'Contrato Antigo.pdf'], $admin);
+    $document->delete();
+
+    $this->actingAs($admin)->get(route('settings.logs.index'))
+        ->assertOk()
+        ->assertSee('Documento · Excluído: Contrato Antigo.pdf</td>', false);
+});
+
+it('never names a record that belongs to another company', function () {
+    $adminA = companyAdminFor();
+    $adminB = companyAdminFor();
+    $documentB = Document::factory()->create(['company_id' => $adminB->company_id, 'name' => 'Segredo da Empresa B.pdf']);
+
+    AuditLog::create([
+        'user_id' => $adminA->getKey(),
+        'company_id' => $adminA->company_id,
+        'action' => 'documents.downloaded',
+        'subject_type' => Document::class,
+        'subject_id' => $documentB->getKey(),
+    ]);
+
+    $this->actingAs($adminA)->get(route('settings.logs.index'))
+        ->assertOk()
+        ->assertSee('Baixou documento</td>', false)
+        ->assertDontSee('Segredo da Empresa B.pdf');
 });

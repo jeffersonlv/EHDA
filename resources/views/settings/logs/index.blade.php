@@ -56,7 +56,7 @@
                         <tr>
                             <td data-label="{{ __('settings.logs.columns.when') }}" class="whitespace-nowrap tabular-nums">{{ $log->created_at->timezone($timezone)->format(__('app.formats.datetime')) }}</td>
                             <td data-label="{{ __('settings.logs.columns.who') }}">{{ \App\Support\AuditLabels::actor($log) }}</td>
-                            <td data-label="{{ __('settings.logs.columns.action') }}" class="cell-main">{{ \App\Support\AuditLabels::action($log->action) }}</td>
+                            <td data-label="{{ __('settings.logs.columns.action') }}" class="cell-main">{{ \App\Support\AuditLabels::describe($log, $subjectNames) }}</td>
                             <td data-label="{{ __('settings.logs.columns.subject') }}">{{ \App\Support\AuditLabels::subject($log) }}</td>
                             <td data-label="{{ __('settings.logs.columns.details') }}">
                                 @if ($changed = \App\Support\AuditLabels::changedFields($log))

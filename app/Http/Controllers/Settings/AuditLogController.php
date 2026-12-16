@@ -55,8 +55,11 @@ class AuditLogController extends Controller
             $query->where('created_at', '<=', CarbonImmutable::createFromFormat('Y-m-d', $filters['to'], $timezone)->endOfDay()->utc());
         }
 
+        $logs = $query->paginate(self::PER_PAGE)->withQueryString();
+
         return view('settings.logs.index', [
-            'logs' => $query->paginate(self::PER_PAGE)->withQueryString(),
+            'logs' => $logs,
+            'subjectNames' => AuditLabels::resolveSubjects($logs->getCollection(), $companyId),
             'filters' => array_filter($filters, fn ($value) => $value !== null),
             'users' => User::query()->where('company_id', $companyId)->orderBy('name')->get(['uuid', 'name']),
             'actions' => collect($this->actions($companyId))->mapWithKeys(fn (string $action) => [$action => AuditLabels::action($action)])->sort(),
