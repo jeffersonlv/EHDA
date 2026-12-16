@@ -29,7 +29,7 @@ class LoginController extends Controller
         $user = $request->user();
         $user->forceFill(['last_login_at' => now()])->saveQuietly();
 
-        AuditLog::record('auth.login');
+        AuditLog::record('auth.login', meta: $request->boolean('remember') ? ['remember' => true] : []);
 
         return redirect($this->destinationFor($request, $user));
     }

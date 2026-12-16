@@ -197,3 +197,37 @@ it('shows the counts, status change and field names that the actions record', fu
         ->assertSee('Campos alterados: name', false)
         ->assertSee('Vinculados: 2 · Desvinculados: 1', false);
 });
+
+it('details exports with the filters used and the MCP tool call', function () {
+    $admin = companyAdminFor();
+
+    AuditLog::record('tenders.exported', null, ['filters' => ['q' => 'escola', 'status' => 'pending', 'page' => null], 'rows' => 2], $admin);
+    AuditLog::record('mcp.call', null, ['via' => 'mcp', 'tool' => 'list_tenders', 'stage' => 'preview', 'rows' => 4], $admin);
+
+    $this->actingAs($admin)->get(route('settings.logs.index'))
+        ->assertOk()
+        ->assertSee('Filtros: Busca, Situação', false)
+        ->assertSee('2 registros', false)
+        ->assertSee('Ferramenta: list_tenders', false)
+        ->assertSee('Etapa: prévia', false)
+        ->assertSee('4 registros', false);
+});
+
+it('names the documents attached to a tender and the failed login reason', function () {
+    $admin = companyAdminFor();
+    $tender = $admin->company;
+
+    AuditLog::record('tenders.documents_attached', $tender, ['documents' => ['uuid-1'], 'names' => ['Certidão FGTS.pdf']], $admin);
+    AuditLog::create([
+        'company_id' => $admin->company_id,
+        'action' => 'auth.login_failed',
+        'meta' => ['email_hash' => 'x', 'reason' => 'inactive'],
+    ]);
+
+    $this->actingAs($admin)->get(route('settings.logs.index'))
+        ->assertOk()
+        ->assertSee('Documentos: Certidão FGTS.pdf', false)
+        ->assertSee('Não identificado', false)
+        ->assertSee('Motivo: usuário inativo', false)
+        ->assertDontSee('x</span>', false);
+});

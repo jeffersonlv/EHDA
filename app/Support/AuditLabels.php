@@ -33,7 +33,9 @@ final class AuditLabels
         }
 
         if ($log->user === null) {
-            return __('settings.logs.actors.system');
+            return str_starts_with($log->action, 'auth.login_failed')
+                ? __('settings.logs.actors.unidentified')
+                : __('settings.logs.actors.system');
         }
 
         if (isset($meta['impersonated_by'])) {
@@ -100,8 +102,46 @@ final class AuditLabels
             $parts[] = trans_choice('settings.logs.details.items', count($meta['items']), ['count' => count($meta['items'])]);
         }
 
-        if (is_array($meta['documents'] ?? null)) {
+        if (is_array($meta['names'] ?? null) && $meta['names'] !== []) {
+            $parts[] = __('settings.logs.details.documents_names', ['names' => implode(', ', $meta['names'])]);
+        } elseif (is_array($meta['documents'] ?? null)) {
             $parts[] = trans_choice('settings.logs.details.documents', count($meta['documents']), ['count' => count($meta['documents'])]);
+        }
+
+        if (is_array($meta['filters'] ?? null)) {
+            $keys = [];
+
+            foreach ($meta['filters'] as $key => $value) {
+                if ($key !== 'page' && $value !== null && $value !== '' && $value !== []) {
+                    $keys[] = self::filterLabel((string) $key);
+                }
+            }
+
+            if ($keys !== []) {
+                $parts[] = __('settings.logs.details.filters', ['keys' => implode(', ', $keys)]);
+            }
+        }
+
+        if (isset($meta['tool'])) {
+            $parts[] = __('settings.logs.details.tool', ['tool' => $meta['tool']]);
+        }
+
+        if (isset($meta['stage'])) {
+            $key = 'settings.logs.details.stages.'.$meta['stage'];
+            $parts[] = __('settings.logs.details.stage', ['stage' => trans()->has($key) ? __($key) : $meta['stage']]);
+        }
+
+        if (($meta['denied'] ?? false) === true) {
+            $parts[] = __('settings.logs.details.denied');
+        }
+
+        if (isset($meta['reason'])) {
+            $key = 'settings.logs.details.reasons.'.$meta['reason'];
+            $parts[] = __('settings.logs.details.reason', ['reason' => trans()->has($key) ? __($key) : $meta['reason']]);
+        }
+
+        if (($meta['remember'] ?? false) === true) {
+            $parts[] = __('settings.logs.details.remember');
         }
 
         if (is_array($meta['attached'] ?? null) && is_array($meta['detached'] ?? null)) {
@@ -157,6 +197,13 @@ final class AuditLabels
         $after = is_array($meta['after'] ?? null) ? array_keys($meta['after']) : [];
 
         return array_values(array_unique(array_merge($before, $after)));
+    }
+
+    private static function filterLabel(string $key): string
+    {
+        $translated = 'settings.logs.filter_keys.'.$key;
+
+        return trans()->has($translated) ? __($translated) : $key;
     }
 
     private static function statusLabel(?string $status): string

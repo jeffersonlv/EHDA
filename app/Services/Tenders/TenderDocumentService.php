@@ -81,6 +81,7 @@ class TenderDocumentService
         if ($result['attached'] !== []) {
             $this->audit->log('tenders.documents_attached', $tender, [
                 'documents' => $documents->whereIn('id', $result['attached'])->pluck('uuid')->values()->all(),
+                'names' => $documents->whereIn('id', $result['attached'])->pluck('name')->values()->all(),
             ]);
         }
 
@@ -90,7 +91,7 @@ class TenderDocumentService
     public function detach(Tender $tender, Document $document): void
     {
         if ($tender->generalDocuments()->detach($document->getKey()) > 0) {
-            $this->audit->log('tenders.documents_detached', $tender, ['documents' => [$document->uuid]]);
+            $this->audit->log('tenders.documents_detached', $tender, ['documents' => [$document->uuid], 'names' => [$document->name]]);
         }
     }
 
