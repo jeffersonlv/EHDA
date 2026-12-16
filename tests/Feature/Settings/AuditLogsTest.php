@@ -181,3 +181,19 @@ it('never names a record that belongs to another company', function () {
         ->assertSee('Baixou documento</td>', false)
         ->assertDontSee('Segredo da Empresa B.pdf');
 });
+
+it('shows the counts, status change and field names that the actions record', function () {
+    $admin = companyAdminFor();
+
+    AuditLog::record('tenders.exported', null, ['rows' => 3], $admin);
+    AuditLog::record('tenders.status_changed', $admin->company, ['from' => 'pending', 'to' => 'won'], $admin);
+    AuditLog::record('users.updated', $admin->company, ['before' => ['name' => 'Ana'], 'after' => ['name' => 'Ana Lima']], $admin);
+    AuditLog::record('products.suppliers_synced', $admin->company, ['attached' => ['a', 'b'], 'detached' => ['c']], $admin);
+
+    $this->actingAs($admin)->get(route('settings.logs.index'))
+        ->assertOk()
+        ->assertSee('3 registros</span>', false)
+        ->assertSee('De Pendente para Venceu todos os itens', false)
+        ->assertSee('Campos alterados: name', false)
+        ->assertSee('Vinculados: 2 · Desvinculados: 1', false);
+});

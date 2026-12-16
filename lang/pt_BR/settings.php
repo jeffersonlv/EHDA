@@ -235,6 +235,20 @@ return [
             'companies' => 'Empresa',
             'mcp_tokens' => 'Token de IA',
         ],
+        'details' => [
+            'rows' => '{1} 1 registro|[2,*] :count registros',
+            'items' => '{1} 1 item|[2,*] :count itens',
+            'documents' => '{1} 1 documento|[2,*] :count documentos',
+            'linked' => 'Vinculados: :attached · Desvinculados: :detached',
+            'role_users' => '{1} 1 usuário com este perfil|[2,*] :count usuários com este perfil',
+            'quotes' => '{1} 1 orçamento vinculado|[2,*] :count orçamentos vinculados',
+            'response_days' => 'Respondido em :days dias',
+            'received' => 'Recebida em :date',
+            'status' => 'De :from para :to',
+            'none' => 'nenhuma',
+            'quota' => 'Usado :used de :quota',
+        ],
+
         'actions' => [
             'account_digest_unsubscribed' => 'Cancelou o resumo por e-mail',
             'account_digest_updated' => 'Alterou o resumo por e-mail',

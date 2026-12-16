@@ -59,8 +59,8 @@
                             <td data-label="{{ __('settings.logs.columns.action') }}" class="cell-main">{{ \App\Support\AuditLabels::describe($log, $subjectNames) }}</td>
                             <td data-label="{{ __('settings.logs.columns.subject') }}">{{ \App\Support\AuditLabels::subject($log) }}</td>
                             <td data-label="{{ __('settings.logs.columns.details') }}">
-                                @if ($changed = \App\Support\AuditLabels::changedFields($log))
-                                    <span class="text-sm text-ink-muted">{{ __('settings.logs.changed', ['fields' => $changed]) }}</span>
+                                @if ($detail = \App\Support\AuditLabels::details($log))
+                                    <span class="text-sm text-ink-muted">{{ $detail }}</span>
                                 @else
                                     <span class="text-ink-muted">—</span>
                                 @endif

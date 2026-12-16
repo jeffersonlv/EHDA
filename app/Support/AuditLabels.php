@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\AuditLog;
 use App\Models\Company;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
@@ -77,17 +78,101 @@ final class AuditLabels
     }
 
     /**
-     * Campos alterados em um "updated" (só os nomes; os valores ficam fora da tela).
+     * Detalhe do que foi feito, lido do meta da ação (só contagens, datas, status e nomes de campos;
+     * nunca valores de texto livre). Ex.: "3 registros", "De Pendente para Venceu todos os itens".
      */
-    public static function changedFields(AuditLog $log): ?string
+    public static function details(AuditLog $log): ?string
     {
-        $changes = $log->meta['changes'] ?? null;
+        $meta = $log->meta ?? [];
+        $parts = [];
 
-        if (! is_array($changes) || $changes === []) {
-            return null;
+        $fields = self::changedFields($meta);
+
+        if ($fields !== []) {
+            $parts[] = __('settings.logs.changed', ['fields' => implode(', ', $fields)]);
         }
 
-        return implode(', ', array_keys($changes));
+        if (isset($meta['rows']) && is_numeric($meta['rows'])) {
+            $parts[] = trans_choice('settings.logs.details.rows', (int) $meta['rows'], ['count' => (int) $meta['rows']]);
+        }
+
+        if (is_array($meta['items'] ?? null)) {
+            $parts[] = trans_choice('settings.logs.details.items', count($meta['items']), ['count' => count($meta['items'])]);
+        }
+
+        if (is_array($meta['documents'] ?? null)) {
+            $parts[] = trans_choice('settings.logs.details.documents', count($meta['documents']), ['count' => count($meta['documents'])]);
+        }
+
+        if (is_array($meta['attached'] ?? null) && is_array($meta['detached'] ?? null)) {
+            $parts[] = __('settings.logs.details.linked', ['attached' => count($meta['attached']), 'detached' => count($meta['detached'])]);
+        }
+
+        if (is_int($meta['users'] ?? null)) {
+            $parts[] = trans_choice('settings.logs.details.role_users', $meta['users'], ['count' => $meta['users']]);
+        }
+
+        if (is_int($meta['reasons']['quotes'] ?? null)) {
+            $parts[] = trans_choice('settings.logs.details.quotes', $meta['reasons']['quotes'], ['count' => $meta['reasons']['quotes']]);
+        }
+
+        if (isset($meta['response_days'])) {
+            $parts[] = __('settings.logs.details.response_days', ['days' => $meta['response_days']]);
+        }
+
+        if (isset($meta['received_at'])) {
+            $parts[] = __('settings.logs.details.received', ['date' => CarbonImmutable::parse((string) $meta['received_at'])->format('d/m/Y')]);
+        }
+
+        if ($log->action === 'tenders.status_changed' && array_key_exists('to', $meta)) {
+            $parts[] = __('settings.logs.details.status', [
+                'from' => self::statusLabel($meta['from'] ?? null),
+                'to' => self::statusLabel($meta['to']),
+            ]);
+        }
+
+        if (isset($meta['used_bytes'], $meta['quota_bytes'])) {
+            $parts[] = __('settings.logs.details.quota', [
+                'used' => self::megabytes((int) $meta['used_bytes']),
+                'quota' => self::megabytes((int) $meta['quota_bytes']),
+            ]);
+        }
+
+        return $parts === [] ? null : implode(' · ', $parts);
+    }
+
+    /**
+     * Nomes dos campos alterados: de "updated" (changes) ou de before/after (cadastros e dados da empresa).
+     *
+     * @param  array<string, mixed>  $meta
+     * @return list<string>
+     */
+    private static function changedFields(array $meta): array
+    {
+        if (is_array($meta['changes'] ?? null) && $meta['changes'] !== []) {
+            return array_keys($meta['changes']);
+        }
+
+        $before = is_array($meta['before'] ?? null) ? array_keys($meta['before']) : [];
+        $after = is_array($meta['after'] ?? null) ? array_keys($meta['after']) : [];
+
+        return array_values(array_unique(array_merge($before, $after)));
+    }
+
+    private static function statusLabel(?string $status): string
+    {
+        if ($status === null) {
+            return __('settings.logs.details.none');
+        }
+
+        $key = 'tenders.status.'.$status;
+
+        return trans()->has($key) ? __($key) : $status;
+    }
+
+    private static function megabytes(int $bytes): string
+    {
+        return number_format($bytes / 1048576, 1, ',', '.').' MB';
     }
 
     /**
