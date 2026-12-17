@@ -14,22 +14,25 @@ function csrfToken() {
 
 export function pushOptIn() {
     return {
-        supported: false,
+        unsupported: false,
         subscribed: false,
         busy: false,
         denied: false,
         error: '',
         init() {
-            this.supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-            this.denied = this.supported && Notification.permission === 'denied';
+            this.unsupported = !('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+            this.denied = !this.unsupported && Notification.permission === 'denied';
 
-            if (this.supported) {
+            if (!this.unsupported) {
                 // Estado real deste navegador: a conta pode ter inscrição em outro aparelho.
                 navigator.serviceWorker.getRegistration('/sw.js')
                     .then((registration) => registration?.pushManager.getSubscription())
                     .then((subscription) => { this.subscribed = !!subscription; })
                     .catch(() => {});
             }
+
+            // O bloco nasce escondido no HTML: só aparece quando este código roda de fato.
+            this.$el.hidden = false;
         },
         async enable() {
             this.error = '';

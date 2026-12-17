@@ -39,16 +39,16 @@
     </form>
 
 {{-- ADR-0021: aviso de Web Push neste navegador (não é preferência de e-mail). --}}
-<section class="card mt-6 max-w-[560px]" x-data="pushOptIn" data-vapid="{{ config('webpush.vapid.public_key') }}" data-store-url="{{ route('account.push.store') }}" data-destroy-url="{{ route('account.push.destroy') }}" data-not-configured="{{ __('push.optin.not_configured') }}" data-error="{{ __('push.optin.error') }}">
+<section class="card mt-6 max-w-[560px]" hidden x-data="pushOptIn" data-vapid="{{ config('webpush.vapid.public_key') }}" data-store-url="{{ route('account.push.store') }}" data-destroy-url="{{ route('account.push.destroy') }}" data-not-configured="{{ __('push.optin.not_configured') }}" data-error="{{ __('push.optin.error') }}">
     <div class="card-body flex flex-col gap-3">
         <div>
             <h2 class="font-semibold">{{ __('push.optin.title') }}</h2>
             <p class="text-sm text-ink-muted">{{ __('push.optin.text') }}</p>
         </div>
-        <p x-show="!supported" class="alert alert-warn" role="status"><span>{{ __('push.optin.unsupported') }}</span></p>
+        <p x-show="unsupported" class="alert alert-warn" role="status"><span>{{ __('push.optin.unsupported') }}</span></p>
         <p x-show="denied" class="alert alert-warn" role="status"><span>{{ __('push.optin.denied') }}</span></p>
         <p x-show="error" x-text="error" class="alert alert-warn" role="alert"></p>
-        <div x-show="supported" class="flex flex-wrap gap-2">
+        <div x-show="!unsupported" class="flex flex-wrap gap-2">
             <button type="button" class="btn btn-secondary max-sm:w-full" x-show="!subscribed" x-on:click="enable" x-bind:disabled="busy">{{ __('push.optin.enable') }}</button>
             <button type="button" class="btn btn-secondary max-sm:w-full" x-show="subscribed" x-on:click="disable" x-bind:disabled="busy">{{ __('push.optin.disable') }}</button>
             <form method="POST" action="{{ route('account.push.test') }}" x-show="subscribed">

@@ -46,6 +46,9 @@ jobs:
       - run: vendor/bin/pint --test
       - run: php artisan test
       - run: npx vitest run
+        # laravel-vite-plugin recusa o modo HMR em CI; aqui só rodamos testes de JS, sem servidor.
+        env:
+          LARAVEL_BYPASS_ENV_CHECK: '1'
       - run: composer audit --locked
       - run: npm audit --audit-level=high
 
