@@ -1,5 +1,5 @@
-// ADR-0021: liga e desliga o Web Push deste navegador. Nada aqui envia para serviço externo além do
-// serviço de push do próprio navegador, escolhido pelo navegador, e a inscrição vai só para o EHDA.
+// ADR-0021: liga e desliga o Web Push deste navegador, sem Alpine (script simples, para não depender do ciclo do Alpine).
+// Só vai ao serviço de push do próprio navegador; a inscrição vai só para o EHDA.
 
 function base64UrlToUint8Array(value) {
     const padding = '='.repeat((4 - (value.length % 4)) % 4);
@@ -12,104 +12,137 @@ function csrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 }
 
-export function pushOptIn() {
-    return {
-        unsupported: false,
-        subscribed: false,
-        busy: false,
-        denied: false,
-        error: '',
-        init() {
-            this.unsupported = !('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
-            this.denied = !this.unsupported && Notification.permission === 'denied';
+function initPushOptIn(root) {
+    const el = {
+        unsupported: root.querySelector('[data-push-unsupported]'),
+        denied: root.querySelector('[data-push-denied]'),
+        error: root.querySelector('[data-push-error]'),
+        actions: root.querySelector('[data-push-actions]'),
+        enable: root.querySelector('[data-push-enable]'),
+        disable: root.querySelector('[data-push-disable]'),
+        test: root.querySelector('[data-push-test]'),
+    };
+    const state = { unsupported: false, denied: false, subscribed: false, busy: false, error: '' };
 
-            if (!this.unsupported) {
-                // Estado real deste navegador: a conta pode ter inscrição em outro aparelho.
-                navigator.serviceWorker.getRegistration('/sw.js')
-                    .then((registration) => registration?.pushManager.getSubscription())
-                    .then((subscription) => { this.subscribed = !!subscription; })
-                    .catch(() => {});
-            }
+    function render() {
+        el.unsupported.hidden = !state.unsupported;
+        el.denied.hidden = !state.denied;
+        el.error.hidden = !state.error;
+        el.error.textContent = state.error;
+        el.actions.hidden = state.unsupported;
+        el.enable.hidden = state.subscribed;
+        el.disable.hidden = !state.subscribed;
+        el.enable.disabled = state.busy;
+        el.disable.disabled = state.busy;
+        el.test.hidden = !state.subscribed;
+    }
 
-            // O bloco nasce escondido no HTML: só aparece quando este código roda de fato.
-            this.$el.hidden = false;
-        },
-        async enable() {
-            this.error = '';
-            const key = this.$el.dataset.vapid;
+    function fail(message, reason) {
+        console.error('[avisos de sessão]', reason);
+        state.error = message;
+    }
 
-            if (!key) {
-                this.error = this.$el.dataset.notConfigured;
+    async function currentSubscription() {
+        const registration = await navigator.serviceWorker.getRegistration('/sw.js');
+        return registration ? registration.pushManager.getSubscription() : null;
+    }
+
+    async function enable() {
+        state.error = '';
+        const key = root.dataset.vapid;
+
+        if (!key) {
+            return fail(root.dataset.notConfigured, 'chave VAPID vazia na página');
+        }
+
+        if (Notification.permission === 'denied') {
+            state.denied = true;
+            state.error = root.dataset.clickAgain;
+            return render();
+        }
+
+        state.busy = true;
+        render();
+
+        try {
+            const permission = await Notification.requestPermission();
+
+            if (permission !== 'granted') {
+                state.denied = permission === 'denied';
+                state.error = state.denied ? root.dataset.clickAgain : root.dataset.dismissed;
                 return;
             }
 
-            // Com a permissão já bloqueada, o navegador não mostra o pedido de novo: explica o que fazer.
-            if (Notification.permission === 'denied') {
-                this.denied = true;
-                this.error = this.$el.dataset.clickAgain;
-                return;
+            const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+            await navigator.serviceWorker.ready;
+            const subscription = (await registration.pushManager.getSubscription()) ?? await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: base64UrlToUint8Array(key),
+            });
+
+            const response = await fetch(root.dataset.storeUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
+                body: JSON.stringify(subscription.toJSON()),
+            });
+
+            if (!response.ok) {
+                throw new Error(`store-failed ${response.status}`);
             }
 
-            this.busy = true;
-            try {
-                const permission = await Notification.requestPermission();
+            state.subscribed = true;
+        } catch (e) {
+            fail(root.dataset.error, e);
+        } finally {
+            state.busy = false;
+            render();
+        }
+    }
 
-                if (permission !== 'granted') {
-                    this.denied = permission === 'denied';
-                    this.error = this.denied ? this.$el.dataset.clickAgain : this.$el.dataset.dismissed;
-                    return;
-                }
+    async function disable() {
+        state.error = '';
+        state.busy = true;
+        render();
 
-                const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-                await navigator.serviceWorker.ready;
-                const existing = await registration.pushManager.getSubscription();
-                const subscription = existing ?? await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: base64UrlToUint8Array(key),
-                });
+        try {
+            const subscription = await currentSubscription();
 
-                const response = await fetch(this.$el.dataset.storeUrl, {
-                    method: 'POST',
+            if (subscription) {
+                await fetch(root.dataset.destroyUrl, {
+                    method: 'DELETE',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
-                    body: JSON.stringify(subscription.toJSON()),
+                    body: JSON.stringify({ endpoint: subscription.endpoint }),
                 });
-
-                if (!response.ok) {
-                    throw new Error('store-failed');
-                }
-
-                this.subscribed = true;
-            } catch (e) {
-                console.error('Falha ao ativar o aviso de sessão', e);
-                this.error = this.$el.dataset.error;
-            } finally {
-                this.busy = false;
+                await subscription.unsubscribe();
             }
-        },
-        async disable() {
-            this.error = '';
-            this.busy = true;
-            try {
-                const registration = await navigator.serviceWorker.getRegistration('/sw.js');
-                const subscription = await registration?.pushManager.getSubscription();
 
-                if (subscription) {
-                    await fetch(this.$el.dataset.destroyUrl, {
-                        method: 'DELETE',
-                        credentials: 'same-origin',
-                        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
-                        body: JSON.stringify({ endpoint: subscription.endpoint }),
-                    });
-                    await subscription.unsubscribe();
-                }
+            state.subscribed = false;
+        } catch (e) {
+            fail(root.dataset.error, e);
+        } finally {
+            state.busy = false;
+            render();
+        }
+    }
 
-                this.subscribed = false;
-            } catch (e) {
-                this.error = this.$el.dataset.error;
-            } finally {
-                this.busy = false;
-            }
-        },
-    };
+    el.enable.addEventListener('click', enable);
+    el.disable.addEventListener('click', disable);
+
+    // Estado real deste navegador: a conta pode ter inscrição em outro aparelho.
+    state.unsupported = !('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+    state.denied = !state.unsupported && Notification.permission === 'denied';
+
+    if (!state.unsupported) {
+        currentSubscription()
+            .then((subscription) => { state.subscribed = !!subscription; })
+            .catch((e) => console.error('[avisos de sessão]', e))
+            .finally(render);
+    }
+
+    root.hidden = false;
+    render();
 }
+
+document.querySelectorAll('[data-push-optin]').forEach(initPushOptIn);
