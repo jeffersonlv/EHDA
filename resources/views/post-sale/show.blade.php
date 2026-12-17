@@ -56,7 +56,7 @@
             @endif
         @endcanModule
 
-        <section class="card">
+        <section class="card" id="commitments" data-collapsible x-data="collapsible('commitments')" :data-collapsed="isCollapsed()" x-on:post-sale-reveal.window="reveal($event)">
             <div class="card-header">
                 <div>
                     <h2 class="section-title">{{ __('post_sale.flow.step_note') }}</h2>
@@ -67,6 +67,7 @@
                         <a href="{{ route('tenders.commitment-notes.create', $tender) }}" class="btn btn-primary max-sm:w-full">{{ $tender->commitmentNotes->isEmpty() ? __('post_sale.flow.register') : __('post_sale.flow.new') }}</a>
                     @endcanModule
                 @endif
+                <x-collapse-toggle />
             </div>
             <div class="card-body flex flex-col gap-3">
                 <h3 class="text-sm font-semibold">{{ __('post_sale.flow.coverage_title') }}</h3>
@@ -102,7 +103,7 @@
         </section>
 
         @forelse ($tender->commitmentNotes as $note)
-            <section class="card" id="note-{{ $note->uuid }}">
+            <section class="card" id="note-{{ $note->uuid }}" data-collapsible x-data="collapsible('note-{{ $note->uuid }}')" :data-collapsed="isCollapsed()" x-on:post-sale-reveal.window="reveal($event)">
                 <div class="card-header">
                     <h2 class="section-title">{{ __('post_sale.flow.note_heading', ['number' => $note->number]) }}</h2>
                     <div class="flex flex-wrap gap-2 max-sm:w-full [&>*]:max-sm:flex-1">
@@ -120,6 +121,7 @@
                             </x-confirm-form>
                         @endcanModule
                     </div>
+                    <x-collapse-toggle />
                 </div>
                 <dl class="card-body data-list">
                     <div><dt>{{ __('post_sale.note.number') }}</dt><dd>{{ $note->number }}</dd></div>

@@ -20,7 +20,7 @@
     @endif
 
     {{-- Documentos gerais vinculados --}}
-    <section class="card" x-data="documentPicker" data-label-none="{{ __('tenders.documents.attach_submit') }}" data-label-one="{{ __('tenders.documents.attach_submit_one') }}" data-label-count="{{ __('tenders.documents.attach_submit_count') }}">
+    <section class="card" data-collapsible :data-collapsed="isCollapsed()" x-data="documentPicker" data-label-none="{{ __('tenders.documents.attach_submit') }}" data-label-one="{{ __('tenders.documents.attach_submit_one') }}" data-label-count="{{ __('tenders.documents.attach_submit_count') }}">
         <div class="card-header">
             <div>
                 <h2 class="section-title">{{ __('tenders.documents.general_title', ['count' => $tender->generalDocuments->count()]) }}</h2>
@@ -29,6 +29,7 @@
             @if ($canUpdate && $canSeeGeneral)
                 <button type="button" x-on:click="open" class="btn btn-secondary max-sm:w-full">+ {{ __('tenders.documents.attach') }}</button>
             @endif
+            <x-collapse-toggle />
         </div>
         @error('document_uuids')
             <p class="field-error px-4 sm:px-5">{{ $message }}</p>
@@ -143,9 +144,10 @@
     </section>
 
     {{-- Documentos específicos deste edital --}}
-    <section class="card">
+    <section class="card" data-collapsible x-data="collapsible('documents-specific')" :data-collapsed="isCollapsed()">
         <div class="card-header">
             <h2 class="section-title">{{ __('tenders.documents.specific_title', ['count' => $tender->documents->count()]) }}</h2>
+            <x-collapse-toggle />
         </div>
 
         @if ($tender->documents->isEmpty())

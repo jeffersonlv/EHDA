@@ -196,3 +196,12 @@
         .rtable-wide .cell-actions > div { @apply justify-start; }
     }
 }
+
+/* Sanfona de bloco (ver collapsible em components.js). O cabeçalho sempre aparece; o resto recolhe. */
+[data-collapsible] { scroll-margin-top: 5rem; }
+[data-collapsible][data-collapsed] > :not(.card-header) { display: none; }
+[data-collapsible] .collapse-chevron { transition: transform 150ms ease; }
+[data-collapsible][data-collapsed] .collapse-chevron { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) {
+    [data-collapsible] .collapse-chevron { transition: none; }
+}

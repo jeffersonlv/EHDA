@@ -11,12 +11,13 @@
     // M6a: recebimento não depende de "Margens" (não toca valor de compra).
     $canReceive = $perm->allows(auth()->user(), \App\Enums\Module::PostSale, \App\Enums\PermissionAction::Update);
 @endphp
-<section class="card" id="purchases">
+<section class="card" id="purchases" data-collapsible x-data="collapsible('purchases')" :data-collapsed="isCollapsed()" x-on:post-sale-reveal.window="reveal($event)">
     <div class="card-header">
         <div>
             <h2 class="section-title">{{ __('post_sale.purchase.step_title') }}</h2>
             <p class="text-sm text-ink-muted">{{ __('post_sale.purchase.step_hint') }}</p>
         </div>
+        <x-collapse-toggle />
     </div>
     @if (! $see->financials)
         <div class="card-body">

@@ -902,7 +902,47 @@ export const quickCreate = () => ({
 // Gaveta "Anexar documentos gerais" (<dialog>): abre/fecha, busca local pelo texto de
 // cada item (data-search) e conta os selecionados para o botão "Vincular N documentos"
 // (rótulos em data-label-none / data-label-one / data-label-count com ":count").
+// Sanfona de bloco (CSS em app.css): data-collapsed recolhe tudo após o cabeçalho.
+// reveal() abre o bloco pedido por uma badge antes de a tela rolar até ele.
+export const collapsible = (key) => ({
+    key,
+    expanded: true,
+    isExpanded() {
+        return this.expanded;
+    },
+    isCollapsed() {
+        return !this.expanded;
+    },
+    toggle() {
+        this.expanded = !this.expanded;
+    },
+    reveal(event) {
+        if (event.detail === this.key) {
+            this.expanded = true;
+        }
+    },
+});
+
+// Badges do pós-venda: abrem o bloco e rolam até ele (com reduce-motion respeitado).
+export const postSaleStepper = () => ({
+    jump(event) {
+        const link = event.currentTarget;
+        const id = link.hash.slice(1);
+        if (id === '' || document.getElementById(id) === null) {
+            return;
+        }
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent('post-sale-reveal', { detail: id }));
+        requestAnimationFrame(() => {
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+        });
+        history.replaceState(null, '', link.hash);
+    },
+});
+
 export const documentPicker = () => ({
+    ...collapsible('documents-general'),
     selected: 0,
     term: '',
     open() {

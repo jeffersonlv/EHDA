@@ -7,12 +7,13 @@
     $pp = fn (int $bp) => str_replace(['%', '-'], [' p.p.', '−'], Money::formatPercent($bp));
     $signed = fn (int $cents) => str_replace('-', '−', Money::format($cents));
 @endphp
-<section class="card" id="margins">
+<section class="card" id="margins" data-collapsible x-data="collapsible('margins')" :data-collapsed="isCollapsed()" x-on:post-sale-reveal.window="reveal($event)">
     <div class="card-header">
         <div>
             <h2 class="section-title">{{ __('post_sale.margin.step_title') }}</h2>
             <p class="text-sm text-ink-muted">{{ __('post_sale.margin.step_hint') }}</p>
         </div>
+        <x-collapse-toggle />
     </div>
     @if ($c->grossCount === 0)
         <div class="card-body"><p class="text-sm text-ink-muted">{{ __('post_sale.margin.none') }}</p></div>

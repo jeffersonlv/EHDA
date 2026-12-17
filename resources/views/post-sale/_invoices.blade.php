@@ -7,12 +7,13 @@
     $canInv = fn (\App\Enums\PermissionAction $a) => $perm->allows(auth()->user(), \App\Enums\Module::PostSale, $a);
     $money = fn (string $decimal) => Money::format(Money::toCents($decimal));
 @endphp
-<section class="card" id="invoices">
+<section class="card" id="invoices" data-collapsible x-data="collapsible('invoices')" :data-collapsed="isCollapsed()" x-on:post-sale-reveal.window="reveal($event)">
     <div class="card-header">
         <div>
             <h2 class="section-title">{{ __('post_sale.invoice.step_title') }}</h2>
             <p class="text-sm text-ink-muted">{{ __('post_sale.invoice.step_hint') }}</p>
         </div>
+        <x-collapse-toggle />
     </div>
     @foreach ($tender->commitmentNotes as $note)
         @php $invoice = $note->invoice; @endphp
