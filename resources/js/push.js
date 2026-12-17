@@ -43,12 +43,20 @@ export function pushOptIn() {
                 return;
             }
 
+            // Com a permissão já bloqueada, o navegador não mostra o pedido de novo: explica o que fazer.
+            if (Notification.permission === 'denied') {
+                this.denied = true;
+                this.error = this.$el.dataset.clickAgain;
+                return;
+            }
+
             this.busy = true;
             try {
                 const permission = await Notification.requestPermission();
 
                 if (permission !== 'granted') {
                     this.denied = permission === 'denied';
+                    this.error = this.denied ? this.$el.dataset.clickAgain : this.$el.dataset.dismissed;
                     return;
                 }
 
@@ -73,6 +81,7 @@ export function pushOptIn() {
 
                 this.subscribed = true;
             } catch (e) {
+                console.error('Falha ao ativar o aviso de sessão', e);
                 this.error = this.$el.dataset.error;
             } finally {
                 this.busy = false;

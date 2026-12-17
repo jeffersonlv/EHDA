@@ -39,7 +39,7 @@
     </form>
 
 {{-- ADR-0021: aviso de Web Push neste navegador (não é preferência de e-mail). --}}
-<section class="card mt-6 max-w-[560px]" hidden x-data="pushOptIn" data-vapid="{{ config('webpush.vapid.public_key') }}" data-store-url="{{ route('account.push.store') }}" data-destroy-url="{{ route('account.push.destroy') }}" data-not-configured="{{ __('push.optin.not_configured') }}" data-error="{{ __('push.optin.error') }}">
+<section class="card mt-6 max-w-[560px]" hidden x-data="pushOptIn" data-vapid="{{ config('webpush.vapid.public_key') }}" data-store-url="{{ route('account.push.store') }}" data-destroy-url="{{ route('account.push.destroy') }}" data-not-configured="{{ __('push.optin.not_configured') }}" data-error="{{ __('push.optin.error') }}" data-click-again="{{ __('push.optin.click_again') }}" data-dismissed="{{ __('push.optin.dismissed') }}">
     <div class="card-body flex flex-col gap-3">
         <div>
             <h2 class="font-semibold">{{ __('push.optin.title') }}</h2>

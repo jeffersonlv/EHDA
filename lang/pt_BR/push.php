@@ -17,6 +17,8 @@ return [
         'unsupported' => 'Este navegador não oferece avisos no sistema. No iPhone, o aviso só funciona no iOS recente com o EHDA instalado na tela inicial.',
         'not_configured' => 'Os avisos ainda não estão configurados neste servidor.',
         'error' => 'Não foi possível ativar os avisos agora. Tente de novo.',
+        'click_again' => 'Libere as notificações para este site (cadeado na barra de endereço) e clique em Ativar avisos de novo.',
+        'dismissed' => 'O pedido de permissão foi fechado sem resposta. Clique em Ativar avisos de novo para tentar outra vez.',
         'test' => 'Enviar aviso de teste',
         'test_sent' => 'Aviso de teste enviado. Ele deve aparecer neste aparelho em alguns segundos.',
         'test_none' => 'Ative os avisos neste navegador antes de enviar um teste.',
