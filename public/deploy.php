@@ -32,6 +32,8 @@ define('BASE', dirname(__DIR__));
 define('PHP_BIN', '/opt/alt/php83/usr/bin/php');
 define('ARTISAN', PHP_BIN.' '.BASE.'/artisan');
 define('COMPOSER', $_ENV['DEPLOY_COMPOSER'] ?? '/usr/local/bin/composer');
+// O deploy roda sem HOME definido (PHP via web): o Composer recusa sem HOME ou COMPOSER_HOME.
+define('DEPLOY_HOME', $_ENV['DEPLOY_HOME'] ?? '/home/u671917614');
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 if (! hash_equals($secret, (string) ($_GET['token'] ?? ''))) {
@@ -74,7 +76,7 @@ if (isset($_GET['pull'])) {
     $jobs[] = ['label' => 'git pull',          'result' => run('cd '.BASE.' && git fetch origin main && git reset --hard origin/main')];
 }
 if (isset($_GET['composer'])) {
-    $jobs[] = ['label' => 'composer install',  'result' => run('cd '.BASE.' && '.PHP_BIN.' '.COMPOSER.' install --no-dev --optimize-autoloader --no-interaction --no-progress')];
+    $jobs[] = ['label' => 'composer install',  'result' => run('cd '.BASE.' && HOME='.DEPLOY_HOME.' COMPOSER_HOME='.DEPLOY_HOME.'/.config/composer '.PHP_BIN.' '.COMPOSER.' install --no-dev --optimize-autoloader --no-interaction --no-progress')];
 }
 if (isset($_GET['migrate'])) {
     $jobs[] = ['label' => 'migrate --force',   'result' => artisan('migrate --force')];
