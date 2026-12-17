@@ -28,6 +28,7 @@ function m2RouteInventory(): array
         'tenders.create' => ['GET', false, false],
         'tenders.store' => ['POST', false, false],
         'tenders.show' => ['GET', false, false],
+        'tenders.calendar' => ['GET', false, false],
         'tenders.edit' => ['GET', false, false],
         'tenders.update' => ['PUT', false, false],
         'tenders.destroy' => ['DELETE', false, false],
@@ -148,7 +149,7 @@ it('never shows company B in lists, counters, menu and export of company A (with
     $uris = [
         route('tenders.index'), route('tenders.index', ['q' => 'Brav']), route('tenders.index', ['public_body' => $this->b['publicBody']->uuid]),
         route('tenders.export'), route('tenders.export', ['q' => '22222']), route('tenders.export', ['public_body' => $this->b['publicBody']->uuid]),
-        route('tenders.create'), route('tenders.show', $this->a['tender']), route('tenders.edit', $this->a['tender']),
+        route('tenders.create'), route('tenders.show', $this->a['tender']), route('tenders.edit', $this->a['tender']), route('tenders.calendar', $this->a['tender']),
         route('tenders.documents.index', $this->a['tender']), route('tenders.clarifications', $this->a['tender']), route('dashboard'),
     ];
 

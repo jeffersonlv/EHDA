@@ -11,6 +11,13 @@
     <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="flex min-w-0 flex-col gap-5">
             <section class="card">
+                <div class="card-body flex flex-wrap gap-2">
+                    <a class="btn btn-secondary max-sm:w-full" href="{{ \App\Services\Tenders\TenderCalendar::googleUrl($tender) }}" target="_blank" rel="noopener noreferrer">{{ __('tenders.calendar.google') }}</a>
+                    <a class="btn btn-secondary max-sm:w-full" href="{{ route('tenders.calendar', $tender) }}">{{ __('tenders.calendar.ics') }}</a>
+                </div>
+            </section>
+
+            <section class="card">
                 <div class="card-header"><h2 class="section-title">{{ __('tenders.show.data') }}</h2></div>
                 <dl class="card-body data-list">
                     @if ($canSeePublicBodies)

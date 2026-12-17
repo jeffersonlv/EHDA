@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\TenderCalendarController;
 use App\Http\Controllers\TenderClarificationController;
 use App\Http\Controllers\TenderController;
 use App\Http\Controllers\TenderDocumentController;
@@ -19,6 +20,7 @@ Route::middleware(['auth', 'company'])->prefix('tenders')->name('tenders.')->gro
     Route::get('/create', [TenderController::class, 'create'])->can('create', Tender::class)->name('create');
     Route::post('/', [TenderController::class, 'store'])->can('create', Tender::class)->name('store');
     Route::get('/{tender}', [TenderController::class, 'show'])->can('view', 'tender')->name('show');
+    Route::get('/{tender}/calendar.ics', [TenderCalendarController::class, 'ics'])->can('view', 'tender')->name('calendar');
     Route::get('/{tender}/edit', [TenderController::class, 'edit'])->can('update', 'tender')->name('edit');
     Route::put('/{tender}', [TenderController::class, 'update'])->can('update', 'tender')->name('update');
     Route::delete('/{tender}', [TenderController::class, 'destroy'])->can('delete', 'tender')->name('destroy');

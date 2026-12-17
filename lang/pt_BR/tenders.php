@@ -328,4 +328,11 @@ return [
         'modules_and' => ' e ',
         'general_documents' => '{0} Nenhum documento geral vinculado.|{1} 1 documento geral vinculado. Seu perfil não pode ver Documentações, então nome e arquivo ficam ocultos.|[2,*] :count documentos gerais vinculados. Seu perfil não pode ver Documentações, então nomes e arquivos ficam ocultos.',
     ],
+
+    'calendar' => [
+        'title' => 'Sessão do edital :number',
+        'details' => 'Sessão do edital. Confira o horário e participe pelo portal indicado no cadastro.',
+        'google' => 'Adicionar ao Google Agenda',
+        'ics' => 'Baixar lembrete (Apple Agenda, Outlook)',
+    ],
 ];
