@@ -66,12 +66,14 @@ it('sends one digest built from the dashboard sources, with links, summary and n
     Mail::assertSent(DailyDigest::class, 1);
     Mail::assertSent(DailyDigest::class, function (DailyDigest $mail) use ($admin) {
         $html = $mail->render();
+        // Links assinados trazem hexadecimal aleatório (pode casar com "1851"): o valor de compra é checado fora de href/src.
+        $text = preg_replace('/(href|src)="[^"]*"/i', '', $html);
 
         expect($mail->hasTo($admin->email))->toBeTrue()
             ->and($html)->toContain('SES A')->toContain('PEN A')->toContain('Vencido A')->toContain('EMP A')
             ->toContain('Sessões nos próximos 7 dias')->toContain('Orçamentos')->toContain('/tenders/')
             ->toContain('/digest/unsubscribe/')->toContain('signature=')
-            ->not->toContain('777')->not->toContain('333,33')->not->toContain('1.851')->not->toContain('1851')
+            ->and($text)->not->toContain('777')->not->toContain('333,33')->not->toContain('1.851')->not->toContain('1851')
             ->and($mail->headers()->text['List-Unsubscribe'])->toContain('/digest/unsubscribe/');
 
         return true;
