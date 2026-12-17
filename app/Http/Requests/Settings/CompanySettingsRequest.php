@@ -23,6 +23,7 @@ class CompanySettingsRequest extends FormRequest
             'timezone' => ['required', 'string', Rule::in(DateTimeZone::listIdentifiers())],
             'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9()+\-\s]+$/'],
             'phone_is_whatsapp' => ['nullable', 'boolean'],
+            'input_formatting' => ['nullable', 'boolean'],
         ];
     }
 }
