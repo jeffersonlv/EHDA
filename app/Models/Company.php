@@ -26,7 +26,7 @@ class Company extends Model
      * Chaves de settings aceitas. document_alert_days (M1, ADR-0013) é lido desde o M1;
      * a tela que o edita e o tributo padrão chegam no M6.
      */
-    public const SETTINGS_KEYS = ['timezone', 'document_alert_days'];
+    public const SETTINGS_KEYS = ['timezone', 'document_alert_days', 'input_formatting'];
 
     /**
      * status e settings não são mass-assignable: só por métodos do servidor.
@@ -111,6 +111,14 @@ class Company extends Model
     }
 
     /**
+     * Formatação de moeda e porcentagem nos campos de input (padrão: ligada).
+     */
+    public function inputFormattingEnabled(): bool
+    {
+        return ($this->settings['input_formatting'] ?? true) !== false;
+    }
+
+    /**
      * "Hoje" no fuso da empresa (D7 do M1), à meia-noite.
      */
     public function today(): CarbonImmutable
@@ -142,6 +150,10 @@ class Company extends Model
 
         if (array_key_exists('document_alert_days', $values) && ! self::validAlertDays($values['document_alert_days'])) {
             throw new InvalidArgumentException('Dias de alerta de documentos devem ser um inteiro de 1 a 365.');
+        }
+
+        if (array_key_exists('input_formatting', $values) && ! is_bool($values['input_formatting'])) {
+            throw new InvalidArgumentException('A formatação de campos deve ser verdadeira ou falsa.');
         }
 
         $this->settings = array_merge($this->settings ?? [], $values);

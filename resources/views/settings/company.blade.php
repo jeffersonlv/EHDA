@@ -77,6 +77,13 @@
 
                 <x-form.input name="document_alert_days" type="number" inputmode="numeric" min="1" max="365" :label="__('settings.company.document_alert_days')" :value="old('document_alert_days', $company->documentAlertDays())" required :hint="__('settings.company.document_alert_days_hint')" />
                 <x-form.select name="timezone" :label="__('settings.company.timezone')" required :options="collect($zones)->mapWithKeys(fn ($zone) => [$zone => $zone])->all()" :value="old('timezone', $company->timezone())" />
+                <div class="span-full">
+                    <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
+                        <input type="checkbox" name="input_formatting" value="1" class="checkbox" @checked(old('input_formatting', $company->inputFormattingEnabled()))>
+                        <span>{{ __('settings.company.input_formatting') }}</span>
+                    </label>
+                    <p class="mt-1 text-xs text-ink-muted">{{ __('settings.company.input_formatting_hint') }}</p>
+                </div>
                 <div class="min-w-0">
                     <x-form.input name="phone" type="tel" :label="__('phones.phone')" :value="old('phone', $company->phone)" maxlength="20" autocomplete="off" />
                     <label class="mt-2 inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">

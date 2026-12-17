@@ -19,7 +19,7 @@ it('edits the alert days and timezone of the own company and audits before/after
         ->and($a->company->timezone())->toBe('America/Fortaleza')
         ->and($a->company->name)->not->toBe('Invadida')
         ->and($log->company_id)->toBe($a->company_id)
-        ->and($log->meta['after'])->toBe(['document_alert_days' => 15, 'timezone' => 'America/Fortaleza'])
+        ->and($log->meta['after'])->toBe(['document_alert_days' => 15, 'timezone' => 'America/Fortaleza', 'input_formatting' => false])
         ->and($log->meta['before']['document_alert_days'])->toBe(30)
         ->and(Company::find($b->company_id)->documentAlertDays())->toBe(45)
         ->and(Company::find($b->company_id)->timezone())->toBe('America/Manaus');

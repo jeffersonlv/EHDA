@@ -74,6 +74,10 @@ final class Money
             return '';
         }
 
+        if (! self::inputFormattingEnabled()) {
+            return $decimal;
+        }
+
         if (preg_match('/^(-?)(\d+)(?:\.(\d+))?$/', $decimal, $m) !== 1) {
             return $decimal;
         }
@@ -93,6 +97,21 @@ final class Money
         }
 
         return self::input($decimal);
+    }
+
+    /**
+     * Configuração por empresa (Configurações › Empresa): ligada (padrão) reexibe valores em pt-BR nos campos;
+     * desligada, o campo mostra o decimal como está, para digitar livre. Sem usuário autenticado (fila, CLI), vale o padrão.
+     */
+    public static function inputFormattingEnabled(): bool
+    {
+        if (! app()->bound('auth')) {
+            return true;
+        }
+
+        $company = auth()->user()?->company;
+
+        return $company === null || $company->inputFormattingEnabled();
     }
 
     /**

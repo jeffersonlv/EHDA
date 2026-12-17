@@ -84,8 +84,12 @@ class CompanySettingsController extends Controller
         $this->authorize('manage-company');
 
         $company = $request->user()->company;
-        $before = ['document_alert_days' => $company->documentAlertDays(), 'timezone' => $company->timezone()];
-        $after = ['document_alert_days' => (int) $request->validated('document_alert_days'), 'timezone' => $request->validated('timezone')];
+        $before = ['document_alert_days' => $company->documentAlertDays(), 'timezone' => $company->timezone(), 'input_formatting' => $company->inputFormattingEnabled()];
+        $after = [
+            'document_alert_days' => (int) $request->validated('document_alert_days'),
+            'timezone' => $request->validated('timezone'),
+            'input_formatting' => $request->boolean('input_formatting'),
+        ];
 
         $company->updateSettings($after);
 
