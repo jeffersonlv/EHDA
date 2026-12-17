@@ -8,6 +8,7 @@ use App\Models\PublicBody;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
 use App\Services\Trash\TrashService;
+use App\Support\Cnpj;
 use App\Support\CsvExporter;
 use App\Support\Undo;
 use Illuminate\Http\JsonResponse;
@@ -81,7 +82,10 @@ class PublicBodyController extends Controller
             return response()->json(['uuid' => $publicBody->uuid, 'name' => $publicBody->name], 201);
         }
 
-        return redirect()->route('public-bodies.index')->with('status', __('public_bodies.flash.created'));
+        return $this->redirectWithCnpjWarnings(
+            redirect()->route('public-bodies.index')->with('status', __('public_bodies.flash.created')),
+            $publicBody,
+        );
     }
 
     public function edit(PublicBody $publicBody): View
@@ -103,7 +107,36 @@ class PublicBodyController extends Controller
 
         $publicBody->update($request->validated());
 
-        return redirect()->route('public-bodies.index')->with('status', __('public_bodies.flash.updated'));
+        return $this->redirectWithCnpjWarnings(
+            redirect()->route('public-bodies.index')->with('status', __('public_bodies.flash.updated')),
+            $publicBody,
+        );
+    }
+
+    /**
+     * Avisos de CNPJ (não bloqueiam): dígito verificador inválido e CNPJ já usado em outro órgão da empresa.
+     */
+    private function redirectWithCnpjWarnings(RedirectResponse $redirect, PublicBody $publicBody): RedirectResponse
+    {
+        $cnpj = $publicBody->cnpj;
+
+        if ($cnpj === null) {
+            return $redirect;
+        }
+
+        $warnings = [];
+
+        if (! Cnpj::isValid($cnpj)) {
+            $warnings[] = __('public_bodies.warnings.cnpj_invalid');
+        }
+
+        $other = PublicBody::query()->where('cnpj', $cnpj)->whereKeyNot($publicBody->getKey())->value('name');
+
+        if ($other !== null) {
+            $warnings[] = __('public_bodies.warnings.cnpj_duplicate', ['name' => $other]);
+        }
+
+        return $warnings === [] ? $redirect : $redirect->with('warning', implode(' ', $warnings));
     }
 
     public function destroy(PublicBody $publicBody, DeletionGuard $guard): RedirectResponse

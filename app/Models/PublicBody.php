@@ -15,17 +15,29 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Órgão público: só o nome (A01: a UASG agora é do edital).
+ * Órgão público: nome (A01: a UASG agora é do edital) e dados complementares opcionais.
  */
 class PublicBody extends Model implements GuardsDeletion
 {
     /** @use HasFactory<PublicBodyFactory> */
     use Auditable, BelongsToCompany, HasFactory, HasPublicUuid, SoftDeletes;
 
+    public const SPHERES = ['federal', 'estadual', 'municipal'];
+
+    public const POWERS = ['executivo', 'legislativo', 'judiciario'];
+
+    public const STATES = [
+        'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
+        'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+    ];
+
     /**
      * @var list<string>
      */
-    protected $fillable = ['name'];
+    protected $fillable = [
+        'name', 'cnpj', 'sphere', 'power', 'state', 'city', 'address', 'phone', 'email',
+        'responsible_name', 'responsible_contact', 'purchase_portal', 'notes',
+    ];
 
     public function tenders(): HasMany
     {
@@ -47,6 +59,8 @@ class PublicBody extends Model implements GuardsDeletion
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        return Search::apply($query, ['name'], $filters['q'] ?? null);
+        return Search::apply($query, ['name'], $filters['q'] ?? null)
+            ->when($filters['sphere'] ?? null, fn (Builder $q, string $sphere) => $q->where('sphere', $sphere))
+            ->when($filters['state'] ?? null, fn (Builder $q, string $state) => $q->where('state', $state));
     }
 }

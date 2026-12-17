@@ -246,17 +246,21 @@ return [
 
         'public_bodies' => [
             'title' => 'Órgãos públicos',
-            'about' => 'Cadastro dos órgãos públicos e UASGs para os quais a empresa vende.',
+            'about' => 'Cadastro dos órgãos públicos para os quais a empresa vende.',
             'can_do' => [
-                'Cadastrar o órgão com nome e UASG.',
-                'Pesquisar órgãos já cadastrados.',
+                'Cadastrar o órgão com o nome.',
+                'Pesquisar órgãos já cadastrados e filtrar por esfera e UF.',
             ],
         ],
         'public_bodies_form' => [
             'title' => 'Órgão público',
-            'about' => 'Dados do órgão público que aparece nos editais.',
+            'about' => 'Dados do órgão público que aparece nos editais. Só o nome é obrigatório; os dados complementares são opcionais.',
             'can_do' => [
-                'Informar nome, UASG e esfera.',
+                'Informar o nome e, se quiser, os dados complementares: CNPJ, esfera, poder, UF, cidade, endereço, contatos e responsável.',
+                'Ver um aviso se o CNPJ já estiver em outro órgão ou tiver dígito verificador inválido; o cadastro é salvo mesmo assim.',
+            ],
+            'prompts' => [
+                'Pesquise na internet sobre [nome do órgão] e traga todos os dados que possam ser cadastrados no sistema. Mostre antes para eu revisar; só cadastre depois que eu confirmar.',
             ],
         ],
 

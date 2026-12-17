@@ -36,7 +36,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `roles` | id, uuid, company_id, name, description, is_system_admin | Perfis da empresa; Admin, Gestor, Operador criados por padrão (ADR-0012) |
 | `role_permissions` | role_id, module, action | `action` ∈ view, create, update, delete, export |
 | `user_permission_overrides` | user_id, module, action, effect (`allow`, `deny`) | Ajuste individual sobre o perfil |
-| `public_bodies` | id, uuid, company_id, name, uasg, buying_unit | Órgão público (ADR-0013: um por UASG, a confirmar) |
+| `public_bodies` | id, uuid, company_id, name, cnpj, sphere, power, state, city, address, phone, email, responsible_name, responsible_contact, purchase_portal, notes | Órgão público: nome obrigatório; dados complementares opcionais (CNPJ só avisa, nunca bloqueia). UASG fica no edital (A01) |
 | `segments` | id, uuid, company_id, name | |
 | `products` | id, uuid, company_id, segment_id, name, type (`product`, `service`), unit, description, specification | Termo de referência |
 | `suppliers` | id, uuid, company_id, name, legal_name, cnpj, active | |

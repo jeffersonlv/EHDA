@@ -684,6 +684,28 @@ export const selectPicker = (select, doc = globalThis.document) => ({
     },
 });
 
+// Máscara do CNPJ (x-cnpj-mask): 00.000.000/0000-00, em maiúsculas (CNPJ alfanumérico). Só formata;
+// a validação e o aviso de CNPJ repetido ficam no servidor (Cnpj::isValid), que não bloqueia o cadastro.
+export const formatCnpjMask = (value) => {
+    const clean = String(value).toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 14);
+    let out = clean.slice(0, 2);
+    if (clean.length > 2) out += '.' + clean.slice(2, 5);
+    if (clean.length > 5) out += '.' + clean.slice(5, 8);
+    if (clean.length > 8) out += '/' + clean.slice(8, 12);
+    if (clean.length > 12) out += '-' + clean.slice(12, 14);
+    return out;
+};
+
+export const cnpjMaskDirective = (el, _value, { cleanup }) => {
+    const apply = () => {
+        const masked = formatCnpjMask(el.value);
+        if (el.value !== masked) el.value = masked;
+    };
+    apply();
+    el.addEventListener('input', apply);
+    cleanup(() => el.removeEventListener('input', apply));
+};
+
 // Diretiva do Alpine: <select x-picker>. Não cria escopo, então x-ref/x-on do select seguem valendo.
 export const pickerDirective = (el, _value, { cleanup }) => {
     const picker = selectPicker(el);

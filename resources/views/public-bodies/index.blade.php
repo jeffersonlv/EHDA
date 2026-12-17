@@ -19,6 +19,24 @@
                 <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
                 <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __('public_bodies.search_placeholder') }}">
             </div>
+            <div>
+                <label for="sphere" class="field-label">{{ __('public_bodies.filters.sphere') }}</label>
+                <select x-picker id="sphere" name="sphere" class="input">
+                    <option value="">{{ __('public_bodies.filters.all_spheres') }}</option>
+                    @foreach (\App\Models\PublicBody::SPHERES as $sphere)
+                        <option value="{{ $sphere }}" @selected(($filters['sphere'] ?? null) === $sphere)>{{ __('public_bodies.options.sphere.'.$sphere) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="state" class="field-label">{{ __('public_bodies.filters.state') }}</label>
+                <select x-picker id="state" name="state" class="input">
+                    <option value="">{{ __('public_bodies.filters.all_states') }}</option>
+                    @foreach (\App\Models\PublicBody::STATES as $state)
+                        <option value="{{ $state }}" @selected(($filters['state'] ?? null) === $state)>{{ $state }}</option>
+                    @endforeach
+                </select>
+            </div>
             <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
             @if ($filters !== [])
                 <a href="{{ route('public-bodies.index') }}" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.clear') }}</a>
