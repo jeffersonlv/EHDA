@@ -28,6 +28,9 @@ Schedule::command('ehda:refresh-tender-status')->everyMinute()->withoutOverlappi
 // Antes do queue:work para o job sair no mesmo minuto.
 Schedule::command('ehda:send-digests')->everyMinute()->withoutOverlapping(5);
 
+// ADR-0021: aviso de Web Push quando a sessão de um edital da empresa está perto (um por usuário e edital).
+Schedule::command('ehda:send-tender-reminders')->everyMinute()->withoutOverlapping(5);
+
 // A06a: histórico do financeiro. Suspensão automática de assinatura manual todo dia; fotografia do mês fechado no dia 1.
 Schedule::command('ehda:finance-events')->dailyAt('00:30')->withoutOverlapping();
 Schedule::command('ehda:finance-snapshot')->monthlyOn(1, '01:00')->withoutOverlapping();

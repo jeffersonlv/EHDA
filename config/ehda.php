@@ -141,4 +141,17 @@ return [
         ['route' => 'admin.plans.index', 'label' => 'plans.limits.nav', 'icon' => 'settings', 'bottom' => true, 'module' => null],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Avisos de sessão por Web Push (ADR-0021)
+    |--------------------------------------------------------------------------
+    |
+    | lead_hours: quantas horas antes da sessão o aviso sai. As chaves VAPID ficam em config/webpush.php.
+    |
+    */
+
+    'push' => [
+        'lead_hours' => (int) env('EHDA_PUSH_LEAD_HOURS', 2),
+    ],
+
 ];

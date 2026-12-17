@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\AlertPreferencesController;
 use App\Http\Controllers\Account\DigestUnsubscribeController;
 use App\Http\Controllers\Account\PasswordController;
+use App\Http\Controllers\Account\PushSubscriptionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
@@ -44,6 +45,10 @@ Route::middleware('auth')->prefix('account')->group(function () {
 Route::middleware(['auth', 'company'])->prefix('account')->group(function () {
     Route::get('/alerts', [AlertPreferencesController::class, 'edit'])->name('account.alerts.edit');
     Route::put('/alerts', [AlertPreferencesController::class, 'update'])->name('account.alerts.update');
+
+    // ADR-0021: inscrição de Web Push do próprio navegador. O usuário vem da sessão; o endpoint é só do usuário logado.
+    Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:30,1')->name('account.push.store');
+    Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:30,1')->name('account.push.destroy');
 });
 
 // Cancelar o resumo diário pelo link do e-mail: URL assinada, sem login, só desliga o resumo do usuário do link.

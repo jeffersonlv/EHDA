@@ -18,6 +18,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use LogicException;
+use NotificationChannels\WebPush\HasPushSubscriptions;
 
 /**
  * Usuário do EHDA.
@@ -32,7 +33,7 @@ use LogicException;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasPublicUuid, Notifiable;
+    use HasFactory, HasPublicUuid, HasPushSubscriptions, Notifiable;
 
     /**
      * company_id, role_id, is_platform_admin e active nunca são mass-assignable.

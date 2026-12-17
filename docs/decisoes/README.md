@@ -33,3 +33,4 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | [0018](0018-stripe-pausado-e-ultimo-modulo.md) | Stripe (A04b) pausado e último módulo | Aceita |
 | [0019](0019-mcp-com-token-pessoal-e-escrita-em-duas-etapas.md) | MCP com token pessoal e escrita em duas etapas | Aceita |
 | [0020](0020-oauth-no-mcp-para-chatgpt.md) | OAuth 2.1 no MCP para conectar o ChatGPT (A07) | Aceita |
+| [0021](0021-avisos-web-push-de-sessao.md) | Avisos de sessão por Web Push | Aceita |
