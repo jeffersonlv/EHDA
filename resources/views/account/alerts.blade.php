@@ -51,6 +51,10 @@
         <div x-show="supported" class="flex flex-wrap gap-2">
             <button type="button" class="btn btn-secondary max-sm:w-full" x-show="!subscribed" x-on:click="enable" x-bind:disabled="busy">{{ __('push.optin.enable') }}</button>
             <button type="button" class="btn btn-secondary max-sm:w-full" x-show="subscribed" x-on:click="disable" x-bind:disabled="busy">{{ __('push.optin.disable') }}</button>
+            <form method="POST" action="{{ route('account.push.test') }}" x-show="subscribed">
+                @csrf
+                <button type="submit" class="btn btn-secondary max-sm:w-full">{{ __('push.optin.test') }}</button>
+            </form>
         </div>
     </div>
 </section>

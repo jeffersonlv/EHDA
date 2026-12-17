@@ -5,6 +5,7 @@ use App\Models\Company;
 use App\Models\Tender;
 use App\Models\TenderPushReminder;
 use App\Models\User;
+use App\Notifications\PushTestNotification;
 use App\Notifications\TenderSessionSoon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
@@ -128,6 +129,28 @@ it('não envia nada sem chaves VAPID', function () {
     $user->updatePushSubscription('https://push.example.test/send/sem', 'k', 't');
 
     $this->artisan('ehda:send-tender-reminders')->assertSuccessful();
+
+    Notification::assertNothingSent();
+});
+
+it('envia um aviso de teste só para as inscrições do próprio usuário', function () {
+    $company = Company::factory()->create();
+    $outra = Company::factory()->create();
+    $user = User::factory()->create(['company_id' => $company->id]);
+    $vizinho = User::factory()->create(['company_id' => $outra->id]);
+    $user->updatePushSubscription('https://push.example.test/send/teste', 'k', 't');
+
+    $this->actingAs($user)->post(route('account.push.test'))->assertSessionHas('status');
+
+    Notification::assertSentTo($user, PushTestNotification::class);
+    Notification::assertNotSentTo($vizinho, PushTestNotification::class);
+});
+
+it('avisa quando o usuário ainda não tem inscrição para testar', function () {
+    $company = Company::factory()->create();
+    $user = User::factory()->create(['company_id' => $company->id]);
+
+    $this->actingAs($user)->post(route('account.push.test'))->assertSessionHas('error');
 
     Notification::assertNothingSent();
 });

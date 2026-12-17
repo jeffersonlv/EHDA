@@ -49,6 +49,7 @@ Route::middleware(['auth', 'company'])->prefix('account')->group(function () {
     // ADR-0021: inscrição de Web Push do próprio navegador. O usuário vem da sessão; o endpoint é só do usuário logado.
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:30,1')->name('account.push.store');
     Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:30,1')->name('account.push.destroy');
+    Route::post('/push-subscriptions/test', [PushSubscriptionController::class, 'test'])->middleware('throttle:10,1')->name('account.push.test');
 });
 
 // Cancelar o resumo diário pelo link do e-mail: URL assinada, sem login, só desliga o resumo do usuário do link.
