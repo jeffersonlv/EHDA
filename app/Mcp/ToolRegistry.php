@@ -5,6 +5,7 @@ namespace App\Mcp;
 use App\Mcp\Tools\AddSupplierContactTool;
 use App\Mcp\Tools\AnswerQuoteTool;
 use App\Mcp\Tools\BillingAnalyticsTool;
+use App\Mcp\Tools\CompareQuotesTool;
 use App\Mcp\Tools\CreateCommitmentNoteTool;
 use App\Mcp\Tools\CreatePublicBodyTool;
 use App\Mcp\Tools\CreateSupplierTool;
@@ -57,6 +58,7 @@ class ToolRegistry
             app(UpdateTenderTool::class),
             app(RequestQuotesTool::class),
             app(ListQuotesTool::class),
+            app(CompareQuotesTool::class),
             app(UpdateSupplierTool::class),
         ];
     }
