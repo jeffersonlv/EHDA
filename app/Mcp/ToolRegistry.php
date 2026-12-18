@@ -13,6 +13,7 @@ use App\Mcp\Tools\CreateSupplierTool;
 use App\Mcp\Tools\CreateTenderTool;
 use App\Mcp\Tools\DashboardSummaryTool;
 use App\Mcp\Tools\GetTenderTool;
+use App\Mcp\Tools\InformTenderResultsTool;
 use App\Mcp\Tools\ListDocumentsTool;
 use App\Mcp\Tools\ListPendingQuotesTool;
 use App\Mcp\Tools\ListPriceSimulationsTool;
@@ -31,6 +32,7 @@ use App\Mcp\Tools\SimulatePriceTool;
 use App\Mcp\Tools\UpdateDocumentTool;
 use App\Mcp\Tools\UpdatePriceSimulationTool;
 use App\Mcp\Tools\UpdatePublicBodyTool;
+use App\Mcp\Tools\UpdateSupplierContactTool;
 use App\Mcp\Tools\UpdateSupplierTool;
 use App\Mcp\Tools\UpdateTenderTool;
 
@@ -73,7 +75,9 @@ class ToolRegistry
             app(UpdateDocumentTool::class),
             app(SetPurchaseReceivedTool::class),
             app(SaveInvoiceTool::class),
+            app(InformTenderResultsTool::class),
             app(UpdateSupplierTool::class),
+            app(UpdateSupplierContactTool::class),
         ];
     }
 
