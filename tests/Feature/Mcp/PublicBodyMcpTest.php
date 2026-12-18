@@ -4,8 +4,8 @@ use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionEffect;
 use App\Models\AuditLog;
-use App\Models\Company;
 use App\Models\PublicBody;
+use App\Models\User;
 use App\Services\Mcp\McpTokenService;
 use App\Services\Permissions\PermissionManager;
 use Carbon\CarbonImmutable;
@@ -17,7 +17,7 @@ require_once __DIR__.'/McpHelpers.php';
 | isolamento entre empresas (404 para uuid de outra empresa) e permissão checada na confirmação.
 */
 
-function publicBodyWriteToken(\App\Models\User $user): string
+function publicBodyWriteToken(User $user): string
 {
     return app(McpTokenService::class)->issue($user, 'Escrita', CarbonImmutable::now('UTC')->addDay(), 'write')['plain'];
 }
@@ -92,13 +92,14 @@ it('refuses a duplicate name in the same company but accepts it in another compa
     $company = iaCompany();
     $other = iaCompany();
     $token = publicBodyWriteToken(companyAdminFor($company));
+    $otherToken = publicBodyWriteToken(companyAdminFor($other));
     PublicBody::factory()->create(['company_id' => $company->getKey(), 'name' => 'Prefeitura de Gama']);
     PublicBody::factory()->create(['company_id' => $other->getKey(), 'name' => 'Prefeitura de Delta']);
 
     $duplicate = toolCall($token, 'create_public_body', ['name' => 'Prefeitura de Gama']);
     expect($duplicate->json('result.isError'))->toBeTrue();
 
-    $otherCompany = toolCall(publicBodyWriteToken(companyAdminFor($other)), 'create_public_body', ['name' => 'Prefeitura de Gama']);
+    $otherCompany = toolCall($otherToken, 'create_public_body', ['name' => 'Prefeitura de Gama']);
     expect(publicBodyPreview($otherCompany)['status'])->toBe('previa');
 });
 
@@ -109,7 +110,7 @@ it('keeps a CNPJ warning as a notice in the preview and still allows saving', fu
     $preview = publicBodyPreview(toolCall($token, 'create_public_body', ['name' => 'Prefeitura de Épsilon', 'cnpj' => '11.222.333/0001-00']));
 
     expect($preview['previa']['avisos'])->toHaveCount(1)
-        ->and($preview['previa']['cnpj'])->toBe('11222333000100');
+        ->and($preview['previa']['fields']['cnpj'])->toBe('11222333000100');
 
     $confirmed = publicBodyConfirm($token, $preview['preview_id']);
     expect($confirmed->json('result.isError'))->toBeFalse();
@@ -181,23 +182,22 @@ it('refuses an update with no field to change', function () {
     expect($response->json('result.isError'))->toBeTrue();
 });
 
-it('refuses create and update from a user without the permission, at confirmation too', function () {
+it('refuses create from a user without the permission, and refuses a confirmation after the permission is lost', function () {
     $company = iaCompany();
     $manager = app(PermissionManager::class);
-    $user = memberFor($company, 'operator');
-    $manager->setOverride($user, Module::PublicBodies, PermissionAction::Create, PermissionEffect::Deny);
-    $token = publicBodyWriteToken($user);
+    $denied = memberFor($company, 'operator');
+    $manager->setOverride($denied, Module::PublicBodies, PermissionAction::Create, PermissionEffect::Deny);
 
-    expect(toolCall($token, 'create_public_body', ['name' => 'Prefeitura de Lambda'])->json('result.isError'))->toBeTrue()
+    expect(toolCall(publicBodyWriteToken($denied), 'create_public_body', ['name' => 'Prefeitura de Lambda'])->json('result.isError'))->toBeTrue()
         ->and(PublicBody::query()->withoutGlobalScope('company')->count())->toBe(0);
 
-    // Prévia feita antes da perda da permissão não grava: a permissão é checada de novo na confirmação.
-    $admin = companyAdminFor($company);
-    $adminToken = publicBodyWriteToken($admin);
-    $preview = publicBodyPreview(toolCall($adminToken, 'create_public_body', ['name' => 'Prefeitura de Mu']));
-    $manager->setOverride($admin, Module::PublicBodies, PermissionAction::Create, PermissionEffect::Deny);
+    // Prévia feita com a permissão; a permissão some antes da confirmação: nada grava.
+    $user = memberFor($company, 'operator');
+    $token = publicBodyWriteToken($user);
+    $preview = publicBodyPreview(toolCall($token, 'create_public_body', ['name' => 'Prefeitura de Mu']));
+    $manager->setOverride($user, Module::PublicBodies, PermissionAction::Create, PermissionEffect::Deny);
 
-    expect(publicBodyConfirm($adminToken, $preview['preview_id'])->json('result.isError'))->toBeTrue()
+    expect(publicBodyConfirm($token, $preview['preview_id'])->json('result.isError'))->toBeTrue()
         ->and(PublicBody::query()->withoutGlobalScope('company')->where('name', 'Prefeitura de Mu')->exists())->toBeFalse();
 });
 

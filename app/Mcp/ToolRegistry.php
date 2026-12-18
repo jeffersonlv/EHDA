@@ -19,8 +19,8 @@ use App\Mcp\Tools\McpTool;
 use App\Mcp\Tools\PingTool;
 use App\Mcp\Tools\PostSaleMarginsTool;
 use App\Mcp\Tools\SimulatePriceTool;
-use App\Mcp\Tools\UpdateSupplierTool;
 use App\Mcp\Tools\UpdatePublicBodyTool;
+use App\Mcp\Tools\UpdateSupplierTool;
 
 /**
  * Catálogo das ferramentas expostas pelo MCP: leitura para todo token; escrita (McpWriteTool) só para token com
