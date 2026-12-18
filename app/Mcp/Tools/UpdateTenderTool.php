@@ -21,6 +21,8 @@ class UpdateTenderTool extends BaseTool implements McpWriteTool
 {
     private const TEXT_MAX = ['number' => 40, 'object' => 2000, 'portal' => 190, 'clarification' => 10000];
 
+    private const MAX_ITEMS = 300;
+
     public function name(): string
     {
         return 'update_tender';
@@ -46,6 +48,23 @@ class UpdateTenderTool extends BaseTool implements McpWriteTool
                 'object' => ['type' => 'string', 'maxLength' => 2000],
                 'portal' => ['type' => 'string', 'maxLength' => 190],
                 'clarification' => ['type' => 'string', 'maxLength' => 10000],
+                'items' => [
+                    'type' => 'array', 'minItems' => 1, 'maxItems' => 300,
+                    'description' => 'Lista completa de itens. Com uuid, altera o item existente; sem uuid, cria. Item ausente sai (se não tiver nota, orçamento ou simulação).',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'uuid' => ['type' => 'string'],
+                            'number' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 9999],
+                            'product' => ['type' => 'string', 'description' => 'uuid do produto.'],
+                            'quantity' => ['type' => 'string', 'description' => 'Ex.: "2.500".'],
+                            'unit' => ['type' => 'string', 'maxLength' => 30],
+                            'reference_price' => ['type' => 'string', 'description' => 'Ex.: "17.90". Opcional.'],
+                        ],
+                        'required' => ['number', 'product', 'quantity'],
+                        'additionalProperties' => false,
+                    ],
+                ],
             ],
             'required' => ['uuid'],
             'additionalProperties' => false,
@@ -72,6 +91,10 @@ class UpdateTenderTool extends BaseTool implements McpWriteTool
 
         if (array_key_exists('public_body', $args)) {
             $changes['public_body'] = is_string($args['public_body']) ? $args['public_body'] : null;
+        }
+
+        if (array_key_exists('items', $args)) {
+            $changes['items'] = $this->itemRows($args['items']);
         }
 
         $sessionKeys = array_intersect(['session_date', 'session_time'], array_keys($args));
@@ -109,6 +132,10 @@ class UpdateTenderTool extends BaseTool implements McpWriteTool
             throw ValidationException::withMessages(['session_date' => 'A sessão precisa ser no futuro.']);
         }
 
+        if (isset($changes['items'])) {
+            $data['items'] = $changes['items'];
+        }
+
         return ['uuid' => $tender->uuid, 'changes' => $data];
     }
 
@@ -135,7 +162,7 @@ class UpdateTenderTool extends BaseTool implements McpWriteTool
             'portal' => array_key_exists('portal', $changes) ? $changes['portal'] : $tender->portal,
             'clarification' => array_key_exists('clarification', $changes) ? $changes['clarification'] : $tender->clarification,
             'session_at' => isset($changes['session_at']) ? CarbonImmutable::parse($changes['session_at'])->utc() : $tender->session_at,
-            'items' => $items,
+            'items' => $changes['items'] ?? $items,
         ];
 
         app(TenderService::class)->save($tender, $data, $user);
@@ -146,6 +173,33 @@ class UpdateTenderTool extends BaseTool implements McpWriteTool
     public function run(array $args, User $user, Company $company): array
     {
         throw new \LogicException('Ferramenta de escrita: use prepare() e confirm_action.');
+    }
+
+    /**
+     * Itens enviados pelo usuário, no formato do TenderService (uuid opcional; quantidade e preço com ponto).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function itemRows(mixed $items): array
+    {
+        $rows = Validator::make(['items' => $items], [
+            'items' => ['required', 'array', 'min:1', 'max:'.self::MAX_ITEMS],
+            'items.*.uuid' => ['nullable', 'uuid'],
+            'items.*.number' => ['required', 'integer', 'min:1', 'max:9999', 'distinct'],
+            'items.*.product' => ['required', 'uuid'],
+            'items.*.quantity' => ['required', 'string', 'regex:/^\d{1,7}(\.\d{1,3})?$/'],
+            'items.*.unit' => ['nullable', 'string', 'max:30'],
+            'items.*.reference_price' => ['nullable', 'string', 'regex:/^\d{1,8}(\.\d{1,2})?$/'],
+        ])->validate()['items'];
+
+        return array_values(array_map(fn (array $row) => [
+            'uuid' => $row['uuid'] ?? null,
+            'number' => (int) $row['number'],
+            'product' => $row['product'],
+            'quantity' => $row['quantity'],
+            'unit' => isset($row['unit']) && trim((string) $row['unit']) !== '' ? trim((string) $row['unit']) : null,
+            'reference_price' => isset($row['reference_price']) && $row['reference_price'] !== '' ? $row['reference_price'] : null,
+        ], $rows));
     }
 
     /** Edital da empresa do token; outro retorna "não encontrado". */
