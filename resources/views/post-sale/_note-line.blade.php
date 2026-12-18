@@ -30,7 +30,7 @@
         @php $id = "item-{$index}-quantity"; $message = $err('quantity'); @endphp
         <div class="min-w-0">
             <label for="{{ $id }}" class="field-label sm:sr-only">{{ __('post_sale.note.quantity') }} <span class="field-required" aria-hidden="true">*</span></label>
-            <input id="{{ $id }}" name="items[{{ $index }}][quantity]" type="text" inputmode="decimal" maxlength="20" autocomplete="off" value="{{ $row['quantity'] ?? '' }}" class="input tabular-nums" required data-quantity
+            <input id="{{ $id }}" name="items[{{ $index }}][quantity]" type="text" inputmode="decimal" data-decimals="3" maxlength="20" autocomplete="off" value="{{ $row['quantity'] ?? '' }}" class="input tabular-nums" required data-quantity
                    @if ($message) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
             @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
         </div>
