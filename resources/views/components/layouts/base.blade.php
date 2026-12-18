@@ -15,7 +15,7 @@
     <title>{{ isset($title) ? $title.' · ' : '' }}{{ __('app.name') }}</title>
     @vite(['resources/css/fonts.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen overflow-x-hidden bg-canvas text-ink antialiased {{ $bodyClass }}">
+<body class="min-h-screen overflow-x-hidden bg-canvas text-ink antialiased {{ $bodyClass }}" data-input-formatting="{{ \App\Support\Money::inputFormattingEnabled() ? '1' : '0' }}">
     <x-support-banner />
     {{ $slot }}
 </body>

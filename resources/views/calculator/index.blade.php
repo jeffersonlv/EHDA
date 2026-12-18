@@ -97,7 +97,7 @@
                 <x-form.input name="margin_pct" :label="__('price_simulations.margin_pct').' (%)'" :value="$field('margin_pct')" inputmode="decimal" autocomplete="off" required x-on:input="recalc" :hint="__('price_simulations.tax_margin_hint')" />
                 <p class="field-error sm:col-span-2 lg:col-span-1" role="alert" x-bind:hidden="noError" x-text="error" @if (! $errors->any()) hidden @endif></p>
                 <x-form.input name="reference_price" :label="__('price_simulations.reference_price')" :value="$field('reference_price')" inputmode="decimal" autocomplete="off" x-on:input="recalc" :hint="__('price_simulations.reference_price_help')" class="sm:col-span-2 lg:col-span-1" />
-                <x-form.input name="quantity" :label="__('price_simulations.quantity')" :value="$field('quantity')" inputmode="decimal" autocomplete="off" required x-on:input="recalc" />
+                <x-form.input name="quantity" :label="__('price_simulations.quantity')" :value="$field('quantity')" inputmode="decimal" data-decimals="3" autocomplete="off" required x-on:input="recalc" />
             </div>
         </section>
 

@@ -61,7 +61,7 @@
                 @if (! $item)
                     <div class="filter-field sm:w-40">
                         <label for="quantity" class="field-label">{{ __('quotes.compare.quantity') }}</label>
-                        <input id="quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" class="input" value="{{ Money::inputTrim($quantityInput) }}" placeholder="{{ $quantityLabel ?? '' }}">
+                        <input id="quantity" name="quantity" type="text" inputmode="decimal" data-decimals="3" autocomplete="off" class="input" value="{{ Money::inputTrim($quantityInput) }}" placeholder="{{ $quantityLabel ?? '' }}">
                     </div>
                 @endif
                 <div class="filter-field sm:w-48">

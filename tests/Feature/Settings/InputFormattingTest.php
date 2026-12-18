@@ -50,3 +50,12 @@ it('rejects a non-boolean input_formatting value', function () {
     $this->actingAs($a)->put(route('settings.company.update'), ['document_alert_days' => 30, 'timezone' => 'America/Sao_Paulo', 'input_formatting' => 'talvez'])
         ->assertSessionHasErrors('input_formatting');
 });
+
+it('tells the browser whether live typing formatting is on, per company', function () {
+    $a = companyAdminFor();
+    $b = companyAdminFor();
+    $a->company->updateSettings(['input_formatting' => false]);
+
+    $this->actingAs($a)->get(route('settings.company.edit'))->assertSee('data-input-formatting="0"', false);
+    $this->actingAs($b)->get(route('settings.company.edit'))->assertSee('data-input-formatting="1"', false);
+});

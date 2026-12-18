@@ -706,6 +706,63 @@ export const cnpjMaskDirective = (el, _value, { cleanup }) => {
     cleanup(() => el.removeEventListener('input', apply));
 };
 
+// Máscara de moeda e porcentagem enquanto digita (campos com inputmode="decimal", ligada por empresa).
+// Padrão pt-BR: "." é milhar e "," é decimal. Um "." seguido de 1 a 2 dígitos no fim vira decimal ("12.5" → "12,5").
+// Casas decimais: 2 por padrão; campos de quantidade trazem data-decimals="3". Só formata; o servidor valida tudo.
+export const formatDecimalTyping = (raw, decimals = 2) => {
+    const text = String(raw ?? '').replace(/\s+/g, '');
+    const negative = text.startsWith('-');
+    const digits = text.replace(/[^0-9.,]/g, '');
+    if (digits === '') {
+        return negative ? '-' : '';
+    }
+    let intPart;
+    let fracPart = null;
+    const comma = digits.lastIndexOf(',');
+    if (comma !== -1) {
+        intPart = digits.slice(0, comma).replace(/[.,]/g, '');
+        fracPart = digits.slice(comma + 1).replace(/[.,]/g, '');
+    } else {
+        const dot = digits.lastIndexOf('.');
+        const frac = dot === -1 ? '' : digits.slice(dot + 1);
+        const isDecimal = dot !== -1 && digits.indexOf('.') === dot && frac.length <= decimals && (frac.length > 0 || dot === digits.length - 1);
+        if (isDecimal) {
+            intPart = digits.slice(0, dot).replace(/\./g, '');
+            fracPart = frac;
+        } else {
+            intPart = digits.replace(/\./g, '');
+        }
+    }
+    intPart = intPart.replace(/^0+(?=\d)/, '');
+    if (intPart === '' && fracPart !== null) {
+        intPart = '0';
+    }
+    let out = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    if (fracPart !== null) {
+        out += ',' + fracPart.slice(0, decimals);
+    }
+    return (negative ? '-' : '') + out;
+};
+
+// Liga a máscara a todos os campos decimais. Ouve na fase de captura, antes dos x-on:input das telas
+// (a calculadora lê o valor já formatado). Só age se o <body> trouxer data-input-formatting="1".
+export const initDecimalMask = (doc = document) => {
+    doc.addEventListener('input', (event) => {
+        const el = event.target;
+        if (!(el instanceof HTMLInputElement) || el.getAttribute('inputmode') !== 'decimal') {
+            return;
+        }
+        if (doc.body?.dataset.inputFormatting !== '1') {
+            return;
+        }
+        const decimals = Number.parseInt(el.dataset.decimals ?? '2', 10);
+        const masked = formatDecimalTyping(el.value, decimals);
+        if (masked !== el.value) {
+            el.value = masked;
+        }
+    }, true);
+};
+
 // Diretiva do Alpine: <select x-picker>. Não cria escopo, então x-ref/x-on do select seguem valendo.
 export const pickerDirective = (el, _value, { cleanup }) => {
     const picker = selectPicker(el);

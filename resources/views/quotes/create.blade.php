@@ -60,7 +60,7 @@
                         <x-form.select name="tender_item" class="span-full" :label="__('quotes.fields.tender_item')" :options="$itemOptions" :value="$chosenItem" :placeholder="__('quotes.fields.no_tender')" :hint="__('quotes.fields.tender_item_hint')" />
                     @endif
                     <x-form.input name="requested_at" type="date" :label="__('quotes.fields.requested_at')" :value="old('requested_at', $today)" required min="2000-01-01" :max="$today" />
-                    <x-form.input name="reference_quantity" :label="__('quotes.fields.reference_quantity')" :value="$quantityDefault" required inputmode="decimal" autocomplete="off" placeholder="400" />
+                    <x-form.input name="reference_quantity" :label="__('quotes.fields.reference_quantity')" :value="$quantityDefault" required inputmode="decimal" data-decimals="3" autocomplete="off" placeholder="400" />
                     <x-form.input name="unit" :label="__('quotes.fields.unit')" :value="$unitDefault" maxlength="30" :hint="$unitSource ? null : __('quotes.fields.unit_hint')" />
                     @if ($see->products && ($product->description || $product->specification))
                         <div class="span-full min-w-0 rounded-md border border-line-soft bg-surface-alt p-3 text-sm">
