@@ -5,17 +5,20 @@ namespace App\Mcp;
 use App\Mcp\Tools\AddSupplierContactTool;
 use App\Mcp\Tools\AnswerQuoteTool;
 use App\Mcp\Tools\CreateCommitmentNoteTool;
+use App\Mcp\Tools\CreatePublicBodyTool;
 use App\Mcp\Tools\CreateSupplierTool;
 use App\Mcp\Tools\CreateTenderTool;
 use App\Mcp\Tools\DashboardSummaryTool;
 use App\Mcp\Tools\GetTenderTool;
 use App\Mcp\Tools\ListPendingQuotesTool;
+use App\Mcp\Tools\ListPublicBodiesTool;
 use App\Mcp\Tools\ListSuppliersTool;
 use App\Mcp\Tools\ListTendersTool;
 use App\Mcp\Tools\McpTool;
 use App\Mcp\Tools\PingTool;
 use App\Mcp\Tools\PostSaleMarginsTool;
 use App\Mcp\Tools\SimulatePriceTool;
+use App\Mcp\Tools\UpdatePublicBodyTool;
 
 /**
  * Catálogo das ferramentas expostas pelo MCP: leitura para todo token; escrita (McpWriteTool) só para token com
@@ -40,6 +43,9 @@ class ToolRegistry
             app(AnswerQuoteTool::class),
             app(CreateCommitmentNoteTool::class),
             app(CreateTenderTool::class),
+            app(ListPublicBodiesTool::class),
+            app(CreatePublicBodyTool::class),
+            app(UpdatePublicBodyTool::class),
         ];
     }
 
