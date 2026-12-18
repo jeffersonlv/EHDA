@@ -22,6 +22,7 @@ use App\Mcp\Tools\PostSaleMarginsTool;
 use App\Mcp\Tools\SimulatePriceTool;
 use App\Mcp\Tools\UpdatePublicBodyTool;
 use App\Mcp\Tools\UpdateSupplierTool;
+use App\Mcp\Tools\UpdateTenderTool;
 
 /**
  * Catálogo das ferramentas expostas pelo MCP: leitura para todo token; escrita (McpWriteTool) só para token com
@@ -51,6 +52,7 @@ class ToolRegistry
             app(UpdatePublicBodyTool::class),
             app(ListProductsTool::class),
             app(BillingAnalyticsTool::class),
+            app(UpdateTenderTool::class),
             app(UpdateSupplierTool::class),
         ];
     }
