@@ -25,6 +25,8 @@ use App\Mcp\Tools\McpTool;
 use App\Mcp\Tools\PingTool;
 use App\Mcp\Tools\PostSaleMarginsTool;
 use App\Mcp\Tools\RequestQuotesTool;
+use App\Mcp\Tools\SaveInvoiceTool;
+use App\Mcp\Tools\SetPurchaseReceivedTool;
 use App\Mcp\Tools\SimulatePriceTool;
 use App\Mcp\Tools\UpdateDocumentTool;
 use App\Mcp\Tools\UpdatePriceSimulationTool;
@@ -69,6 +71,8 @@ class ToolRegistry
             app(ListPriceSimulationsTool::class),
             app(ListDocumentsTool::class),
             app(UpdateDocumentTool::class),
+            app(SetPurchaseReceivedTool::class),
+            app(SaveInvoiceTool::class),
             app(UpdateSupplierTool::class),
         ];
     }
