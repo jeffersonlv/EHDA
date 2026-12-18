@@ -30,7 +30,7 @@ class CreateTenderTool extends BaseTool implements McpWriteTool
     public function description(): string
     {
         return 'Prévia de um edital novo com itens. Não grava: mostre a prévia ao usuário e, se ele confirmar, chame confirm_action. '
-            .'Datas no fuso da empresa (AAAA-MM-DD e HH:MM). Quantidades com ponto decimal, ex.: "2.500". Produtos pelo uuid de list_suppliers ou da tela de produtos.';
+            .'Datas no fuso da empresa (AAAA-MM-DD e HH:MM). Quantidades com ponto decimal, ex.: "2.500". Produtos pelo uuid cadastrado na empresa (a tela de produtos mostra o uuid; ainda não há ferramenta de listar produtos no MCP).';
     }
 
     public function inputSchema(): array
