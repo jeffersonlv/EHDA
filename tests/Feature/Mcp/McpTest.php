@@ -149,17 +149,17 @@ it('keeps suppliers and tenders of the other company out of search', function ()
 it('clamps pages to the maximum and reports the next page', function () {
     $company = iaCompany();
     $plain = issuedToken(companyAdminFor($company));
-    foreach (range(1, 55) as $i) {
+    foreach (range(1, 25) as $i) {
         Supplier::factory()->create(['company_id' => $company->getKey(), 'name' => sprintf('Fornecedor %03d', $i)]);
     }
 
     $first = toolPayload(toolCall($plain, 'list_suppliers', ['per_page' => 500]));
     $second = toolPayload(toolCall($plain, 'list_suppliers', ['per_page' => 500, 'page' => 2]));
 
-    expect($first['items'])->toHaveCount(50)
+    expect($first['items'])->toHaveCount(10)
         ->and($first['next_page'])->toBe(2)
-        ->and($second['items'])->toHaveCount(5)
-        ->and($second['next_page'])->toBeNull();
+        ->and($second['items'])->toHaveCount(10)
+        ->and($second['next_page'])->toBe(3);
 });
 
 it('limits calls per minute and per day', function () {

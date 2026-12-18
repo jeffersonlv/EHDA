@@ -20,7 +20,7 @@ class ListPublicBodiesTool extends BaseTool
 
     public function description(): string
     {
-        return 'Lista os órgãos públicos da empresa por nome, com uuid, esfera, UF e cidade. Não devolve CNPJ, contatos nem observações. Aceita busca por nome e paginação (até 50 por página).';
+        return 'Lista os órgãos públicos da empresa por nome, com uuid, esfera, UF e cidade. Não devolve CNPJ, contatos nem observações. Aceita busca por nome e paginação (até 10 por página).';
     }
 
     public function inputSchema(): array
@@ -30,7 +30,7 @@ class ListPublicBodiesTool extends BaseTool
             'properties' => [
                 'q' => ['type' => 'string', 'maxLength' => 100],
                 'page' => ['type' => 'integer', 'minimum' => 1],
-                'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10],
             ],
             'additionalProperties' => false,
         ];

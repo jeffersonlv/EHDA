@@ -4,8 +4,8 @@
 | Servidor MCP (A04c). Limites contra extração em massa (A04c §3 item 7).
 */
 return [
-    // Linhas por página em qualquer ferramenta de listagem.
-    'page_max' => 50,
+    // Linhas por página em qualquer ferramenta de listagem (máximo 10, pedido do Jef).
+    'page_max' => 10,
 
     // Chamadas por minuto e por 24 horas, por token.
     'calls_per_minute' => 60,

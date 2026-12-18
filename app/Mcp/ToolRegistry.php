@@ -11,6 +11,7 @@ use App\Mcp\Tools\CreateTenderTool;
 use App\Mcp\Tools\DashboardSummaryTool;
 use App\Mcp\Tools\GetTenderTool;
 use App\Mcp\Tools\ListPendingQuotesTool;
+use App\Mcp\Tools\ListProductsTool;
 use App\Mcp\Tools\ListPublicBodiesTool;
 use App\Mcp\Tools\ListSuppliersTool;
 use App\Mcp\Tools\ListTendersTool;
@@ -18,6 +19,7 @@ use App\Mcp\Tools\McpTool;
 use App\Mcp\Tools\PingTool;
 use App\Mcp\Tools\PostSaleMarginsTool;
 use App\Mcp\Tools\SimulatePriceTool;
+use App\Mcp\Tools\UpdateSupplierTool;
 use App\Mcp\Tools\UpdatePublicBodyTool;
 
 /**
@@ -46,6 +48,8 @@ class ToolRegistry
             app(ListPublicBodiesTool::class),
             app(CreatePublicBodyTool::class),
             app(UpdatePublicBodyTool::class),
+            app(ListProductsTool::class),
+            app(UpdateSupplierTool::class),
         ];
     }
 

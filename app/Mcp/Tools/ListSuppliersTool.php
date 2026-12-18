@@ -16,7 +16,7 @@ class ListSuppliersTool extends BaseTool
 
     public function description(): string
     {
-        return 'Lista os fornecedores da empresa por nome. Não devolve CNPJ nem contatos. Aceita busca por nome e paginação (até 50 por página).';
+        return 'Lista os fornecedores da empresa por nome. Não devolve CNPJ nem contatos. Aceita busca por nome e paginação (até 10 por página).';
     }
 
     public function inputSchema(): array
@@ -26,7 +26,7 @@ class ListSuppliersTool extends BaseTool
             'properties' => [
                 'q' => ['type' => 'string', 'maxLength' => 100],
                 'page' => ['type' => 'integer', 'minimum' => 1],
-                'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10],
             ],
             'additionalProperties' => false,
         ];

@@ -26,7 +26,7 @@ class ListPendingQuotesTool extends BaseTool
             'type' => 'object',
             'properties' => [
                 'page' => ['type' => 'integer', 'minimum' => 1],
-                'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10],
             ],
             'additionalProperties' => false,
         ];

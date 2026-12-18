@@ -16,7 +16,7 @@ class ListTendersTool extends BaseTool
 
     public function description(): string
     {
-        return 'Lista os editais da empresa, do mais próximo ao mais distante na sessão. Aceita busca por texto e paginação (até 50 por página).';
+        return 'Lista os editais da empresa, do mais próximo ao mais distante na sessão. Aceita busca por texto e paginação (até 10 por página).';
     }
 
     public function inputSchema(): array
@@ -26,7 +26,7 @@ class ListTendersTool extends BaseTool
             'properties' => [
                 'q' => ['type' => 'string', 'maxLength' => 100, 'description' => 'Texto para buscar no objeto ou no número do edital.'],
                 'page' => ['type' => 'integer', 'minimum' => 1],
-                'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10],
             ],
             'additionalProperties' => false,
         ];
