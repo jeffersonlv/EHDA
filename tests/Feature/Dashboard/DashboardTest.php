@@ -192,12 +192,12 @@ it('never shows purchase values, freight or margins, for Operator, Manager or Ad
 
     expect($html)->not->toContain('777,77')->not->toContain('333,33')->not->toContain('777.77')->not->toContain('333.33')
         ->and($html)->not->toContain('Margem')->not->toContain('margem');
-    // O único valor em R$ do painel é o de venda do empenho.
-    $withoutCommitments = preg_replace('/<section[^>]*data-card="commitments".*?<\/section>/s', '', $html);
-    expect($withoutCommitments)->not->toMatch('/R\$\s*\d/');
+    // Valores de venda em R$ ficam no cartão de empenhos e nas análises de faturamento (ADR-0022, só com pós-venda).
+    $withoutSaleValues = preg_replace(['/<section[^>]*data-card="commitments".*?<\/section>/s', '/<section[^>]*data-analytics.*$/s'], '', $html);
+    expect($withoutSaleValues)->not->toMatch('/R\$\s*\d/');
 })->with(['operator', 'manager', 'admin']);
 
-it('keeps the number of queries constant between 1 and 60 records per source and under 12', function () {
+it('keeps the number of queries constant between 1 and 60 records per source and under 16 (12 do painel + 4 das análises, ADR-0022)', function () {
     $small = Company::factory()->create();
     $large = Company::factory()->create();
     dashWorld($small, 1, 'S');
@@ -216,7 +216,7 @@ it('keeps the number of queries constant between 1 and 60 records per source and
     $one = $count($small);
     $many = $count($large);
 
-    expect($one)->toBeLessThanOrEqual(12)->and($many)->toBe($one);
+    expect($one)->toBeLessThanOrEqual(16)->and($many)->toBe($one);
 });
 
 it('shows the menu badges equal to the cards without repeating the counts', function () {

@@ -3,7 +3,7 @@ import { initFormGuards } from './forms.js';
 import './push.js';
 // Build CSP do Alpine: não usa eval/new Function, compatível com "script-src 'self'".
 import Alpine from '@alpinejs/csp';
-import { collapsible, postSaleStepper, undoToast, autoSubmit, catalogKind, confirmSubmit, contactList, credentialCopy, documentPicker, invoiceForm, linkPicker, navDrawer, overrideSelect, pageHelp, passwordToggle, permissionMatrix, priceCalculator, promptCopy, quoteSuppliers, resultForm, commitmentItems, cnpjMaskDirective, pickerDirective, quickCreate, sessionWarning, tenderItems, userMenu } from './components.js';
+import { collapsible, infoTip, postSaleStepper, undoToast, autoSubmit, catalogKind, confirmSubmit, contactList, credentialCopy, documentPicker, invoiceForm, linkPicker, navDrawer, overrideSelect, pageHelp, passwordToggle, permissionMatrix, priceCalculator, promptCopy, quoteSuppliers, resultForm, commitmentItems, cnpjMaskDirective, pickerDirective, quickCreate, sessionWarning, tenderItems, userMenu } from './components.js';
 
 Alpine.data('passwordToggle', passwordToggle);
 Alpine.data('confirmSubmit', confirmSubmit);
@@ -17,6 +17,7 @@ Alpine.directive('picker', pickerDirective);
 Alpine.directive('cnpj-mask', cnpjMaskDirective);
 Alpine.data('quickCreate', quickCreate);
 Alpine.data('sessionWarning', sessionWarning);
+Alpine.data('infoTip', infoTip);
 Alpine.data('documentPicker', documentPicker);
 Alpine.data('autoSubmit', autoSubmit);
 Alpine.data('quoteSuppliers', quoteSuppliers);

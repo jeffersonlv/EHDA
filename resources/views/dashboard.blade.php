@@ -31,5 +31,7 @@
         </div>
 
         <x-dashboard.alert-list :alerts="$alerts" />
+
+        <x-dashboard.billing-analytics :analytics="$analytics" :from="$from" :to="$to" :current-month="$currentMonth" />
     @endif
 </x-layouts.app>

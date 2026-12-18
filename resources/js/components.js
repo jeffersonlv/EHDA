@@ -1503,3 +1503,12 @@ export const promptCopy = () => ({
         return this.done ? this.$root.dataset.copied : this.$root.dataset.copy;
     },
 });
+
+// Ícone "i" das análises do painel (ADR-0022): abre e fecha com toque, clique ou Esc, sem depender de hover.
+export function infoTip() {
+    return {
+        open: false,
+        toggle() { this.open = !this.open; },
+        close() { this.open = false; },
+    };
+}
