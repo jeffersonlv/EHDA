@@ -7,12 +7,14 @@ use App\Mcp\Tools\AnswerQuoteTool;
 use App\Mcp\Tools\BillingAnalyticsTool;
 use App\Mcp\Tools\CompareQuotesTool;
 use App\Mcp\Tools\CreateCommitmentNoteTool;
+use App\Mcp\Tools\CreatePriceSimulationTool;
 use App\Mcp\Tools\CreatePublicBodyTool;
 use App\Mcp\Tools\CreateSupplierTool;
 use App\Mcp\Tools\CreateTenderTool;
 use App\Mcp\Tools\DashboardSummaryTool;
 use App\Mcp\Tools\GetTenderTool;
 use App\Mcp\Tools\ListPendingQuotesTool;
+use App\Mcp\Tools\ListPriceSimulationsTool;
 use App\Mcp\Tools\ListProductsTool;
 use App\Mcp\Tools\ListPublicBodiesTool;
 use App\Mcp\Tools\ListQuotesTool;
@@ -23,6 +25,7 @@ use App\Mcp\Tools\PingTool;
 use App\Mcp\Tools\PostSaleMarginsTool;
 use App\Mcp\Tools\RequestQuotesTool;
 use App\Mcp\Tools\SimulatePriceTool;
+use App\Mcp\Tools\UpdatePriceSimulationTool;
 use App\Mcp\Tools\UpdatePublicBodyTool;
 use App\Mcp\Tools\UpdateSupplierTool;
 use App\Mcp\Tools\UpdateTenderTool;
@@ -59,6 +62,9 @@ class ToolRegistry
             app(RequestQuotesTool::class),
             app(ListQuotesTool::class),
             app(CompareQuotesTool::class),
+            app(CreatePriceSimulationTool::class),
+            app(UpdatePriceSimulationTool::class),
+            app(ListPriceSimulationsTool::class),
             app(UpdateSupplierTool::class),
         ];
     }
