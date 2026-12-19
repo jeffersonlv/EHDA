@@ -25,10 +25,11 @@ class PdfFile implements ValidationRule
         $size = (int) $value->getSize();
         $path = $value->getRealPath();
 
-        if ($size <= 0 || $size > $maxBytes || $path === false
+        // Arquivo temporário ilegível (ex.: caminho inválido no Windows) é recusado com 422, não vira erro 500.
+        if ($size <= 0 || $size > $maxBytes || $path === false || ! is_file($path) || ! is_readable($path)
             || strtolower($value->getClientOriginalExtension()) !== 'pdf'
-            || (new \finfo(FILEINFO_MIME_TYPE))->file($path) !== 'application/pdf'
-            || (string) file_get_contents($path, false, null, 0, 5) !== '%PDF-') {
+            || @(new \finfo(FILEINFO_MIME_TYPE))->file($path) !== 'application/pdf'
+            || (string) @file_get_contents($path, false, null, 0, 5) !== '%PDF-') {
             $fail('validation.pdf_file')->translate();
         }
     }

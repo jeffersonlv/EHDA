@@ -7,7 +7,8 @@ function bladeViews(): array
     $files = [];
 
     foreach (Finder::create()->files()->in(resource_path('views'))->name('*.blade.php') as $file) {
-        $files[$file->getRelativePathname()] = $file->getContents();
+        // Nome sempre com "/", também no Windows (onde o separador é "\").
+        $files[str_replace('\\', '/', $file->getRelativePathname())] = $file->getContents();
     }
 
     return $files;
