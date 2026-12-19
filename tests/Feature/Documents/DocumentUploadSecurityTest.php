@@ -31,7 +31,7 @@ it('refuses fake PDFs', function (UploadedFile $file) {
 
     assertNothingStored();
 })->with([
-    'php renamed to pdf' => fn () => UploadedFile::fake()->createWithContent('shell.pdf', '<?php system($_GET["c"]); ?>'),
+    'php renamed to pdf' => fn () => realUpload('shell.pdf', '<?php system($_GET["c"]); ?>'),
     'html renamed to pdf' => fn () => UploadedFile::fake()->createWithContent('page.pdf', '<html><script>alert(1)</script></html>'),
     'pdf header with php extension' => fn () => UploadedFile::fake()->createWithContent('shell.php', DemoPdf::make('x')),
     'double extension pdf.php' => fn () => UploadedFile::fake()->createWithContent('doc.pdf.php', DemoPdf::make('x')),

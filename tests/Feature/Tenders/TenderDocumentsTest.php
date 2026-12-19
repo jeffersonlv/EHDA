@@ -94,7 +94,7 @@ it('refuses malicious uploads with 422 and stores nothing', function (UploadedFi
     expect(Document::withoutGlobalScopes()->count())->toBe(0)
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 })->with([
-    'php renamed to pdf' => fn () => UploadedFile::fake()->createWithContent('shell.pdf', '<?php system($_GET["c"]); ?>'),
+    'php renamed to pdf' => fn () => realUpload('shell.pdf', '<?php system($_GET["c"]); ?>'),
     'text with pdf client mime' => fn () => UploadedFile::fake()->createWithContent('doc.pdf', 'apenas texto')->mimeType('application/pdf'),
     'empty file' => fn () => UploadedFile::fake()->createWithContent('vazio.pdf', ''),
     'too big' => fn () => UploadedFile::fake()->createWithContent('grande.pdf', DemoPdf::make('x').str_repeat(' ', 10 * 1024 * 1024 + 1024)),

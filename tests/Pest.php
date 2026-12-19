@@ -250,3 +250,15 @@ function postSaleWorldFor(Company $company, string $label = 'A'): array
         'publicBody' => $world['publicBody'],
     ];
 }
+
+/**
+ * Upload de teste a partir de um arquivo real em disco. O UploadedFile::fake() guarda o conteúdo em tmpfile(),
+ * que no Windows não pode ser reaberto; o arquivo real evita isso.
+ */
+function realUpload(string $name, string $content): UploadedFile
+{
+    $path = tempnam(sys_get_temp_dir(), 'upl');
+    file_put_contents($path, $content);
+
+    return new UploadedFile($path, $name, 'application/octet-stream', null, true);
+}
