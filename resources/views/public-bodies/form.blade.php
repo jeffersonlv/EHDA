@@ -10,7 +10,7 @@
     $stateOptions = collect(PublicBody::STATES)->mapWithKeys(fn (string $v) => [$v => $v])->all();
 @endphp
 <x-layouts.app :title="$title">
-    <x-page-header help="public_bodies_form" :title="$title" :subtitle="$editing ? $publicBody->name : __('app.common.required_hint')" />
+    <x-page-header help="public_bodies_form" :help-replace="$editing ? ['[nome do órgão]' => $publicBody->name] : []" :title="$title" :subtitle="$editing ? $publicBody->name : __('app.common.required_hint')" />
 
     @if (! $canSave)
         <p class="alert alert-warn" role="status">{{ __('app.common.read_only') }}</p>

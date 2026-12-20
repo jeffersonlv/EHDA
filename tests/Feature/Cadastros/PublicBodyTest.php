@@ -2,6 +2,7 @@
 
 use App\Models\Company;
 use App\Models\PublicBody;
+use App\Models\Subscription;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
@@ -66,4 +67,41 @@ it('shows the empty state with a call to action', function () {
     $this->actingAs($this->admin)->get(route('public-bodies.index'))
         ->assertSee(__('public_bodies.empty_title'))
         ->assertSee(route('public-bodies.create'), false);
+});
+
+it('puts the body name into the AI prompt tip on edit, and keeps the placeholder on create', function () {
+    $planWithAi = collect(config('plans.plans'))->filter(fn ($plan) => ($plan['mcp'] ?? false) === true)->keys()->first();
+    (new Subscription)->forceFill([
+        'company_id' => $this->company->getKey(),
+        'plan' => $planWithAi,
+        'status' => 'active',
+        'source' => 'manual',
+        'current_period_end' => now()->addMonth(),
+    ])->save();
+
+    $body = PublicBody::factory()->for($this->company)->create(['name' => 'Prefeitura de Nova Aurora']);
+
+    $this->actingAs($this->admin)->get(route('public-bodies.edit', $body))->assertOk()
+        ->assertSee('Pesquise na internet sobre Prefeitura de Nova Aurora e traga', false)
+        ->assertDontSee('[nome do órgão]', false);
+
+    $this->actingAs($this->admin)->get(route('public-bodies.create'))->assertOk()
+        ->assertSee('Pesquise na internet sobre [nome do órgão] e traga', false);
+});
+
+it('escapes the body name in the AI prompt tip on edit', function () {
+    $planWithAi = collect(config('plans.plans'))->filter(fn ($plan) => ($plan['mcp'] ?? false) === true)->keys()->first();
+    (new Subscription)->forceFill([
+        'company_id' => $this->company->getKey(),
+        'plan' => $planWithAi,
+        'status' => 'active',
+        'source' => 'manual',
+        'current_period_end' => now()->addMonth(),
+    ])->save();
+
+    $body = PublicBody::factory()->for($this->company)->create(['name' => '<script>alert(1)</script>']);
+
+    $this->actingAs($this->admin)->get(route('public-bodies.edit', $body))->assertOk()
+        ->assertDontSee('<script>alert(1)</script>', false)
+        ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
 });

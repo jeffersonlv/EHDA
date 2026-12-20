@@ -1,4 +1,4 @@
-@props(['page'])
+@props(['page', 'replace' => []])
 {{--
     Ícone "i" ao lado do título da página: abre um modal com o que dá para fazer na tela.
     Para empresas com o plano de IA (MCP), o modal também traz dicas de prompt com botão "Copiar".
@@ -9,7 +9,8 @@
     $help = is_array($help) ? $help : null;
     $company = auth()->user()?->company;
     $aiPlan = $company ? app(\App\Services\Plans\PlanService::class)->aiEnabled($company) : false;
-    $prompts = $aiPlan ? ($help['prompts'] ?? []) : [];
+    // Trechos entre colchetes (ex.: "[nome do órgão]") trocados pelos valores de $replace, quando a tela tiver um.
+    $prompts = $aiPlan ? array_map(fn (string $prompt) => strtr($prompt, $replace), $help['prompts'] ?? []) : [];
 @endphp
 @if ($help)
     <div x-data="pageHelp" x-on:keydown.escape.window="close" class="inline-flex shrink-0">
