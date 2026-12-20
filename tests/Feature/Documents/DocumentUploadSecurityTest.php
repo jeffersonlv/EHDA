@@ -26,6 +26,11 @@ function assertNothingStored(): void
 }
 
 it('refuses fake PDFs', function (UploadedFile $file) {
+    // No Windows, finfo não abre o arquivo temporário do upload (teste só roda no CI Linux).
+    if (PHP_OS_FAMILY === 'Windows' && $file->getClientOriginalName() === 'shell.pdf') {
+        $this->markTestSkipped('finfo não abre o arquivo temporário do upload no Windows.');
+    }
+
     $this->actingAs($this->admin)->postJson(route('documents.store'), ['name' => 'Ataque', 'type' => 'other', 'file' => $file])
         ->assertStatus(422)->assertJsonValidationErrors('file');
 
