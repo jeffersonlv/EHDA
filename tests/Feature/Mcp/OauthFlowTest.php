@@ -7,6 +7,7 @@ use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/McpHelpers.php';
 
@@ -50,6 +51,16 @@ function oauthAuthorizeQuery(OauthClient $client, array $overrides = []): array
     ], $overrides);
 }
 
+/** URL de retorno que a página de confirmação do POST leva o navegador a abrir. */
+function oauthConfirmationUrl(TestResponse $response): string
+{
+    $response->assertOk();
+    preg_match('/<meta http-equiv="refresh" content="0;url=([^"]+)"/', $response->getContent(), $match);
+    expect($match)->not->toBeEmpty();
+
+    return html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5);
+}
+
 /** Admin aprova o consentimento e devolve o código da URL de retorno. */
 function oauthApprove(User $admin, OauthClient $client, array $extra = []): string
 {
@@ -59,9 +70,8 @@ function oauthApprove(User $admin, OauthClient $client, array $extra = []): stri
     $form['code_challenge_method'] = 'S256';
 
     $response = test()->actingAs($admin)->post('/oauth/authorize', $form);
-    $response->assertRedirect();
 
-    parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $back);
+    parse_str(parse_url(oauthConfirmationUrl($response), PHP_URL_QUERY), $back);
 
     expect($back['state'])->toBe('abc123')
         ->and($back['iss'])->toBe(rtrim(config('app.url'), '/'));
@@ -169,7 +179,7 @@ it('lets only an Admin of a company with the IA plan approve', function () {
     $this->actingAs($user)->get('/oauth/authorize?'.http_build_query(oauthAuthorizeQuery($client)))->assertForbidden();
 
     $response = $this->actingAs($admin)->post('/oauth/authorize', array_merge(oauthAuthorizeQuery($client), ['decision' => 'approve']));
-    parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $back);
+    parse_str(parse_url(oauthConfirmationUrl($response), PHP_URL_QUERY), $back);
 
     expect($back['error'] ?? null)->toBe('access_denied')
         ->and($back['code'] ?? null)->toBeNull();
@@ -336,4 +346,39 @@ it('allows the browser to post back to the registered return origin (CSP form-ac
 
     $page = $this->actingAs($admin)->get('/settings/users');
     expect($page->headers->get('Content-Security-Policy'))->not->toContain('chatgpt.com');
+});
+
+it('answers the approval POST with a 200 confirmation page instead of a 302 to the client', function () {
+    $admin = companyAdminFor(iaCompany());
+    $client = oauthClient();
+
+    $response = $this->actingAs($admin)->post('/oauth/authorize', array_merge(oauthAuthorizeQuery($client), ['decision' => 'approve']));
+
+    $response->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+    expect($response->headers->get('Location'))->toBeNull();
+
+    $url = oauthConfirmationUrl($response);
+    expect($url)->toStartWith(OAUTH_REDIRECT.'?code=')
+        ->and($url)->toContain('state=abc123');
+    expect($response->getContent())->toContain('<meta name="referrer" content="no-referrer">');
+});
+
+it('shows the same confirmation page when the admin denies, with access_denied to the client', function () {
+    $admin = companyAdminFor(iaCompany());
+    $client = oauthClient();
+
+    $response = $this->actingAs($admin)->post('/oauth/authorize', array_merge(oauthAuthorizeQuery($client), ['decision' => 'deny']));
+
+    $response->assertOk();
+    parse_str(parse_url(oauthConfirmationUrl($response), PHP_URL_QUERY), $back);
+    expect($back['error'])->toBe('access_denied')->and($back['state'])->toBe('abc123');
+});
+
+it('escapes the return URL on the confirmation page', function () {
+    $admin = companyAdminFor(iaCompany());
+    $client = oauthClient();
+
+    $response = $this->actingAs($admin)->post('/oauth/authorize', array_merge(oauthAuthorizeQuery($client), ['decision' => 'deny']));
+
+    expect($response->getContent())->not->toContain('"><script')->and($response->getContent())->not->toContain('<script');
 });

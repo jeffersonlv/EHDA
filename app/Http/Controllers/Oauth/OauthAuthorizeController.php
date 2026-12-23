@@ -50,19 +50,19 @@ class OauthAuthorizeController extends Controller
         }
 
         if ($parsed['error'] === 'redirect') {
-            return $this->redirectWithError($parsed);
+            return $this->confirmationPage($this->errorUrl($parsed));
         }
 
         $params = $parsed['params'];
 
         if ($request->input('decision') !== 'approve') {
-            return $this->redirectWithError(['redirect' => $params['redirect_uri'], 'state' => $params['state'], 'code' => 'access_denied']);
+            return $this->confirmationPage($this->errorUrl(['redirect' => $params['redirect_uri'], 'state' => $params['state'], 'code' => 'access_denied']));
         }
 
         $user = $request->user();
 
         if (! $oauth->canIssueFor($user)) {
-            return $this->redirectWithError(['redirect' => $params['redirect_uri'], 'state' => $params['state'], 'code' => 'access_denied']);
+            return $this->confirmationPage($this->errorUrl(['redirect' => $params['redirect_uri'], 'state' => $params['state'], 'code' => 'access_denied']));
         }
 
         $ability = in_array('mcp:write', $params['scopes'], true) && $request->boolean('allow_write') ? 'write' : 'read';
@@ -74,7 +74,7 @@ class OauthAuthorizeController extends Controller
             'ability' => $ability,
         ]);
 
-        return redirect()->away($this->withQuery($params['redirect_uri'], array_filter([
+        return $this->confirmationPage($this->withQuery($params['redirect_uri'], array_filter([
             'code' => $code,
             'state' => $params['state'],
             'iss' => OauthMetadataController::issuer(),
@@ -139,11 +139,28 @@ class OauthAuthorizeController extends Controller
 
     private function redirectWithError(array $data): RedirectResponse
     {
-        return redirect()->away($this->withQuery($data['redirect'], array_filter([
+        return redirect()->away($this->errorUrl($data));
+    }
+
+    private function errorUrl(array $data): string
+    {
+        return $this->withQuery($data['redirect'], array_filter([
             'error' => $data['code'],
             'state' => $data['state'] ?? null,
             'iss' => OauthMetadataController::issuer(),
-        ], fn ($v) => $v !== null)));
+        ], fn ($v) => $v !== null));
+    }
+
+    /**
+     * Resposta de um POST (aprovar ou negar). Não é um 302 direto para o cliente: o Chrome aplica o
+     * form-action também ao redirect do POST, e a origem do cliente pode ser barrada na tela. A página
+     * abaixo leva o navegador ao retorno por uma navegação própria, que o form-action não restringe.
+     */
+    private function confirmationPage(string $url): Response
+    {
+        return response()
+            ->view('oauth.redirect', ['url' => $url])
+            ->header('Cache-Control', 'no-store');
     }
 
     private function origin(string $uri): ?string
