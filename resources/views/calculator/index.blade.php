@@ -57,7 +57,8 @@
     @endforeach
 
     @if ($quotes->isNotEmpty())
-        <section class="card">
+        <section class="card filter-panel" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle class="filter-toggle-inset" />
             <form method="GET" action="{{ route('price-simulations.index') }}" class="card-body flex flex-wrap items-end gap-3" x-data="autoSubmit" x-on:change="submit">
                 <div class="min-w-0 flex-1 basis-72">
                     <label for="quote-select" class="field-label">{{ __('price_simulations.from_quote') }}</label>

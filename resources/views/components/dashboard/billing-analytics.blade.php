@@ -14,14 +14,15 @@
             <h2 id="analytics-title" class="section-title">{{ __('dashboard.analytics.title') }}</h2>
             <p class="text-sm text-ink-muted">{{ __('dashboard.analytics.subtitle') }}</p>
         </div>
-        <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap items-end gap-3" role="search">
+        <form method="GET" action="{{ route('dashboard') }}" class="filter-panel flex flex-wrap items-end gap-3" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
             <div class="flex flex-col gap-1">
                 <label for="de" class="text-sm font-medium text-ink-soft">{{ __('dashboard.analytics.from') }}</label>
-                <input id="de" name="de" type="month" value="{{ $from }}" min="2000-01" max="2099-12" class="input">
+                <input id="de" name="de" type="month" value="{{ $from }}" min="2000-01" max="2099-12" class="input" data-filter-group="period" data-filter-default="{{ $defaultFrom }}">
             </div>
             <div class="flex flex-col gap-1">
                 <label for="ate" class="text-sm font-medium text-ink-soft">{{ __('dashboard.analytics.to') }}</label>
-                <input id="ate" name="ate" type="month" value="{{ $to }}" min="2000-01" max="2099-12" class="input">
+                <input id="ate" name="ate" type="month" value="{{ $to }}" min="2000-01" max="2099-12" class="input" data-filter-group="period" data-filter-default="{{ $defaultTo }}">
             </div>
             <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
         </form>

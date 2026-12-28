@@ -2,10 +2,11 @@
     <x-page-header help="dashboard" :title="__('app.dashboard.title')" :subtitle="$today" />
 
     @if ($cards !== [])
-        <form method="GET" action="{{ route('dashboard') }}" class="mb-4 flex flex-wrap items-end gap-3" role="search">
+        <form method="GET" action="{{ route('dashboard') }}" class="filter-panel mb-4 flex flex-wrap items-end gap-3" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
             <div class="flex flex-col gap-1">
                 <label for="mes" class="text-sm font-medium text-ink-soft">{{ __('dashboard.month_filter') }}</label>
-                <input id="mes" name="mes" type="month" value="{{ $month }}" min="2000-01" max="2099-12" class="input">
+                <input id="mes" name="mes" type="month" value="{{ $month }}" min="2000-01" max="2099-12" class="input" data-filter-default="{{ $currentMonth }}">
             </div>
             <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
             @if ($month !== $currentMonth)
@@ -32,6 +33,6 @@
 
         <x-dashboard.alert-list :alerts="$alerts" />
 
-        <x-dashboard.billing-analytics :analytics="$analytics" :from="$from" :to="$to" :current-month="$currentMonth" />
+        <x-dashboard.billing-analytics :analytics="$analytics" :from="$from" :to="$to" :default-from="$defaultFrom" :default-to="$defaultTo" :current-month="$currentMonth" />
     @endif
 </x-layouts.app>

@@ -1,5 +1,5 @@
-{{-- Botão que recolhe/expande a barra de filtros no celular. Vai logo após o <form class="filter-bar"> com x-data="filterBar". --}}
-<button type="button" class="filter-toggle" x-on:click="toggle()" :aria-expanded="isExpanded()" title="{{ __('Mostrar ou ocultar filtros') }}">
+{{-- Botão que recolhe/expande a barra de filtros no celular. Vai logo após a abertura do bloco com x-data="filterBar" (form ou div com class filter-panel). --}}
+<button type="button" {{ $attributes->merge(['class' => 'filter-toggle']) }} x-on:click="toggle()" :aria-expanded="isExpanded()" title="{{ __('Mostrar ou ocultar filtros') }}">
     <span class="inline-flex items-center gap-2">
         {{ __('Filtros') }}
         <span class="filter-badge" x-show="count > 0" x-text="count"></span>

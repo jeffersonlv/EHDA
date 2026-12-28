@@ -8,7 +8,10 @@ const field = (name, value, extra = {}) => ({
     type: extra.type ?? 'text',
     checked: extra.checked ?? false,
     options: extra.options ?? [],
-    dataset: extra.group ? { filterGroup: extra.group } : {},
+    dataset: {
+        ...(extra.group ? { filterGroup: extra.group } : {}),
+        ...(extra.default !== undefined ? { filterDefault: extra.default } : {}),
+    },
     hasAttribute: (attr) => attr === 'data-filter-ignore' && Boolean(extra.ignore),
 });
 const formWith = (...fields) => ({ querySelectorAll: () => fields });
@@ -65,6 +68,11 @@ describe('barra de filtros recolhível', () => {
             field('max_value', '900', { group: 'value' }),
         );
         expect(countActiveFilters(form)).toBe(1);
+    });
+
+    it('valor igual ao padrão da tela (mês corrente) não conta', () => {
+        expect(countActiveFilters(formWith(field('mes', '2026-12', { default: '2026-12' })))).toBe(0);
+        expect(countActiveFilters(formWith(field('mes', '2026-10', { default: '2026-12' })))).toBe(1);
     });
 
     it('ignora espaços em branco', () => {
