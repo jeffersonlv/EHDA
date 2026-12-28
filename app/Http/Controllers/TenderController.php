@@ -19,6 +19,8 @@ use App\Support\CompanyClock;
 use App\Support\CsvExporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -32,6 +34,16 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class TenderController extends Controller
 {
+    /** Situações do quadro: chave = aba da lista; "won" junta vencido total e parcial. */
+    private const BOARD_COLUMNS = [
+        'scheduled' => ['scheduled'],
+        'pending' => ['pending'],
+        'won' => ['won', 'partially_won'],
+        'lost' => ['lost'],
+    ];
+
+    private const BOARD_LIMIT = 20;
+
     public function index(TenderIndexRequest $request): View
     {
         $this->authorize('viewAny', Tender::class);
@@ -40,9 +52,18 @@ class TenderController extends Controller
         $filters = $request->filters();
         $canSeePublicBodies = $request->canSeePublicBodies();
         $counts = Tender::query()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->map(fn ($n) => (int) $n);
+        $board = $request->isBoard();
+        $base = $this->query($filters, $company, $canSeePublicBodies);
+
+        if ($request->filled('view')) {
+            Cookie::queue(Tender::VIEW_COOKIE, $board ? 'board' : 'list', 60 * 24 * 365);
+        }
 
         return view('tenders.index', [
-            'tenders' => $this->query($filters, $company, $canSeePublicBodies)->with($canSeePublicBodies ? ['publicBody'] : [])->withResultCounts()->paginate(20)->withQueryString(),
+            'tenders' => $board ? null : (clone $base)->with($canSeePublicBodies ? ['publicBody'] : [])->withResultCounts()->paginate(20)->withQueryString(),
+            'board' => $board,
+            'columns' => $board ? $this->boardColumns($base, $canSeePublicBodies) : [],
+            'boardLimit' => self::BOARD_LIMIT,
             'filters' => $filters,
             'company' => $company,
             'counts' => [
@@ -56,6 +77,29 @@ class TenderController extends Controller
             'canSeePublicBodies' => $canSeePublicBodies,
             'publicBodies' => $canSeePublicBodies ? PublicBody::query()->orderBy('name')->get(['id', 'uuid', 'name']) : collect(),
         ]);
+    }
+
+    /**
+     * Colunas do quadro: uma por situação da lista (as mesmas abas). Só as N primeiras de cada coluna,
+     * na ordem da fila; o total vem de uma única contagem sobre o mesmo filtro.
+     *
+     * @return list<array{key: string, total: int, tenders: Collection<int, Tender>}>
+     */
+    private function boardColumns(Builder $base, bool $withPublicBodies): array
+    {
+        $totals = (clone $base)->reorder()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->map(fn ($n) => (int) $n);
+
+        return collect(self::BOARD_COLUMNS)->map(fn (array $statuses, string $key) => [
+            'key' => $key,
+            'total' => collect($statuses)->sum(fn (string $status) => $totals->get($status, 0)),
+            'tenders' => (clone $base)
+                ->whereIn('status', $statuses)
+                ->with($withPublicBodies ? ['publicBody'] : [])
+                ->withResultCounts()
+                ->queueOrder()
+                ->limit(self::BOARD_LIMIT)
+                ->get(),
+        ])->values()->all();
     }
 
     public function export(TenderIndexRequest $request, AuditLogger $audit): StreamedResponse
