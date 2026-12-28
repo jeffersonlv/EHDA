@@ -68,6 +68,16 @@ return [
         'col_pncp_updated' => 'Atualizada no PNCP',
         'pending' => 'Pendente',
     ],
+    'import' => [
+        'title' => 'Importar para edital',
+        'back' => 'Voltar para a licitação',
+        'choose' => 'Escolha os itens que entram no edital',
+        'hint' => 'Nenhum item vem marcado. Marque só os que você vai disputar; depois escolha o produto de cada um.',
+        'no_items' => 'O PNCP não informou itens. Você pode seguir e cadastrar os itens à mão.',
+        'items_pending' => 'Os itens ainda não foram coletados. Tente mais tarde.',
+        'continue_without_items' => 'Continuar sem itens',
+        'continue' => 'Continuar',
+    ],
     'modalities' => [
         4 => 'Concorrência eletrônica',
         5 => 'Concorrência presencial',

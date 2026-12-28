@@ -10,6 +10,7 @@ use App\Models\Tender;
 use App\Models\User;
 use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\PermissionResolver;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -60,7 +61,35 @@ class PublicNoticeImport
             $tender->public_body_id = $body->getKey();
         }
 
-        return ['tender' => $tender, 'control' => (string) $notice->pncp_control_number, 'existing' => $existing];
+        return [
+            'tender' => $tender,
+            'control' => (string) $notice->pncp_control_number,
+            'existing' => $existing,
+            'notice' => $notice->load(['items' => fn ($q) => $q->orderBy('number')]),
+        ];
+    }
+
+    /**
+     * Linhas de item do edital para os itens escolhidos no PNCP. O produto fica vazio: o usuário escolhe.
+     *
+     * @param  list<int|string>  $numbers
+     * @return list<array{number: int, product: null, quantity: ?string, unit: ?string}>
+     */
+    public function rowsFor(PublicNotice $notice, array $numbers): array
+    {
+        $wanted = collect($numbers)->map(fn ($n) => (int) $n)->unique()->values();
+
+        return $notice->items
+            ->filter(fn ($item) => $wanted->contains((int) $item->number))
+            ->sortBy('number')
+            ->values()
+            ->map(fn ($item) => [
+                'number' => (int) $item->number,
+                'product' => null,
+                'quantity' => $item->quantity === null ? null : Money::inputTrim((string) $item->quantity),
+                'unit' => $item->unit,
+            ])
+            ->all();
     }
 
     public function ensureNoticeExists(Company $company, string $control): void

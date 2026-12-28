@@ -21,6 +21,9 @@
             'quantity' => \App\Support\Money::inputTrim((string) $i->quantity), 'unit' => $i->unit, 'locked' => $i->isLocked(),
             'reference_price' => $i->reference_price === null ? '' : \App\Support\Money::input((string) $i->reference_price),
         ])->all();
+        if (! $editing && ! empty($prefillItems)) {
+            $items = $prefillItems;
+        }
         if (! $editing && $items === []) {
             $items = [['number' => 1, 'product' => null, 'quantity' => null, 'unit' => null]];
         }

@@ -2,10 +2,12 @@
 
 use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
+use App\Models\Pncp\PublicNoticeItem;
 use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Tender;
 use App\Services\Addons\ModuleActivation;
+use App\Services\PublicNotices\PublicNoticeImport;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
@@ -51,7 +53,7 @@ it('prefills the tender form from the notice for an active company', function ()
     $admin = companyAdminFor($company);
 
     $this->actingAs($admin)
-        ->get(route('tenders.create', ['from_pncp' => $notice->uuid]))
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid, 'items' => '']))
         ->assertOk()
         ->assertSee('045/2026')
         ->assertSee('Aquisição de material de limpeza')
@@ -118,4 +120,30 @@ it('saves the imported tender with the PNCP control number and blocks an unknown
     $this->actingAs($admin)
         ->post(route('tenders.store'), array_merge($payload, ['pncp_control_number' => 'inexistente', 'number' => 'PE 999']))
         ->assertSessionHasErrors('pncp_control_number');
+});
+
+it('shows the item choice first and leaves every item unchecked by default', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 1, 'description' => 'Papel A4', 'quantity' => 10, 'unit' => 'RESMA']);
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid]))
+        ->assertOk()
+        ->assertSee('Papel A4')
+        ->assertDontSee('name="pncp_control_number"', false);
+});
+
+it('builds the chosen item rows from the PNCP items only', function () {
+    $notice = importableNotice();
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 1, 'description' => 'Papel A4', 'quantity' => 10, 'unit' => 'RESMA']);
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 2, 'description' => 'Caneta', 'quantity' => 5, 'unit' => 'CX']);
+
+    $rows = app(PublicNoticeImport::class)->rowsFor($notice->load('items'), ['2']);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['number'])->toBe(2)
+        ->and($rows[0]['product'])->toBeNull()
+        ->and($rows[0]['unit'])->toBe('CX');
 });

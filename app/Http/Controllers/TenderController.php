@@ -158,7 +158,19 @@ class TenderController extends Controller
                 return redirect()->route('tenders.show', $prefill['existing']);
             }
 
-            return $this->form($prefill['tender'], $prefill['control']);
+            // Passo 1: escolher os itens do PNCP. Nenhum vem marcado por padrão.
+            if (! $request->has('items')) {
+                return view('public-notices.import-items', [
+                    'notice' => $prefill['notice'],
+                    'tz' => $this->company()->timezone(),
+                ]);
+            }
+
+            return $this->form(
+                $prefill['tender'],
+                $prefill['control'],
+                $import->rowsFor($prefill['notice'], (array) $request->input('items', [])),
+            );
         }
 
         $tender = new Tender;
@@ -255,7 +267,10 @@ class TenderController extends Controller
         ];
     }
 
-    private function form(Tender $tender, ?string $pncpControlNumber = null): View
+    /**
+     * @param  list<array<string, mixed>>  $prefillItems  linhas vindas do PNCP (só na importação)
+     */
+    private function form(Tender $tender, ?string $pncpControlNumber = null, array $prefillItems = []): View
     {
         $company = $this->company();
         $resolver = app(PermissionResolver::class);
@@ -278,6 +293,7 @@ class TenderController extends Controller
             'canCreateProduct' => $resolver->allows($user, Module::Products, 'create'),
             'nowLocal' => now($company->timezone())->format('Y-m-d\TH:i'),
             'pncpControlNumber' => $pncpControlNumber,
+            'prefillItems' => $prefillItems,
         ]);
     }
 
