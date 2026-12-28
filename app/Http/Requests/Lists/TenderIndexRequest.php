@@ -34,6 +34,7 @@ class TenderIndexRequest extends ListRequest
     {
         return [
             'tab' => ['nullable', Rule::in(Tender::TABS)],
+            'view' => ['nullable', Rule::in(Tender::VIEWS)],
             'public_body' => ['nullable', 'uuid'],
             'period' => ['nullable', Rule::in(Tender::PERIODS)],
             'from' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
@@ -56,6 +57,14 @@ class TenderIndexRequest extends ListRequest
     }
 
     /**
+     * Quadro (kanban) em vez de tabela. Não é filtro: não entra em filters().
+     */
+    public function isBoard(): bool
+    {
+        return ($this->input('view') ?? $this->cookie(Tender::VIEW_COOKIE)) === 'board';
+    }
+
+    /**
      * "tab=all" e "period=recent" são o padrão: não entram nos filtros (URL limpa).
      */
     public function filters(): array
@@ -70,6 +79,8 @@ class TenderIndexRequest extends ListRequest
         if (($filters['tab'] ?? null) === 'all') {
             unset($filters['tab']);
         }
+
+        unset($filters['view']);
 
         // Datas preenchidas sem escolher o período valem como "Personalizado".
         if ((isset($filters['from']) || isset($filters['to'])) && in_array($filters['period'] ?? 'recent', ['recent'], true)) {

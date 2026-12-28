@@ -6,7 +6,12 @@
     $user = auth()->user();
     $tab = $filters['tab'] ?? 'all';
     $period = $filters['period'] ?? 'recent';
-    $tabUrl = fn (string $key) => route('tenders.index', array_filter(array_merge($filters, ['tab' => $key === 'all' ? null : $key]), fn ($v) => $v !== null));
+    $mode = $board ? 'board' : 'list';
+    $tabUrl = fn (string $key) => route('tenders.index', array_filter(array_merge($filters, ['tab' => $key === 'all' ? null : $key, 'view' => $mode]), fn ($v) => $v !== null));
+    $viewUrl = fn (string $view) => route('tenders.index', array_filter(array_merge($filters, ['view' => $view]), fn ($v) => $v !== null));
+    $listUrl = fn (string $key) => route('tenders.index', array_filter(array_merge($filters, ['tab' => $key]), fn ($v) => $v !== null));
+    $boardTotal = collect($columns)->sum('total');
+    $isEmpty = $board ? $boardTotal === 0 : $tenders->isEmpty();
 @endphp
 <x-layouts.app :title="__('tenders.title')">
     <x-page-header help="tenders" :title="__('tenders.title')">
@@ -21,6 +26,11 @@
             </x-slot:actions>
         @endif
     </x-page-header>
+
+    <nav class="pill-row" aria-label="{{ __('tenders.views.label') }}">
+        <a href="{{ $viewUrl('list') }}" class="pill" @if (! $board) aria-current="page" @endif>{{ __('tenders.views.list') }}</a>
+        <a href="{{ $viewUrl('board') }}" class="pill" @if ($board) aria-current="page" @endif>{{ __('tenders.views.board') }}</a>
+    </nav>
 
     <nav class="pill-row" aria-label="{{ __('tenders.tabs.label') }}">
         @foreach (Tender::TABS as $key)
@@ -44,6 +54,7 @@
 
     <section class="card">
         <form method="GET" action="{{ route('tenders.index') }}" class="filter-bar" role="search">
+            <input type="hidden" name="view" value="{{ $mode }}">
             <div class="filter-grow">
                 <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
                 <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ $canSeePublicBodies ? __('tenders.search_placeholder') : __('tenders.search_placeholder_no_public_body') }}">
@@ -87,11 +98,11 @@
             </div>
             <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
             @if ($filters !== [])
-                <a href="{{ route('tenders.index') }}" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.clear') }}</a>
+                <a href="{{ route('tenders.index', ['view' => $mode]) }}" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.clear') }}</a>
             @endif
         </form>
 
-        @if ($tenders->isEmpty())
+        @if ($isEmpty)
             @if ($filters !== [])
                 <x-empty-state :title="__('tenders.empty_search')" icon="tenders" />
             @else
@@ -101,6 +112,40 @@
                     @endcanModule
                 </x-empty-state>
             @endif
+        @elseif ($board)
+            <div class="grid grid-cols-1 gap-4 p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-4" aria-label="{{ __('tenders.views.board') }}">
+                @foreach ($columns as $column)
+                    <section class="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface-alt p-3" aria-labelledby="board-{{ $column['key'] }}">
+                        <header class="flex items-center justify-between gap-2">
+                            <h2 id="board-{{ $column['key'] }}" class="text-sm font-semibold">{{ __('tenders.tabs.'.$column['key']) }}</h2>
+                            <span class="pill-count tabular-nums">{{ $column['total'] }}</span>
+                        </header>
+
+                        @forelse ($column['tenders'] as $tender)
+                            <article class="flex min-w-0 flex-col gap-2 rounded-md border border-line bg-surface p-3">
+                                <a href="{{ route('tenders.show', $tender) }}" class="link link-touch whitespace-nowrap">{{ $tender->number }}</a>
+                                @if ($canSeePublicBodies)
+                                    <span class="text-sm font-medium">{{ $tender->publicBody->name }}</span>
+                                @endif
+                                <span class="text-xs tabular-nums text-ink-muted">{{ $tender->localSessionAt($company)->format(__('app.formats.datetime')) }}</span>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <x-tenders.status-badge :tender="$tender" />
+                                    <span class="text-xs tabular-nums text-ink-muted">{{ __('tenders.board.items_informed', ['informed' => $tender->informed_items_count, 'total' => $tender->items_count]) }}</span>
+                                </div>
+                            </article>
+                        @empty
+                            <p class="text-sm text-ink-muted">{{ __('tenders.board.empty_column') }}</p>
+                        @endforelse
+
+                        @if ($column['total'] > $column['tenders']->count())
+                            <a href="{{ $listUrl($column['key']) }}" class="link link-touch text-sm">{{ __('tenders.board.see_all', ['count' => $column['total']]) }}</a>
+                        @endif
+                    </section>
+                @endforeach
+            </div>
+            <div class="border-t border-line px-4 py-3 sm:px-5">
+                <p class="text-sm text-ink-muted">{{ __('tenders.board.footer', ['total' => $boardTotal, 'limit' => $boardLimit]) }}</p>
+            </div>
         @else
             <table class="rtable rtable-wide">
                 <thead>
@@ -162,6 +207,8 @@
             </table>
         @endif
 
-        <x-list-footer :paginator="$tenders" :label="__('tenders.showing', ['shown' => $tenders->total(), 'total' => $counts['all']])" />
+        @unless ($board)
+            <x-list-footer :paginator="$tenders" :label="__('tenders.showing', ['shown' => $tenders->total(), 'total' => $counts['all']])" />
+        @endunless
     </section>
 </x-layouts.app>
