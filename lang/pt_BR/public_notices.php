@@ -13,6 +13,7 @@ return [
         'deactivate' => 'Desativar módulo',
         'activated' => 'Módulo ativado para a empresa.',
         'deactivated' => 'Módulo desativado. Os editais já importados continuam.',
+        'blocked_by_dependents' => 'Não é possível desativar: há módulos dependentes ativos (:modules).',
     ],
     'modalities' => [
         4 => 'Concorrência eletrônica',

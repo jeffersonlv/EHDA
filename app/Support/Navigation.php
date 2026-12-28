@@ -4,9 +4,9 @@ namespace App\Support;
 
 use App\Enums\Module;
 use App\Models\User;
+use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Plans\PlanService;
-use App\Services\PublicNotices\PublicNoticeActivation;
 use App\Services\Support\Impersonation;
 use Illuminate\Support\Facades\Route;
 
@@ -93,7 +93,7 @@ class Navigation
         }
 
         // ADR-0023 (D5): módulo desativado aparece bloqueado, sem link, com texto de como contratar.
-        if ($company !== null && ! app(PublicNoticeActivation::class)->isActiveFor($company)) {
+        if ($company !== null && ! app(ModuleActivation::class)->isActive($company, 'public_notices')) {
             $locked[] = ['label' => __('public_notices.nav.title'), 'hint' => __('public_notices.nav.locked_hint')];
         }
 

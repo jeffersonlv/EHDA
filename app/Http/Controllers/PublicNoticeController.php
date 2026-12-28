@@ -6,8 +6,8 @@ use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
+use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\PermissionResolver;
-use App\Services\PublicNotices\PublicNoticeActivation;
 use App\Services\PublicNotices\PublicNoticeSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -22,7 +22,7 @@ class PublicNoticeController extends Controller
     private const STALE_AFTER_HOURS = 6;
 
     public function __construct(
-        private readonly PublicNoticeActivation $activation,
+        private readonly ModuleActivation $activation,
         private readonly PermissionResolver $permissions,
         private readonly PublicNoticeSearch $search,
     ) {}
@@ -81,7 +81,7 @@ class PublicNoticeController extends Controller
         $user = $request->user();
         $company = $user->company;
 
-        abort_unless($company !== null && $this->activation->isActiveFor($company), 404);
+        abort_unless($company !== null && $this->activation->isActive($company, 'public_notices'), 404);
         abort_unless($this->permissions->allows($user, Module::PublicNotices), 403);
 
         return $company;

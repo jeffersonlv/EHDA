@@ -3,7 +3,7 @@
 use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
 use App\Models\Pncp\PublicNoticeItem;
-use App\Services\PublicNotices\PublicNoticeActivation;
+use App\Services\Addons\ModuleActivation;
 use App\Services\PublicNotices\PublicNoticeSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
@@ -119,7 +119,7 @@ it('uses 404 when the module is off for the company, and 200 when it is on', fun
 
     $this->actingAs($user)->get(route('public-notices.index'))->assertNotFound();
 
-    app(PublicNoticeActivation::class)->set($company, true, platformAdmin());
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
 
     $this->actingAs($user)->get(route('public-notices.index'))->assertOk();
 });
@@ -127,7 +127,7 @@ it('uses 404 when the module is off for the company, and 200 when it is on', fun
 it('keeps each company isolated: activating A does not open B', function () {
     $a = Company::factory()->create();
     $b = Company::factory()->create();
-    app(PublicNoticeActivation::class)->set($a, true, platformAdmin());
+    app(ModuleActivation::class)->set($a, 'public_notices', true, platformAdmin());
 
     $this->actingAs(companyAdminFor($a))->get(route('public-notices.index'))->assertOk();
     $this->actingAs(companyAdminFor($b))->get(route('public-notices.index'))->assertNotFound();
@@ -135,7 +135,7 @@ it('keeps each company isolated: activating A does not open B', function () {
 
 it('shows the detail to an active company and 404 for an unknown notice', function () {
     $a = Company::factory()->create();
-    app(PublicNoticeActivation::class)->set($a, true, platformAdmin());
+    app(ModuleActivation::class)->set($a, 'public_notices', true, platformAdmin());
     $notice = noticeFor(['object' => 'Objeto de teste'], ['Item A']);
 
     $this->actingAs(companyAdminFor($a))->get(route('public-notices.show', $notice->uuid))

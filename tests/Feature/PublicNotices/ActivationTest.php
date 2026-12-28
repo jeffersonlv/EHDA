@@ -6,8 +6,8 @@ use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Role;
 use App\Models\Subscription;
+use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\DefaultRoles;
-use App\Services\PublicNotices\PublicNoticeActivation;
 use App\Support\Navigation;
 
 /*
@@ -24,36 +24,36 @@ function planOf(Company $company, string $plan): Company
 }
 
 it('starts disabled for every company, on every plan', function () {
-    $service = app(PublicNoticeActivation::class);
+    $service = app(ModuleActivation::class);
 
     foreach (['silver', 'gold', 'diamond', 'ia'] as $plan) {
         $company = planOf(Company::factory()->create(), $plan);
 
-        expect($service->isActiveFor($company))->toBeFalse();
+        expect($service->isActive($company, 'public_notices'))->toBeFalse();
     }
 });
 
 it('activates only the chosen company and audits the change', function () {
-    $service = app(PublicNoticeActivation::class);
+    $service = app(ModuleActivation::class);
     $admin = platformAdmin();
     $a = Company::factory()->create();
     $b = Company::factory()->create();
 
-    $service->set($a, true, $admin);
+    $service->set($a, 'public_notices', true, $admin);
 
-    expect($service->isActiveFor($a))->toBeTrue()
-        ->and($service->isActiveFor($b))->toBeFalse();
+    expect($service->isActive($a, 'public_notices'))->toBeTrue()
+        ->and($service->isActive($b, 'public_notices'))->toBeFalse();
 
-    $log = AuditLog::query()->where('action', 'public_notices.activation.changed')->latest('id')->first();
+    $log = AuditLog::query()->where('action', 'module.activation.changed')->latest('id')->first();
     expect($log)->not->toBeNull()
         ->and($log->meta)->toMatchArray(['from' => false, 'to' => true]);
 
-    $service->set($a, false, $admin);
-    expect($service->isActiveFor($a))->toBeFalse();
+    $service->set($a, 'public_notices', false, $admin);
+    expect($service->isActive($a, 'public_notices'))->toBeFalse();
 });
 
 it('shows the module as locked in the menu while it is disabled', function () {
-    $service = app(PublicNoticeActivation::class);
+    $service = app(ModuleActivation::class);
     $company = Company::factory()->create();
     $user = companyAdminFor($company);
 
@@ -61,7 +61,7 @@ it('shows the module as locked in the menu while it is disabled', function () {
 
     expect($locked())->toContain(__('public_notices.nav.title'));
 
-    $service->set($company, true, platformAdmin());
+    $service->set($company, 'public_notices', true, platformAdmin());
 
     expect($locked())->not->toContain(__('public_notices.nav.title'));
 });
@@ -75,8 +75,57 @@ it('gives Gestor and Operador only view on this module', function () {
 });
 
 it('prices the module as included for Diamond and IA, and as add-on otherwise', function () {
-    $service = app(PublicNoticeActivation::class);
+    $service = app(ModuleActivation::class);
 
-    expect($service->pricing(planOf(Company::factory()->create(), 'diamond'))['included'])->toBeTrue()
-        ->and($service->pricing(planOf(Company::factory()->create(), 'gold'))['label'])->toBe('Adicional de R$ 39/mês');
+    expect($service->pricing(planOf(Company::factory()->create(), 'diamond'), 'public_notices')['included'])->toBeTrue()
+        ->and($service->pricing(planOf(Company::factory()->create(), 'gold'), 'public_notices')['label'])->toBe('Adicional de R$ 39/mês');
+});
+
+it('turns on required modules first and refuses to turn off a module others depend on', function () {
+    config(['addons.modules.test_child' => [
+        'label' => 'Teste dependente',
+        'price_monthly' => 10,
+        'included_plans' => [],
+        'requires' => ['public_notices'],
+    ]]);
+
+    $service = app(ModuleActivation::class);
+    $company = Company::factory()->create();
+    $admin = platformAdmin();
+
+    $service->set($company, 'test_child', true, $admin);
+
+    expect($service->isActive($company, 'public_notices'))->toBeTrue()
+        ->and($service->isActive($company, 'test_child'))->toBeTrue();
+
+    expect(fn () => $service->set($company, 'public_notices', false, $admin))
+        ->toThrow(DomainException::class);
+
+    expect($service->isActive($company, 'public_notices'))->toBeTrue();
+
+    $service->set($company, 'test_child', false, $admin);
+    $service->set($company, 'public_notices', false, $admin);
+
+    expect($service->isActive($company, 'public_notices'))->toBeFalse();
+});
+
+it('isolates activations of other modules and companies', function () {
+    config(['addons.modules.other_module' => ['label' => 'Outro', 'price_monthly' => 5, 'included_plans' => [], 'requires' => []]]);
+
+    $service = app(ModuleActivation::class);
+    $a = Company::factory()->create();
+    $b = Company::factory()->create();
+
+    $service->set($a, 'public_notices', true, platformAdmin());
+
+    expect($service->isActive($a, 'other_module'))->toBeFalse()
+        ->and($service->isActive($b, 'public_notices'))->toBeFalse();
+});
+
+it('rejects an unknown module key on the admin route', function () {
+    $company = Company::factory()->create();
+
+    $this->actingAs(platformAdmin())
+        ->post(route('admin.companies.plan.modules', [$company, 'nao_existe']), ['active' => 1])
+        ->assertNotFound();
 });
