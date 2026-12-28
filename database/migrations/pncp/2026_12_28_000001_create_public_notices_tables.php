@@ -49,12 +49,6 @@ return new class extends Migration
             $table->index(['is_valid', 'proposals_close_at']);
         });
 
-        // FULLTEXT só existe no MySQL; nos testes (SQLite) a busca usa a alternativa de PublicNoticeSearch.
-        if (Schema::connection('pncp')->getConnection()->getDriverName() === 'mysql') {
-            Schema::connection('pncp')->table('public_notices', fn (Blueprint $table) => $table->fullText('object'));
-            Schema::connection('pncp')->table('public_notice_items', fn (Blueprint $table) => $table->fullText('description'));
-        }
-
         Schema::connection('pncp')->create('public_notice_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('public_notice_id')->constrained('public_notices')->cascadeOnDelete();
@@ -76,6 +70,12 @@ return new class extends Migration
             $table->string('url', 2048);
             $table->timestamps();
         });
+
+        // FULLTEXT só existe no MySQL; nos testes (SQLite) a busca usa a alternativa de PublicNoticeSearch.
+        if (Schema::connection('pncp')->getConnection()->getDriverName() === 'mysql') {
+            Schema::connection('pncp')->table('public_notices', fn (Blueprint $table) => $table->fullText('object'));
+            Schema::connection('pncp')->table('public_notice_items', fn (Blueprint $table) => $table->fullText('description'));
+        }
     }
 
     public function down(): void
