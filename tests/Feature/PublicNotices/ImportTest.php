@@ -147,3 +147,34 @@ it('builds the chosen item rows from the PNCP items only', function () {
         ->and($rows[0]['product'])->toBeNull()
         ->and($rows[0]['unit'])->toBe('CX');
 });
+
+it('isolates the imported tenders: B saves the same notice and cannot open A\'s tender', function () {
+    $a = Company::factory()->create();
+    $b = Company::factory()->create();
+    $service = app(ModuleActivation::class);
+    $service->set($a, 'public_notices', true, platformAdmin());
+    $service->set($b, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+    $adminA = companyAdminFor($a);
+    $adminB = companyAdminFor($b);
+    $bodyA = PublicBody::factory()->create(['company_id' => $a->getKey()]);
+    $productA = Product::factory()->create(['company_id' => $a->getKey()]);
+    $bodyB = PublicBody::factory()->create(['company_id' => $b->getKey()]);
+    $productB = Product::factory()->create(['company_id' => $b->getKey()]);
+
+    $this->actingAs($adminA)->post(route('tenders.store'), tenderPayload($bodyA, [$productA], [
+        'pncp_control_number' => $notice->pncp_control_number,
+        'session_date' => now('America/Sao_Paulo')->addDays(10)->format('Y-m-d'),
+    ]))->assertSessionHasNoErrors();
+
+    $tenderA = Tender::withoutGlobalScopes()->where('company_id', $a->getKey())->firstOrFail();
+
+    $this->actingAs($adminB)->post(route('tenders.store'), tenderPayload($bodyB, [$productB], [
+        'pncp_control_number' => $notice->pncp_control_number,
+        'session_date' => now('America/Sao_Paulo')->addDays(10)->format('Y-m-d'),
+    ]))->assertSessionHasNoErrors();
+
+    expect(Tender::withoutGlobalScopes()->where('pncp_control_number', $notice->pncp_control_number)->count())->toBe(2);
+
+    $this->actingAs($adminB)->get(route('tenders.show', $tenderA))->assertNotFound();
+});
