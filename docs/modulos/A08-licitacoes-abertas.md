@@ -169,3 +169,19 @@ Sem valores de tokens confiáveis neste ambiente, a estimativa é por etapa, em 
 3. **Admin da empresa:** acesso ao módulo quando ativado, sem depender da matriz (proposta), ou só via "Ver" marcado no perfil.
 4. **Limite de espaço:** confirmar o limite do seu plano de hospedagem (2,9 GB por padrão, ou 3 GB) e se o banco `pncp` pode ter o mesmo limite.
 5. **Caminho do cron:** o caminho exato da aplicação no hPanel, para eu montar a linha final.
+
+## 12. Verificação real da API (28/12/2026, após liberar `pncp.gov.br`)
+
+Chamadas reais feitas: `contratacoes/proposta` (modalidades 4, 6 e 8), `contratacoes/atualizacao`, `itens` e `arquivos`. Tudo respondeu HTTP 200 com JSON.
+
+Divergências registradas (vale o comportamento real):
+
+- **Lista de contratações:** os campos vêm em `camelCase` (`numeroControlePNCP`, `modalidadeId`, `modoDisputaId`, `dataEncerramentoProposta`, `dataAtualizacao`, `situacaoCompraNome`). A lista traz `paginasRestantes`, `totalPaginas` e `totalRegistros`.
+- **Sigilo do orçamento:** o campo `orcamentoSigiloso` não aparece na lista. O indicador fica falso até haver fonte confirmada.
+- **Valor zero:** `valorTotalEstimado` vem como `0.0` quando não informado. Gravamos como nulo, nunca como zero.
+- **Dispensa:** modo de disputa `4` = "Dispensa Com Disputa" (confirmado). Modo `1` é "Aberto", o que não corresponde a dispensa com disputa.
+- **Link do PNCP:** não vem no registro. Montamos `https://pncp.gov.br/app/editais/{cnpj}/{ano}/{sequencial}` (derivado; não confirmado como URL pública oficial).
+- **Itens e arquivos:** retornam arrays simples, sem envelope de página. Os campos conferidos foram `numeroItem`, `descricao`, `quantidade`, `unidadeMedida`, `valorUnitarioEstimado` (itens) e `titulo`, `tipoDocumentoDescricao`, `url`, `uri` (arquivos).
+- **Datas:** vêm sem fuso, como horário de Brasília. Convertidas para UTC no mapeamento.
+- **Situação:** `situacaoCompraNome` traz textos como "Revogada". Itens cancelados vêm como "Anulado/Revogado/Cancelado".
+- **Volume observado:** 2.176 propostas abertas no pregão eletrônico (modalidade 6) em uma consulta com `dataFinal` em 31/12/2026. Dispensas com disputa: 594.

@@ -64,6 +64,28 @@ return [
             ]) : [],
         ],
 
+        /*
+        | Base nacional do PNCP (ADR-0023, D11): banco separado, com usuário próprio.
+        | Só tabelas públicas e globais; não há chave estrangeira com o banco principal.
+        */
+        'pncp' => [
+            'driver' => env('PNCP_DB_DRIVER', 'mysql'),
+            'host' => env('PNCP_DB_HOST', '127.0.0.1'),
+            'port' => env('PNCP_DB_PORT', '3306'),
+            'database' => env('PNCP_DB_DATABASE', 'pncp'),
+            'username' => env('PNCP_DB_USERNAME', ''),
+            'password' => env('PNCP_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => 'InnoDB',
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

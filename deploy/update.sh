@@ -60,6 +60,7 @@ composer_run install --no-dev --optimize-autoloader --no-interaction --no-progre
 
 echo "==> Banco de dados"
 "$PHP" artisan migrate --force
+"$PHP" artisan migrate --database=pncp --path=database/migrations/pncp --force || echo "AVISO: migrations do pncp não rodaram (banco pncp fora do ar ou não configurado). O restante do EHDA segue."
 
 echo "==> Caches"
 "$PHP" artisan optimize:clear

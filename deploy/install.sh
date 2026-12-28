@@ -92,6 +92,7 @@ if [ "${RESEED:-0}" = "1" ]; then
   fi
 fi
 "$PHP" artisan migrate --force
+"$PHP" artisan migrate --database=pncp --path=database/migrations/pncp --force || echo "AVISO: migrations do pncp não rodaram (banco pncp fora do ar ou não configurado). O restante do EHDA segue."
 
 # Homologação de demonstração (APP_ENV=staging + DEMO_SEED=true): carrega os dados fictícios uma vez.
 if grep -q '^APP_ENV=staging' .env && grep -q '^DEMO_SEED=true' .env; then

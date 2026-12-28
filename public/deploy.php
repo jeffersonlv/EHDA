@@ -80,6 +80,7 @@ if (isset($_GET['composer'])) {
 }
 if (isset($_GET['migrate'])) {
     $jobs[] = ['label' => 'migrate --force',   'result' => artisan('migrate --force')];
+    $jobs[] = ['label' => 'migrate pncp --force', 'result' => artisan('migrate --database=pncp --path=database/migrations/pncp --force')];
 }
 if (isset($_GET['reseed'])) {
     $jobs[] = $isDemoStaging

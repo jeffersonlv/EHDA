@@ -1,0 +1,63 @@
+{
+  "data": [
+    {
+      "numeroControlePNCP": "11111111000111-1-000001/2026",
+      "anoCompra": 2026, "sequencialCompra": 1, "numeroCompra": "90001",
+      "orgaoEntidade": {"cnpj": "11111111000111", "razaoSocial": "PREFEITURA EXEMPLO"},
+      "unidadeOrgao": {"codigoUnidade": "123456", "nomeUnidade": "SECRETARIA DE SAUDE", "ufSigla": "SP", "municipioNome": "Exemplópolis"},
+      "modalidadeId": 6, "modalidadeNome": "Pregão - Eletrônico",
+      "modoDisputaId": 1, "modoDisputaNome": "Aberto",
+      "objetoCompra": "Aquisição de cadeira de rodas e cadeira de banho para atendimento da rede municipal",
+      "valorTotalEstimado": 15000.5,
+      "dataAberturaProposta": "2026-12-20T08:00:00",
+      "dataEncerramentoProposta": "2027-01-10T14:00:00",
+      "dataAtualizacao": "2026-12-27T09:30:00",
+      "situacaoCompraNome": "Divulgada",
+      "linkSistemaOrigem": "https://compras.exemplo.gov.br/compra/1"
+    },
+    {
+      "numeroControlePNCP": "22222222000122-1-000002/2026",
+      "anoCompra": 2026, "sequencialCompra": 2, "numeroCompra": "8/2026",
+      "orgaoEntidade": {"cnpj": "22222222000122", "razaoSocial": "CÂMARA EXEMPLO"},
+      "unidadeOrgao": {"codigoUnidade": "654321", "nomeUnidade": "DIVISAO DE COMPRAS", "ufSigla": "MG", "municipioNome": "Vila Teste"},
+      "modalidadeId": 8, "modalidadeNome": "Dispensa",
+      "modoDisputaId": 4, "modoDisputaNome": "Dispensa Com Disputa",
+      "objetoCompra": "Papel A4 e material de escritório",
+      "valorTotalEstimado": 0.0,
+      "dataEncerramentoProposta": "2027-01-05T10:00:00",
+      "dataAtualizacao": "2026-12-26T16:00:00",
+      "situacaoCompraNome": "Divulgada",
+      "linkSistemaOrigem": "javascript:alert(1)"
+    },
+    {
+      "numeroControlePNCP": "33333333000133-1-000003/2026",
+      "anoCompra": 2026, "sequencialCompra": 3, "numeroCompra": "3/2026",
+      "orgaoEntidade": {"cnpj": "33333333000133", "razaoSocial": "ORGAO FORA DO ESCOPO"},
+      "unidadeOrgao": {"codigoUnidade": "1", "nomeUnidade": "UNIDADE", "ufSigla": "RJ", "municipioNome": "Outra"},
+      "modalidadeId": 8, "modalidadeNome": "Dispensa",
+      "modoDisputaId": 1, "modoDisputaNome": "Sem disputa",
+      "objetoCompra": "Dispensa sem disputa, fora do escopo",
+      "valorTotalEstimado": 800,
+      "dataEncerramentoProposta": "2027-01-05T10:00:00",
+      "dataAtualizacao": "2026-12-26T16:00:00",
+      "situacaoCompraNome": "Divulgada"
+    },
+    {
+      "numeroControlePNCP": "44444444000144-1-000004/2026",
+      "anoCompra": 2026, "sequencialCompra": 4, "numeroCompra": "4/2026",
+      "orgaoEntidade": {"cnpj": "44444444000144", "razaoSocial": "ORGAO ENCERRADO"},
+      "unidadeOrgao": {"codigoUnidade": "2", "nomeUnidade": "UNIDADE", "ufSigla": "BA", "municipioNome": "Antiga"},
+      "modalidadeId": 6, "modalidadeNome": "Pregão - Eletrônico",
+      "modoDisputaId": 1, "modoDisputaNome": "Aberto",
+      "objetoCompra": "Compra já encerrada",
+      "dataEncerramentoProposta": "2026-12-01T10:00:00",
+      "dataAtualizacao": "2026-11-30T10:00:00",
+      "situacaoCompraNome": "Divulgada"
+    }
+  ],
+  "empty": false,
+  "numeroPagina": 1,
+  "paginasRestantes": 0,
+  "totalPaginas": 1,
+  "totalRegistros": 4
+}

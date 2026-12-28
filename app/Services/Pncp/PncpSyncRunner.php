@@ -1,0 +1,436 @@
+<?php
+
+namespace App\Services\Pncp;
+
+use App\Models\Pncp\PncpSyncCursor;
+use App\Models\Pncp\PncpSyncRun;
+use App\Models\Pncp\PublicNotice;
+use App\Models\Pncp\PublicNoticeFile;
+use App\Models\Pncp\PublicNoticeItem;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Coletor do PNCP (ADR-0023). Uma execução respeita o limite de tempo, grava de forma idempotente pelo número
+ * de controle e, em 429 ou 5xx, salva o ponto e entra em espera. Ordem de prioridade:
+ * (1) atualização das listas, (2) carga inicial, (3) itens, (4) arquivos; depois, limpeza diária.
+ */
+class PncpSyncRunner
+{
+    private const PAGE_SIZE = 50;
+
+    private const MAX_PAGES_PER_DETAIL = 20;
+
+    private array $stats = [];
+
+    private ?float $lastCallAt = null;
+
+    public function __construct(
+        private readonly PncpClient $client,
+        private readonly PncpRecordMapper $mapper,
+        private readonly PncpSyncLock $lock,
+        private readonly PncpSpaceGuard $space,
+        private readonly PncpCleanup $cleanup,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function run(CarbonImmutable $deadline): array
+    {
+        $this->stats = ['calls' => 0, 'stored' => 0, 'changed' => 0, 'errors' => 0, 'rate_limited' => 0, 'messages' => []];
+
+        if (! $this->lock->acquire()) {
+            return ['status' => 'skipped', 'message' => 'Outra execução do coletor está em andamento.'] + $this->stats;
+        }
+
+        $record = PncpSyncRun::query()->create(['kind' => 'cycle', 'started_at' => now(), 'status' => 'running']);
+        $status = 'ok';
+
+        try {
+            $status = $this->cycle($deadline);
+        } catch (\Throwable $e) {
+            $status = 'error';
+            $this->stats['messages'][] = 'Falha inesperada: '.$e::class;
+        } finally {
+            $this->lock->release();
+
+            $record->update([
+                'finished_at' => now(),
+                'calls' => $this->stats['calls'],
+                'stored' => $this->stats['stored'],
+                'changed' => $this->stats['changed'],
+                'errors' => $this->stats['errors'],
+                'rate_limited' => $this->stats['rate_limited'],
+                'status' => $status,
+                'message' => mb_substr(implode(' ', $this->stats['messages']), 0, 500) ?: null,
+            ]);
+        }
+
+        return ['status' => $status, 'message' => implode(' ', $this->stats['messages'])] + $this->stats;
+    }
+
+    private function cycle(CarbonImmutable $deadline): string
+    {
+        $modalities = (array) config('pncp.modalidades');
+
+        // (1) Atualização das listas, a cada 2 horas, relendo desde o dia anterior.
+        foreach ($modalities as $modality) {
+            $result = $this->listing('updates', $modality, $deadline, '/api/consulta/v1/contratacoes/atualizacao', true);
+
+            if ($result !== 'done') {
+                return $result;
+            }
+        }
+
+        // (2) Carga inicial: propostas abertas, uma vez por modalidade.
+        foreach ($modalities as $modality) {
+            $result = $this->listing('initial', $modality, $deadline, '/api/consulta/v1/contratacoes/proposta', false);
+
+            if ($result !== 'done') {
+                return $result;
+            }
+        }
+
+        // (3) Itens e (4) arquivos das licitações abertas, prazo mais próximo primeiro.
+        $result = $this->details('items', $deadline);
+
+        if ($result !== 'done') {
+            return $result;
+        }
+
+        $result = $this->details('files', $deadline);
+
+        if ($result !== 'done') {
+            return $result;
+        }
+
+        $this->dailyCleanup($deadline);
+
+        return 'ok';
+    }
+
+    /**
+     * Percorre as páginas de uma consulta de listas. Devolve 'done' se terminou, ou o estado para parar.
+     */
+    private function listing(string $kind, int $modality, CarbonImmutable $deadline, string $path, bool $incremental): string
+    {
+        $key = "{$kind}:{$modality}";
+        $cursor = $this->cursor($key);
+
+        if ($incremental) {
+            if (! $this->due($cursor, (int) config('pncp.update_every_minutes'))) {
+                return 'done';
+            }
+        } elseif ($cursor->last_success_at !== null) {
+            return 'done';
+        }
+
+        if (! $this->dueRetry($cursor)) {
+            return 'paused';
+        }
+
+        $now = CarbonImmutable::now();
+
+        if ($incremental && $cursor->period_from === null) {
+            $start = ($cursor->last_success_at ?? $now)->copy()->subDays((int) config('pncp.update_overlap_days'));
+            $cursor->period_from = $start->toDateString();
+            $cursor->period_to = $now->toDateString();
+            $cursor->save();
+        }
+
+        while (true) {
+            if (! $this->canCall($deadline)) {
+                return 'time_up';
+            }
+
+            $query = ['codigoModalidadeContratacao' => $modality, 'pagina' => $cursor->page, 'tamanhoPagina' => self::PAGE_SIZE];
+
+            if ($incremental) {
+                $query += ['dataInicial' => $cursor->period_from->format('Ymd'), 'dataFinal' => $cursor->period_to->format('Ymd')];
+            } else {
+                $query += ['dataFinal' => $now->addYears(2)->format('Ymd')];
+            }
+
+            try {
+                $body = $this->call($path, $query);
+            } catch (PncpException $e) {
+                return $this->pause($cursor, $e);
+            }
+
+            foreach ((array) ($body['data'] ?? []) as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+
+                $this->storeNotice($row, $now);
+            }
+
+            $pagesLeft = (int) ($body['paginasRestantes'] ?? 0);
+
+            if (empty($body['data']) || $pagesLeft <= 0) {
+                $cursor->period_from = null;
+                $cursor->period_to = null;
+                $this->succeeded($cursor, 1);
+
+                return 'done';
+            }
+
+            $cursor->page++;
+            $cursor->save();
+        }
+    }
+
+    /**
+     * Itens ou arquivos das licitações abertas, quando nunca foram coletados ou quando a data de atualização mudou.
+     */
+    private function details(string $kind, CarbonImmutable $deadline): string
+    {
+        $cursor = $this->cursor($kind);
+
+        if (! $this->dueRetry($cursor)) {
+            return 'paused';
+        }
+
+        if ($kind === 'files' && $this->space->stopsCollection()) {
+            $this->stats['messages'][] = 'Coleta de arquivos parada: limite de espaço do banco pncp.';
+
+            return 'done';
+        }
+
+        if ($kind === 'items' && $this->space->stopsCollection()) {
+            $this->stats['messages'][] = 'Coleta de itens parada: limite de espaço do banco pncp.';
+
+            return 'done';
+        }
+
+        $collectedColumn = $kind === 'items' ? 'items_collected_at' : 'files_collected_at';
+        $updateColumn = $kind === 'items' ? 'items_for_update_at' : 'files_for_update_at';
+
+        $notices = PublicNotice::query()
+            ->where('is_valid', true)
+            ->where('proposals_close_at', '>', now())
+            ->where(function ($query) use ($collectedColumn, $updateColumn) {
+                $query->whereNull($collectedColumn)
+                    ->orWhereColumn($updateColumn, '>', $collectedColumn);
+            })
+            ->orderBy('proposals_close_at')
+            ->limit(200)
+            ->get();
+
+        foreach ($notices as $notice) {
+            if (! $this->canCall($deadline)) {
+                return 'time_up';
+            }
+
+            if ($this->space->stopsCollection()) {
+                $this->stats['messages'][] = 'Coleta de '.($kind === 'items' ? 'itens' : 'arquivos').' parada: limite de espaço do banco pncp.';
+
+                return 'done';
+            }
+
+            try {
+                $rows = $this->fetchAllPages(
+                    "/api/pncp/v1/orgaos/{$notice->org_cnpj}/compras/{$notice->year}/{$notice->sequence}/".($kind === 'items' ? 'itens' : 'arquivos'),
+                    $deadline,
+                );
+            } catch (PncpException $e) {
+                if ($e->pausesRun()) {
+                    return $this->pause($cursor, $e);
+                }
+
+                // Um erro isolado (ex.: 404) não para as demais licitações; marca como coletada para não repetir.
+                $this->stats['errors']++;
+                $notice->forceFill([$collectedColumn => now()])->save();
+
+                continue;
+            }
+
+            if ($rows === null) {
+                return 'time_up';
+            }
+
+            DB::connection('pncp')->transaction(function () use ($notice, $kind, $rows, $collectedColumn) {
+                if ($kind === 'items') {
+                    PublicNoticeItem::query()->where('public_notice_id', $notice->id)->delete();
+
+                    foreach ($rows as $row) {
+                        $fields = $this->mapper->item($row);
+
+                        if ($fields !== null) {
+                            PublicNoticeItem::query()->updateOrCreate(
+                                ['public_notice_id' => $notice->id, 'number' => $fields['number']],
+                                $fields,
+                            );
+                        }
+                    }
+                } else {
+                    PublicNoticeFile::query()->where('public_notice_id', $notice->id)->delete();
+
+                    foreach ($rows as $row) {
+                        $fields = $this->mapper->file($row);
+
+                        if ($fields !== null) {
+                            PublicNoticeFile::query()->create(['public_notice_id' => $notice->id] + $fields);
+                        }
+                    }
+                }
+
+                $notice->forceFill([$collectedColumn => now()])->save();
+            });
+
+            $this->stats['stored'] += count($rows);
+        }
+
+        $this->succeeded($cursor, 1);
+
+        return 'done';
+    }
+
+    /**
+     * @return list<array<string, mixed>>|null null se o tempo acabou no meio
+     */
+    private function fetchAllPages(string $path, CarbonImmutable $deadline): ?array
+    {
+        $all = [];
+
+        for ($page = 1; $page <= self::MAX_PAGES_PER_DETAIL; $page++) {
+            if (! $this->canCall($deadline)) {
+                return null;
+            }
+
+            $body = $this->call($path, ['pagina' => $page, 'tamanhoPagina' => self::PAGE_SIZE]);
+
+            $rows = array_values(array_filter($body, 'is_array'));
+            $all = array_merge($all, $rows);
+
+            if (count($rows) < self::PAGE_SIZE) {
+                break;
+            }
+        }
+
+        return $all;
+    }
+
+    private function storeNotice(array $row, CarbonImmutable $now): void
+    {
+        $fields = $this->mapper->notice($row, $now);
+
+        if ($fields === null) {
+            return;
+        }
+
+        $existing = PublicNotice::query()->where('pncp_control_number', $fields['pncp_control_number'])->first();
+
+        if ($existing === null) {
+            PublicNotice::query()->create(['uuid' => (string) Str::uuid()] + $fields);
+            $this->stats['stored']++;
+
+            return;
+        }
+
+        $changed = $fields['pncp_updated_at'] !== null
+            && ($existing->pncp_updated_at === null || $existing->pncp_updated_at->ne($fields['pncp_updated_at']));
+
+        if ($changed) {
+            // Data de atualização mudou: recolhe itens e arquivos de novo (ADR-0023).
+            $fields['items_for_update_at'] = $now;
+            $fields['files_for_update_at'] = $now;
+            $this->stats['changed']++;
+        }
+
+        $existing->forceFill($fields)->save();
+    }
+
+    private function call(string $path, array $query): array
+    {
+        $interval = (float) config('pncp.http.min_interval_seconds', 5);
+
+        if ($this->lastCallAt !== null && $interval > 0) {
+            $wait = $interval - (microtime(true) - $this->lastCallAt);
+
+            if ($wait > 0) {
+                usleep((int) ($wait * 1_000_000));
+            }
+        }
+
+        $this->lastCallAt = microtime(true);
+        $this->stats['calls']++;
+
+        try {
+            return $this->client->get($path, $query);
+        } catch (PncpException $e) {
+            if ($e->kind === PncpException::RATE_LIMITED) {
+                $this->stats['rate_limited']++;
+            }
+
+            throw $e;
+        }
+    }
+
+    private function pause(PncpSyncCursor $cursor, PncpException $e): string
+    {
+        $this->stats['errors']++;
+
+        $steps = (array) config('pncp.backoff_minutes');
+        $cursor->backoff_step = min($cursor->backoff_step + 1, count($steps));
+        $cursor->retry_at = now()->addMinutes($steps[$cursor->backoff_step - 1]);
+        $cursor->last_error = mb_substr($e->getMessage(), 0, 255);
+        $cursor->save();
+
+        $this->stats['messages'][] = "Pausado ({$e->kind}): nova tentativa após {$steps[$cursor->backoff_step - 1]} min.";
+
+        return 'paused';
+    }
+
+    private function succeeded(PncpSyncCursor $cursor, int $page): void
+    {
+        $cursor->forceFill([
+            'page' => $page,
+            'last_success_at' => now(),
+            'backoff_step' => 0,
+            'retry_at' => null,
+            'last_error' => null,
+        ])->save();
+    }
+
+    private function dailyCleanup(CarbonImmutable $deadline): void
+    {
+        $cursor = $this->cursor('cleanup');
+
+        if (! $this->due($cursor, 24 * 60)) {
+            return;
+        }
+
+        $removed = $this->cleanup->run(CarbonImmutable::now());
+        $this->stats['messages'][] = "Limpeza: {$removed} licitações encerradas removidas.";
+
+        if ($this->space->alertAtPercent()) {
+            $this->stats['messages'][] = 'Alerta: banco pncp acima de '.config('pncp.space_alert_percent').'% do limite.';
+        }
+
+        $this->succeeded($cursor, 1);
+    }
+
+    private function cursor(string $key): PncpSyncCursor
+    {
+        return PncpSyncCursor::query()->firstOrCreate(['key' => $key]);
+    }
+
+    private function due(PncpSyncCursor $cursor, int $everyMinutes): bool
+    {
+        return $cursor->last_success_at === null
+            || $cursor->last_success_at->lessThanOrEqualTo(now()->subMinutes($everyMinutes));
+    }
+
+    private function dueRetry(PncpSyncCursor $cursor): bool
+    {
+        return $cursor->retry_at === null || $cursor->retry_at->lessThanOrEqualTo(now());
+    }
+
+    private function canCall(CarbonImmutable $deadline): bool
+    {
+        return CarbonImmutable::now()->addSeconds((int) config('pncp.http.timeout_seconds', 20))->lessThanOrEqualTo($deadline);
+    }
+}

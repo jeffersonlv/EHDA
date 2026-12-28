@@ -1,0 +1,22 @@
+{
+  "data": [
+    {
+      "numeroControlePNCP": "11111111000111-1-000001/2026",
+      "anoCompra": 2026, "sequencialCompra": 1, "numeroCompra": "90001",
+      "orgaoEntidade": {"cnpj": "11111111000111", "razaoSocial": "PREFEITURA EXEMPLO"},
+      "unidadeOrgao": {"codigoUnidade": "123456", "nomeUnidade": "SECRETARIA DE SAUDE", "ufSigla": "SP", "municipioNome": "Exemplópolis"},
+      "modalidadeId": 6, "modalidadeNome": "Pregão - Eletrônico",
+      "modoDisputaId": 1, "modoDisputaNome": "Aberto",
+      "objetoCompra": "Aquisição de cadeira de rodas e cadeira de banho para atendimento da rede municipal",
+      "valorTotalEstimado": 15000.5,
+      "dataEncerramentoProposta": "2027-01-10T14:00:00",
+      "dataAtualizacao": "2026-12-28T08:00:00",
+      "situacaoCompraNome": "Revogada"
+    }
+  ],
+  "empty": false,
+  "numeroPagina": 1,
+  "paginasRestantes": 0,
+  "totalPaginas": 1,
+  "totalRegistros": 1
+}
