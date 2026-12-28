@@ -34,3 +34,11 @@ it('hides the status page from a company admin with 404', function () {
 it('does not show a page to guests', function () {
     $this->get(route('admin.pncp.index'))->assertRedirect();
 });
+
+it('links to the PNCP status page from the admin dashboard', function () {
+    $this->actingAs(platformAdmin())
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee('href="'.route('admin.pncp.index').'"', false)
+        ->assertSee(__('public_notices.admin_status.title'));
+});
