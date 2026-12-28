@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\DefaultRoles;
 use App\Support\Navigation;
+use Illuminate\Support\Facades\DB;
 
 /*
 | Ativação do módulo "Licitações abertas" por empresa (ADR-0023, D1–D5, ADR-0003).
@@ -128,4 +129,38 @@ it('rejects an unknown module key on the admin route', function () {
     $this->actingAs(platformAdmin())
         ->post(route('admin.companies.plan.modules', [$company, 'nao_existe']), ['active' => 1])
         ->assertNotFound();
+});
+
+it('shows the menu item only when the module is active and the role can view it', function () {
+    $service = app(ModuleActivation::class);
+    $company = Company::factory()->create();
+    $user = companyAdminFor($company);
+    $label = __('public_notices.nav.title');
+    $inMenu = fn () => collect(app(Navigation::class)->items($user))->pluck('route')->contains('public-notices.index');
+
+    expect($inMenu())->toBeFalse();
+
+    $service->set($company, 'public_notices', true, platformAdmin());
+
+    expect($inMenu())->toBeTrue();
+});
+
+it('grants view on public notices to the system Gestor and Operador roles of existing companies', function () {
+    $company = Company::factory()->create();
+    $operator = Role::query()->withoutGlobalScope('company')
+        ->where('company_id', $company->getKey())
+        ->where('system_key', Role::KEY_OPERATOR)
+        ->first();
+
+    if ($operator === null) {
+        $operator = new Role(['name' => 'Operador']);
+        $operator->forceFill(['company_id' => $company->getKey(), 'system_key' => Role::KEY_OPERATOR, 'is_system_admin' => false])->save();
+    }
+
+    DB::table('role_permissions')->where('role_id', $operator->getKey())->where('module', 'public_notices')->delete();
+
+    $migration = require base_path('database/migrations/2026_12_28_100002_grant_view_public_notices_to_system_roles.php');
+    $migration->up();
+
+    expect(DB::table('role_permissions')->where('role_id', $operator->getKey())->where('module', 'public_notices')->where('action', 'view')->exists())->toBeTrue();
 });

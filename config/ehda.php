@@ -126,6 +126,7 @@ return [
         ['route' => 'quotes.index', 'label' => 'app.nav.quotes', 'icon' => 'quotes', 'bottom' => true, 'module' => Module::Quotes, 'badge' => 'quotes.awaiting'],
         ['route' => 'price-simulations.index', 'label' => 'app.nav.calculator', 'icon' => 'calculator', 'bottom' => false, 'module' => Module::Calculator],
         ['route' => 'documents.index', 'label' => 'app.nav.documents', 'short' => 'app.nav.documents_short', 'icon' => 'documents', 'bottom' => true, 'module' => Module::Documents, 'badge' => 'documents.alerts'],
+        ['route' => 'public-notices.index', 'label' => 'public_notices.nav.title', 'icon' => 'tenders', 'bottom' => false, 'module' => Module::PublicNotices, 'addon' => 'public_notices'],
         ['route' => 'settings.index', 'label' => 'app.nav.settings', 'icon' => 'settings', 'bottom' => false, 'module' => null, 'admin_only' => true, 'separated' => true],
     ],
 

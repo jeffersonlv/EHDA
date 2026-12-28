@@ -22,6 +22,7 @@ class Navigation
     public function __construct(
         private readonly PermissionResolver $permissions,
         private readonly NavigationBadges $badges,
+        private readonly ModuleActivation $addons,
     ) {}
 
     /**
@@ -67,6 +68,11 @@ class Navigation
             }
 
             return $user->isCompanyAdmin();
+        }
+
+        // Módulo adicional (ADR-0024): precisa estar ativado para a empresa, além da permissão "Ver".
+        if (isset($item['addon']) && ! $this->addons->isActive($user->company, $item['addon'])) {
+            return false;
         }
 
         $module = $item['module'] ?? null;
