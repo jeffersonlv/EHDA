@@ -51,7 +51,7 @@ class PublicNoticeImport
             'uasg' => preg_match('/^\d{6}$/', (string) $notice->unit_code) ? $notice->unit_code : null,
         ]);
         $tender->session_at = $notice->proposals_close_at
-            ? CarbonImmutable::parse($notice->proposals_close_at)->setTimezone($company->timezone())
+            ? CarbonImmutable::parse($notice->proposals_close_at)->utc()
             : null;
 
         $body = PublicBody::query()->whereRaw('lower(name) = ?', [mb_strtolower((string) $notice->org_name)])->first();

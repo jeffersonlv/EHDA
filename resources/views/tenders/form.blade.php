@@ -3,7 +3,7 @@
     $editing = $tender->exists;
     $title = $editing ? __('tenders.edit_title', ['number' => $tender->number]) : __('tenders.new_title');
     $timezone = $company->timezone();
-    $local = $editing ? $tender->localSessionAt($company) : null;
+    $local = $tender->session_at ? $tender->localSessionAt($company) : null;
 
     // Itens: do old() (na ordem do envio, como o Form Request) ou do banco.
     $oldItems = old('items');

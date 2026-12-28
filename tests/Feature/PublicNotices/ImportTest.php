@@ -195,3 +195,20 @@ it('brings the notice data and the chosen item rows into the form', function () 
         ->and($html)->toContain('name="items[0][number]"')
         ->and($html)->toContain('value="10"');
 });
+
+it('fills the session date and time from the notice on the import form', function () {
+    $company = Company::factory()->create();
+    $closeAt = CarbonImmutable::parse('2027-01-15 12:30:00', 'America/Sao_Paulo');
+    $localTime = $closeAt->setTimezone($company->timezone())->format('H:i');
+    $localDate = $closeAt->setTimezone($company->timezone())->format('Y-m-d');
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice(['proposals_close_at' => $closeAt->utc()]);
+
+    $html = $this->actingAs(companyAdminFor($company))
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid, 'items' => '']))
+        ->assertOk()
+        ->getContent();
+
+    preg_match('/name="session_time"[^>]*/', $html, $m);
+    expect($html)->toContain('value="'.$localDate.'"')->and($m[0] ?? '')->toContain('value="'.$localTime.'"');
+});
