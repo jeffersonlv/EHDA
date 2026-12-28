@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Module;
+use App\Enums\PermissionAction;
+use App\Models\Company;
+use App\Models\Pncp\PublicNotice;
+use App\Services\Permissions\PermissionResolver;
+use App\Services\PublicNotices\PublicNoticeActivation;
+use App\Services\PublicNotices\PublicNoticeSearch;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+
+/**
+ * Licitações abertas do PNCP (ADR-0023, fase 1). Desativado => 404; ativo sem "Ver" => 403.
+ * Só lê o banco local. A importação fica em outra rota e exige "Criar" em Editais.
+ */
+class PublicNoticeController extends Controller
+{
+    private const STALE_AFTER_HOURS = 6;
+
+    public function __construct(
+        private readonly PublicNoticeActivation $activation,
+        private readonly PermissionResolver $permissions,
+        private readonly PublicNoticeSearch $search,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $company = $this->ensureAccess($request);
+
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:200'],
+            'uf' => ['nullable', 'array', 'max:27'],
+            'uf.*' => ['string', 'size:2', 'regex:/^[A-Z]{2}$/'],
+            'modality' => ['nullable', 'array', 'max:5'],
+            'modality.*' => ['integer', 'in:'.implode(',', config('pncp.modalidades'))],
+            'min_value' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
+            'max_value' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
+            'include_unknown' => ['nullable', 'boolean'],
+            'closes_from' => ['nullable', 'date_format:Y-m-d'],
+            'closes_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:closes_from'],
+        ]);
+
+        $tz = $company->timezone();
+        $now = CarbonImmutable::now();
+        $notices = $this->search->search($filters, $now, $tz);
+        $words = PublicNoticeSearch::words($filters['q'] ?? null);
+        $matched = $this->search->matchedItems(collect($notices->items()), $words);
+        $lastUpdate = $this->search->lastUpdatedAt();
+
+        return view('public-notices.index', [
+            'notices' => $notices,
+            'filters' => $filters,
+            'matched' => $matched,
+            'tz' => $tz,
+            'lastUpdate' => $lastUpdate,
+            'stale' => $lastUpdate === null || $lastUpdate->lt($now->subHours(self::STALE_AFTER_HOURS)),
+            'modalities' => config('pncp.modalidades'),
+            'canImport' => $this->canImport($request),
+        ]);
+    }
+
+    public function show(Request $request, string $notice): View
+    {
+        $company = $this->ensureAccess($request);
+
+        $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
+
+        return view('public-notices.show', [
+            'notice' => $record->load(['items' => fn ($q) => $q->orderBy('number'), 'files']),
+            'tz' => $company->timezone(),
+            'canImport' => $this->canImport($request),
+        ]);
+    }
+
+    private function ensureAccess(Request $request): Company
+    {
+        $user = $request->user();
+        $company = $user->company;
+
+        abort_unless($company !== null && $this->activation->isActiveFor($company), 404);
+        abort_unless($this->permissions->allows($user, Module::PublicNotices), 403);
+
+        return $company;
+    }
+
+    private function canImport(Request $request): bool
+    {
+        return $this->permissions->allows($request->user(), Module::Tenders, PermissionAction::Create);
+    }
+}

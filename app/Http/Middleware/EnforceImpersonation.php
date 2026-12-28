@@ -27,6 +27,9 @@ class EnforceImpersonation
         'home',
         'dashboard',
         'tenders.*',
+        // Licitações abertas (ADR-0023): consulta e detalhe permitidos no acesso de suporte; a importação não está aqui.
+        'public-notices.index',
+        'public-notices.show',
         'quotes.*',
         'price-simulations.*',
         'suppliers.*',
