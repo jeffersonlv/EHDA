@@ -30,6 +30,19 @@ return [
         'challenged' => 'Impugnados',
     ],
 
+    'views' => [
+        'label' => 'Modo de exibição',
+        'list' => 'Lista',
+        'board' => 'Quadro',
+    ],
+
+    'board' => [
+        'items_informed' => ':informed de :total itens informados',
+        'empty_column' => 'Nenhum edital nesta situação.',
+        'see_all' => 'Ver todos os :count na lista',
+        'footer' => ':total editais neste filtro. Cada coluna mostra até :limit, na ordem da fila. A situação vem dos itens, por isso o quadro não arrasta cartões.',
+    ],
+
     'periods' => [
         'recent' => 'Últimos 90 dias + futuras',
         'next7' => 'Próximos 7 dias',

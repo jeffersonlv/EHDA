@@ -35,6 +35,12 @@ class Tender extends Model implements GuardsDeletion
     /** Abas da lista (P3: "challenged" = lost com todos os itens impugnados). */
     public const TABS = ['all', 'pending', 'scheduled', 'won', 'lost', 'challenged'];
 
+    /** Modos da lista: "list" (tabela, padrão) e "board" (quadro kanban por situação). */
+    public const VIEWS = ['list', 'board'];
+
+    /** Última escolha de Lista/Quadro neste navegador (cookie, 1 ano). */
+    public const VIEW_COOKIE = 'tenders_view';
+
     /** Períodos da lista (P10: "recent" = padrão). */
     public const PERIODS = ['recent', 'next7', 'this_month', 'all', 'custom'];
 
