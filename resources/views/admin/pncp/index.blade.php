@@ -25,9 +25,7 @@
             <p class="text-sm">
                 {{ __('public_notices.admin_status.space', ['used' => number_format($space['used'], 1, ',', '.'), 'limit' => number_format($space['limit'], 0, ',', '.'), 'percent' => $space['percent']]) }}
             </p>
-            <div class="h-2 rounded bg-[var(--code)] mt-2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ min(100, $space['percent']) }}" aria-label="{{ __('public_notices.admin_status.space_label') }}">
-                <div class="h-2 rounded {{ $space['stop'] ? 'bg-red-600' : ($space['alert'] ? 'bg-yellow-500' : 'bg-green-600') }}" style="width: {{ min(100, $space['percent']) }}%"></div>
-            </div>
+            <progress class="w-full mt-2" max="100" value="{{ min(100, $space['percent']) }}" aria-label="{{ __('public_notices.admin_status.space_label') }}">{{ $space['percent'] }}%</progress>
             @if ($space['stop'])
                 <p class="text-sm mt-2 font-semibold" role="alert">{{ __('public_notices.admin_status.stop') }}</p>
             @elseif ($space['alert'])
@@ -140,8 +138,8 @@
                             <td class="break-words">{{ \Illuminate\Support\Str::limit($notice->object, 120) }}</td>
                             <td class="break-words">{{ $notice->org_name }} · {{ $notice->uf }}</td>
                             <td>{{ $fmt($notice->proposals_close_at) }}</td>
-                            <td>{{ $notice->items_collected_at ? $notice->items->count() : __('public_notices.admin_status.pending') }}</td>
-                            <td>{{ $notice->files_collected_at ? $notice->files()->count() : __('public_notices.admin_status.pending') }}</td>
+                            <td>{{ $notice->items_collected_at ? $notice->items_count : __('public_notices.admin_status.pending') }}</td>
+                            <td>{{ $notice->files_collected_at ? $notice->files_count : __('public_notices.admin_status.pending') }}</td>
                             <td>{{ $fmt($notice->pncp_updated_at) }}</td>
                         </tr>
                     @empty
