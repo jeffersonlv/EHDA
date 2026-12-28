@@ -139,6 +139,7 @@ class TenderRequest extends FormRequest
                     ->ignore($editing ? $current->getKey() : null),
             ],
             'uasg' => ['nullable', 'string', 'regex:/^\d{6}$/'],
+            'pncp_control_number' => ['nullable', 'string', 'max:60'],
             'session_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
             'session_time' => ['required', 'date_format:H:i'],
             'confirm_past_session' => ['nullable', 'boolean'],
@@ -220,7 +221,7 @@ class TenderRequest extends FormRequest
      */
     public function tenderData(): array
     {
-        $data = $this->safe()->only(['public_body', 'number', 'uasg', 'object', 'portal', 'clarification', 'items']);
+        $data = $this->safe()->only(['public_body', 'number', 'uasg', 'object', 'portal', 'clarification', 'items', 'pncp_control_number']);
         $data['session_at'] = $this->sessionAt;
         $data['items'] = array_values($data['items']);
 

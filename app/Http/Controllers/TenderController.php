@@ -13,12 +13,14 @@ use App\Models\Segment;
 use App\Models\Tender;
 use App\Services\AuditLogger;
 use App\Services\Permissions\PermissionResolver;
+use App\Services\PublicNotices\PublicNoticeImport;
 use App\Services\Tenders\TenderDocumentAlerts;
 use App\Services\Tenders\TenderService;
 use App\Support\CompanyClock;
 use App\Support\CsvExporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\View\View;
@@ -145,9 +147,19 @@ class TenderController extends Controller
         );
     }
 
-    public function create(): View
+    public function create(Request $request, PublicNoticeImport $import): View|RedirectResponse
     {
         $this->authorize('create', Tender::class);
+
+        if ($request->filled('from_pncp')) {
+            $prefill = $import->prefill($request->user(), (string) $request->query('from_pncp'));
+
+            if ($prefill['existing'] !== null) {
+                return redirect()->route('tenders.show', $prefill['existing']);
+            }
+
+            return $this->form($prefill['tender'], $prefill['control']);
+        }
 
         $tender = new Tender;
         $tender->setRelation('items', collect());
@@ -243,7 +255,7 @@ class TenderController extends Controller
         ];
     }
 
-    private function form(Tender $tender): View
+    private function form(Tender $tender, ?string $pncpControlNumber = null): View
     {
         $company = $this->company();
         $resolver = app(PermissionResolver::class);
@@ -265,6 +277,7 @@ class TenderController extends Controller
             'canCreatePublicBody' => $resolver->allows($user, Module::PublicBodies, 'create'),
             'canCreateProduct' => $resolver->allows($user, Module::Products, 'create'),
             'nowLocal' => now($company->timezone())->format('Y-m-d\TH:i'),
+            'pncpControlNumber' => $pncpControlNumber,
         ]);
     }
 

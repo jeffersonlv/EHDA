@@ -11,6 +11,7 @@ use App\Models\TenderItem;
 use App\Models\User;
 use App\Services\DeletionGuard;
 use App\Services\Documents\DocumentStorage;
+use App\Services\PublicNotices\PublicNoticeImport;
 use App\Services\Trash\TrashService;
 use App\Support\DecimalQuantity;
 use Carbon\CarbonImmutable;
@@ -56,6 +57,11 @@ class TenderService
             ]);
             $tender->public_body_id = $publicBody->getKey();
             $tender->session_at = $data['session_at'];
+
+            if (! $tender->exists && ! empty($data['pncp_control_number'])) {
+                app(PublicNoticeImport::class)->ensureNoticeExists($user->company, (string) $data['pncp_control_number']);
+                $tender->pncp_control_number = (string) $data['pncp_control_number'];
+            }
 
             if (! $tender->exists) {
                 $tender->forceFill([

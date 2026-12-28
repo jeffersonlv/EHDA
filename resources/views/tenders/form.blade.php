@@ -73,6 +73,9 @@
     {{-- Cadastro rápido (A01): os modais ficam FORA do formulário do edital (formulário dentro de formulário não existe). --}}
     <div x-data="quickCreate" data-failed="{{ __('tenders.quick.failed') }}">
     <form id="tender-form" method="POST" action="{{ $editing ? route('tenders.update', $tender) : route('tenders.store') }}" class="flex flex-col gap-5" novalidate @unless ($editing) data-draft="tender-create" data-draft-notice="{{ __('app.ux.draft_restored') }}" @endunless>
+        @if (! empty($pncpControlNumber))
+            <input type="hidden" name="pncp_control_number" value="{{ $pncpControlNumber }}">
+        @endif
         @csrf
         @if ($editing)
             @method('PUT')

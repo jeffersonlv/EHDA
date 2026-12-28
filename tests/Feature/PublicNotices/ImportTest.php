@@ -1,0 +1,121 @@
+<?php
+
+use App\Models\Company;
+use App\Models\Pncp\PublicNotice;
+use App\Models\Product;
+use App\Models\PublicBody;
+use App\Models\Tender;
+use App\Services\Addons\ModuleActivation;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
+
+/*
+| Importação de licitação do PNCP para edital (ADR-0023, fase 1). Nada é gravado sem o formulário de edital.
+*/
+
+beforeEach(function () {
+    Artisan::call('migrate:fresh', [
+        '--database' => 'pncp',
+        '--path' => 'database/migrations/pncp',
+        '--force' => true,
+    ]);
+});
+
+function importableNotice(array $attributes = []): PublicNotice
+{
+    return PublicNotice::query()->create(array_merge([
+        'uuid' => (string) Str::uuid(),
+        'pncp_control_number' => (string) Str::uuid(),
+        'org_cnpj' => '11111111000111',
+        'org_name' => 'PREFEITURA EXEMPLO',
+        'uf' => 'SP',
+        'modality_code' => 6,
+        'modality_name' => 'Pregão - Eletrônico',
+        'year' => 2026,
+        'sequence' => random_int(1, 999999),
+        'number' => '045/2026',
+        'object' => 'Aquisição de material de limpeza',
+        'unit_code' => '985214',
+        'estimated_value' => 1000,
+        'proposals_close_at' => CarbonImmutable::now()->addDays(5),
+        'is_valid' => true,
+        'pncp_url' => 'https://pncp.gov.br/app/editais/11111111000111/2026/1',
+    ], $attributes));
+}
+
+it('prefills the tender form from the notice for an active company', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+    $admin = companyAdminFor($company);
+
+    $this->actingAs($admin)
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid]))
+        ->assertOk()
+        ->assertSee('045/2026')
+        ->assertSee('Aquisição de material de limpeza')
+        ->assertSee('name="pncp_control_number"', false)
+        ->assertSee($notice->pncp_control_number, false);
+});
+
+it('redirects to the existing tender when the notice was already imported', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+    $admin = companyAdminFor($company);
+
+    $existing = new Tender(['number' => 'X', 'object' => 'Y']);
+    $existing->forceFill(['company_id' => $company->getKey(), 'public_body_id' => PublicBody::factory()->create(['company_id' => $company->getKey()])->getKey(), 'pncp_control_number' => $notice->pncp_control_number, 'status' => 'scheduled', 'uuid' => (string) Str::uuid(), 'session_at' => now()])->save();
+
+    $this->actingAs($admin)
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid]))
+        ->assertRedirect(route('tenders.show', $existing));
+});
+
+it('does not import for a company where the module is off (404)', function () {
+    $company = Company::factory()->create();
+    $notice = importableNotice();
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid]))
+        ->assertNotFound();
+});
+
+it('keeps the duplicate check inside each company (A imported does not block B)', function () {
+    $a = Company::factory()->create();
+    $b = Company::factory()->create();
+    $service = app(ModuleActivation::class);
+    $service->set($a, 'public_notices', true, platformAdmin());
+    $service->set($b, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+
+    $existing = new Tender(['number' => 'X', 'object' => 'Y']);
+    $existing->forceFill(['company_id' => $a->getKey(), 'public_body_id' => PublicBody::factory()->create(['company_id' => $a->getKey()])->getKey(), 'pncp_control_number' => $notice->pncp_control_number, 'status' => 'scheduled', 'uuid' => (string) Str::uuid(), 'session_at' => now()])->save();
+
+    $this->actingAs(companyAdminFor($b))
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid]))
+        ->assertOk();
+});
+
+it('saves the imported tender with the PNCP control number and blocks an unknown one', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+    $admin = companyAdminFor($company);
+    $body = PublicBody::factory()->create(['company_id' => $company->getKey(), 'name' => 'Prefeitura Exemplo']);
+    $product = Product::factory()->create(['company_id' => $company->getKey()]);
+
+    $payload = tenderPayload($body, [$product], [
+        'pncp_control_number' => $notice->pncp_control_number,
+        'session_date' => now('America/Sao_Paulo')->addDays(10)->format('Y-m-d'),
+    ]);
+
+    $this->actingAs($admin)->post(route('tenders.store'), $payload)->assertSessionHasNoErrors();
+
+    expect(Tender::query()->where('pncp_control_number', $notice->pncp_control_number)->exists())->toBeTrue();
+
+    $this->actingAs($admin)
+        ->post(route('tenders.store'), array_merge($payload, ['pncp_control_number' => 'inexistente', 'number' => 'PE 999']))
+        ->assertSessionHasErrors('pncp_control_number');
+});

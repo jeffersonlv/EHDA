@@ -114,6 +114,7 @@ return [
         'open_at' => 'Abertura das propostas',
         'close_at' => 'Encerramento das propostas',
         'open_pncp' => 'Ver no PNCP',
+        'import' => 'Importar para edital',
         'open_source' => 'Ver no sistema de origem',
         'items' => 'Itens',
         'items_pending' => 'Os itens ainda não foram coletados. Tente mais tarde.',

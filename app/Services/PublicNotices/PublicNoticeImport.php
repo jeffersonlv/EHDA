@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Services\PublicNotices;
+
+use App\Enums\Module;
+use App\Models\Company;
+use App\Models\Pncp\PublicNotice;
+use App\Models\PublicBody;
+use App\Models\Tender;
+use App\Models\User;
+use App\Services\Addons\ModuleActivation;
+use App\Services\Permissions\PermissionResolver;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+/**
+ * Prepara a importação de uma licitação aberta do PNCP como edital (ADR-0023, fase 1).
+ * Nada é gravado aqui: o formulário de edital é preenchido e salvo pelo fluxo normal (TenderService).
+ */
+class PublicNoticeImport
+{
+    public function __construct(
+        private readonly ModuleActivation $addons,
+        private readonly PermissionResolver $permissions,
+    ) {}
+
+    /**
+     * @return array{tender: Tender, control: string, existing: ?Tender}
+     */
+    public function prefill(User $user, string $uuid): array
+    {
+        $company = $user->company;
+
+        abort_unless($company !== null && $this->addons->isActive($company, 'public_notices'), 404);
+        abort_unless($this->permissions->allows($user, Module::PublicNotices), 403);
+
+        $notice = PublicNotice::query()->where('uuid', $uuid)->first()
+            ?? throw new HttpException(404);
+
+        $existing = Tender::query()->where('pncp_control_number', $notice->pncp_control_number)->first();
+
+        $tender = new Tender;
+        $tender->setRelation('items', collect());
+        $tender->fill([
+            'number' => Str::limit((string) ($notice->number ?? ''), 40, ''),
+            'object' => $notice->object,
+            'portal' => 'PNCP',
+            'uasg' => preg_match('/^\d{6}$/', (string) $notice->unit_code) ? $notice->unit_code : null,
+        ]);
+        $tender->session_at = $notice->proposals_close_at
+            ? CarbonImmutable::parse($notice->proposals_close_at)->setTimezone($company->timezone())
+            : null;
+
+        $body = PublicBody::query()->whereRaw('lower(name) = ?', [mb_strtolower((string) $notice->org_name)])->first();
+
+        if ($body !== null) {
+            $tender->setRelation('publicBody', $body);
+            $tender->public_body_id = $body->getKey();
+        }
+
+        return ['tender' => $tender, 'control' => (string) $notice->pncp_control_number, 'existing' => $existing];
+    }
+
+    public function ensureNoticeExists(Company $company, string $control): void
+    {
+        abort_unless($this->addons->isActive($company, 'public_notices'), 404);
+
+        if (! PublicNotice::query()->where('pncp_control_number', $control)->exists()) {
+            throw ValidationException::withMessages(['pncp_control_number' => 'Licitação do PNCP não encontrada.']);
+        }
+    }
+}
