@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Tender;
 use App\Services\Permissions\PermissionResolver;
+use App\Services\PublicNotices\PublicNoticeImport;
 use App\Support\BrazilianNumber;
 use App\Support\CompanyClock;
 use Carbon\CarbonImmutable;
@@ -110,6 +111,13 @@ class TenderRequest extends FormRequest
             }
 
             $data['items'] = $clean;
+
+            // Importação do PNCP: linhas sem produto ganham o produto criado a partir do item (antes da validação).
+            $control = is_string($this->input('pncp_control_number')) ? trim($this->input('pncp_control_number')) : '';
+
+            if ($control !== '' && $this->user() !== null) {
+                $data['items'] = app(PublicNoticeImport::class)->resolveProducts($this->user(), $control, $clean);
+            }
         }
 
         $this->merge($data);

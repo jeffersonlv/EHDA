@@ -3,9 +3,13 @@
 namespace App\Services\PublicNotices;
 
 use App\Enums\Module;
+use App\Enums\PermissionAction;
+use App\Enums\ProductType;
 use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
+use App\Models\Product;
 use App\Models\PublicBody;
+use App\Models\Segment;
 use App\Models\Tender;
 use App\Models\User;
 use App\Services\Addons\ModuleActivation;
@@ -22,6 +26,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class PublicNoticeImport
 {
+    public const SEGMENT_NAME = 'Importados do PNCP';
+
     public function __construct(
         private readonly ModuleActivation $addons,
         private readonly PermissionResolver $permissions,
@@ -90,6 +96,54 @@ class PublicNoticeImport
                 'unit' => $item->unit,
             ])
             ->all();
+    }
+
+    /**
+     * Linhas sem produto ganham um produto criado a partir do item do PNCP, no segmento "Importados do PNCP".
+     * Produto com o mesmo nome na empresa é reaproveitado (nome único). Sem permissão de criar produto, nada muda.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    public function resolveProducts(User $user, string $control, array $items): array
+    {
+        $notice = PublicNotice::query()->where('pncp_control_number', $control)->with('items')->first();
+
+        if ($notice === null || ! $this->permissions->allows($user, Module::Products, PermissionAction::Create)) {
+            return $items;
+        }
+
+        $company = $user->company;
+        $segment = Segment::query()->where('name', self::SEGMENT_NAME)->first();
+
+        if ($segment === null) {
+            $segment = new Segment(['name' => self::SEGMENT_NAME]);
+            $segment->forceFill(['company_id' => $company->getKey()])->save();
+        }
+
+        return collect($items)->map(function (array $row) use ($notice, $segment) {
+            if (! empty($row['product'])) {
+                return $row;
+            }
+
+            $item = $notice->items->firstWhere('number', (int) ($row['number'] ?? 0));
+
+            if ($item === null) {
+                return $row;
+            }
+
+            $name = Str::limit(trim((string) $item->description), 190, '');
+            $product = Product::query()->where('name', $name)->first();
+
+            if ($product === null) {
+                $product = new Product(['name' => $name, 'type' => ProductType::Product, 'unit' => Str::limit((string) ($row['unit'] ?: $item->unit ?: 'UN'), 30, '')]);
+                $product->forceFill(['segment_id' => $segment->getKey(), 'company_id' => $segment->company_id])->save();
+            }
+
+            $row['product'] = $product->uuid;
+
+            return $row;
+        })->values()->all();
     }
 
     public function ensureNoticeExists(Company $company, string $control): void

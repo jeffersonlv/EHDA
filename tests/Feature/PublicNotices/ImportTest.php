@@ -212,3 +212,25 @@ it('fills the session date and time from the notice on the import form', functio
     preg_match('/name="session_time"[^>]*/', $html, $m);
     expect($html)->toContain('value="'.$localDate.'"')->and($m[0] ?? '')->toContain('value="'.$localTime.'"');
 });
+
+it('creates the products of unmatched PNCP items in the "Importados do PNCP" segment', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 1, 'description' => 'Papel A4 branco', 'quantity' => 10, 'unit' => 'RESMA']);
+    $admin = companyAdminFor($company);
+    $body = PublicBody::factory()->create(['company_id' => $company->getKey()]);
+
+    $payload = tenderPayload($body, [], [
+        'pncp_control_number' => $notice->pncp_control_number,
+        'session_date' => now('America/Sao_Paulo')->addDays(10)->format('Y-m-d'),
+        'items' => [['number' => 1, 'product' => null, 'quantity' => '10', 'unit' => 'RESMA']],
+    ]);
+
+    $this->actingAs($admin)->post(route('tenders.store'), $payload)->assertSessionHasNoErrors();
+
+    $product = Product::query()->where('name', 'Papel A4 branco')->first();
+    expect($product)->not->toBeNull()
+        ->and($product->segment->name)->toBe('Importados do PNCP');
+    expect(Tender::query()->where('pncp_control_number', $notice->pncp_control_number)->first()->items()->value('product_id'))->toBe($product->getKey());
+});
