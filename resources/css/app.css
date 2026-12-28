@@ -213,7 +213,7 @@
 .filter-toggle[aria-expanded="true"] .filter-chevron { transform: rotate(180deg); }
 @media (max-width: 639.98px) {
     .filter-toggle { @apply flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-sm font-medium; }
-    .filter-bar[data-collapsed] > :not(.filter-toggle) { display: none; }
+    :is(.filter-bar, .filter-panel)[data-collapsed] > :not(.filter-toggle) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .filter-chevron { transition: none; }

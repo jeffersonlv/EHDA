@@ -6,6 +6,8 @@ const field = (name, value, extra = {}) => ({
     name,
     value,
     type: extra.type ?? 'text',
+    checked: extra.checked ?? false,
+    options: extra.options ?? [],
     dataset: extra.group ? { filterGroup: extra.group } : {},
     hasAttribute: (attr) => attr === 'data-filter-ignore' && Boolean(extra.ignore),
 });
@@ -43,6 +45,26 @@ describe('barra de filtros recolhível', () => {
             field('period', '7', { ignore: true }),
         );
         expect(countActiveFilters(form)).toBe(0);
+    });
+
+    it('conta checkbox só quando marcado', () => {
+        expect(countActiveFilters(formWith(field('include_unknown', '1', { type: 'checkbox', checked: false })))).toBe(0);
+        expect(countActiveFilters(formWith(field('include_unknown', '1', { type: 'checkbox', checked: true })))).toBe(1);
+    });
+
+    it('conta select múltiplo quando há alguma opção marcada', () => {
+        const none = [{ selected: false }, { selected: false }];
+        const some = [{ selected: false }, { selected: true }];
+        expect(countActiveFilters(formWith(field('modality[]', '', { type: 'select-multiple', options: none })))).toBe(0);
+        expect(countActiveFilters(formWith(field('modality[]', '', { type: 'select-multiple', options: some })))).toBe(1);
+    });
+
+    it('mín. e máx. de valor contam como um filtro', () => {
+        const form = formWith(
+            field('min_value', '100', { group: 'value' }),
+            field('max_value', '900', { group: 'value' }),
+        );
+        expect(countActiveFilters(form)).toBe(1);
     });
 
     it('ignora espaços em branco', () => {

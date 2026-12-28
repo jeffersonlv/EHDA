@@ -1004,14 +1004,21 @@ export const collapsible = (key) => ({
 
 // Filtros recolhíveis (celular): a barra <form class="filter-bar"> começa recolhida; o
 // botão mostra quantos filtros estão aplicados (um campo preenchido = 1; campos com
-// data-filter-group="date" contam juntos, como "de" + "até"). Campos com data-filter-ignore não contam.
+// data-filter-group="date" contam juntos, como "de" + "até"). Checkbox conta só quando marcado.
+// Campos com data-filter-ignore não contam.
 export const countActiveFilters = (form) => {
     const groups = new Set();
     form.querySelectorAll('input[name], select[name]').forEach((field) => {
         if (['submit', 'button', 'hidden'].includes(field.type) || field.hasAttribute('data-filter-ignore')) {
             return;
         }
-        if (field.value.trim() === '') {
+        const isChoice = field.type === 'checkbox' || field.type === 'radio';
+        const filled = isChoice
+            ? field.checked
+            : field.type === 'select-multiple'
+              ? Array.from(field.options).some((option) => option.selected)
+              : field.value.trim() !== '';
+        if (!filled) {
             return;
         }
         groups.add(field.dataset.filterGroup || field.name);

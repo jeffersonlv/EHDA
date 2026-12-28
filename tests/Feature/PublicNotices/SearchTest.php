@@ -145,3 +145,16 @@ it('shows the detail to an active company and 404 for an unknown notice', functi
 
     $this->actingAs(companyAdminFor($a))->get(route('public-notices.show', (string) Str::uuid()))->assertNotFound();
 });
+
+it('renders the collapsible filter panel on the open tenders page', function () {
+    $a = Company::factory()->create();
+    app(ModuleActivation::class)->set($a, 'public_notices', true, platformAdmin());
+
+    $html = $this->actingAs(companyAdminFor($a))->get(route('public-notices.index'))->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('filter-panel')
+        ->toContain('x-data="filterBar"')
+        ->toContain('class="filter-toggle"')
+        ->and(substr_count($html, 'data-filter-group="closes"'))->toBe(2);
+});
