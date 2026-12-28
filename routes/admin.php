@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CompanyUserPermissionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\PlanLimitController;
+use App\Http\Controllers\Admin\PncpStatusController;
 use App\Models\Company;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +36,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'platform-admin'])->
         Route::put('/alertas', [FinanceController::class, 'alertPreference'])->name('alerts.update');
         Route::put('/precos', [FinanceController::class, 'updatePrices'])->name('prices.update');
     });
+
+    // Status da coleta do PNCP (ADR-0023): só o admin da plataforma, somente leitura.
+    Route::get('/pncp', [PncpStatusController::class, 'index'])->can('viewAny', Company::class)->name('pncp.index');
 
     // Cota de armazenamento por plano (sobrepõe config/plans.php): só o admin da plataforma.
     Route::prefix('planos')->name('plans.')->can('viewAny', Company::class)->group(function () {
