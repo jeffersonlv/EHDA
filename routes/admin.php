@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CompanyController;
+use App\Http\Controllers\Admin\CompanyPublicNoticeController;
 use App\Http\Controllers\Admin\CompanyRoleController;
 use App\Http\Controllers\Admin\CompanyUserController;
 use App\Http\Controllers\Admin\CompanyUserPermissionController;
@@ -51,6 +52,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'platform-admin'])->
     Route::get('/companies/{company}/plan', [CompanyController::class, 'planPage'])->can('update', 'company')->name('companies.plan.edit');
     Route::post('/companies/{company}/plan', [CompanyController::class, 'plan'])->can('update', 'company')->name('companies.plan');
     Route::post('/companies/{company}/plan/cancel', [CompanyController::class, 'cancelPlan'])->can('update', 'company')->name('companies.plan.cancel');
+    Route::post('/companies/{company}/plan/public-notices', [CompanyPublicNoticeController::class, 'update'])->can('update', 'company')->name('companies.plan.public-notices');
 
     /*
     | Manutenção da empresa pela plataforma (ADR-0016): mesmas ações do Admin da empresa (M6b), sempre na
