@@ -205,3 +205,16 @@
 @media (prefers-reduced-motion: reduce) {
     [data-collapsible] .collapse-chevron { transition: none; }
 }
+
+/* Filtros recolhíveis no celular (ver filterBar em components.js). No sm+ a barra fica sempre aberta. */
+.filter-toggle { display: none; }
+.filter-badge { @apply inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-semibold tabular-nums text-on-dark; }
+.filter-chevron { transition: transform 150ms ease; }
+.filter-toggle[aria-expanded="true"] .filter-chevron { transform: rotate(180deg); }
+@media (max-width: 639.98px) {
+    .filter-toggle { @apply flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-sm font-medium; }
+    .filter-bar[data-collapsed] > :not(.filter-toggle) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .filter-chevron { transition: none; }
+}

@@ -14,7 +14,8 @@
     </x-page-header>
 
     <section class="card">
-        <form method="GET" action="{{ route('public-bodies.index') }}" class="filter-bar" role="search">
+        <form method="GET" action="{{ route('public-bodies.index') }}" class="filter-bar" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
             <div class="filter-grow">
                 <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
                 <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __('public_bodies.search_placeholder') }}">

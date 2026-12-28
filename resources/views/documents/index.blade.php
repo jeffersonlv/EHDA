@@ -35,7 +35,8 @@
     @endif
 
     <section class="card">
-        <form method="GET" action="{{ route('documents.index') }}" class="filter-bar" role="search">
+        <form method="GET" action="{{ route('documents.index') }}" class="filter-bar" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
             @if ($specific)
                 <input type="hidden" name="tab" value="specific">
             @endif

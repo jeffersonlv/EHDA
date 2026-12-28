@@ -1002,6 +1002,40 @@ export const collapsible = (key) => ({
     },
 });
 
+// Filtros recolhíveis (celular): a barra <form class="filter-bar"> começa recolhida; o
+// botão mostra quantos filtros estão aplicados (um campo preenchido = 1; campos com
+// data-filter-group="date" contam juntos, como "de" + "até"). Campos com data-filter-ignore não contam.
+export const countActiveFilters = (form) => {
+    const groups = new Set();
+    form.querySelectorAll('input[name], select[name]').forEach((field) => {
+        if (['submit', 'button', 'hidden'].includes(field.type) || field.hasAttribute('data-filter-ignore')) {
+            return;
+        }
+        if (field.value.trim() === '') {
+            return;
+        }
+        groups.add(field.dataset.filterGroup || field.name);
+    });
+    return groups.size;
+};
+
+export const filterBar = () => ({
+    expanded: false,
+    count: 0,
+    init() {
+        this.count = countActiveFilters(this.$el);
+    },
+    isExpanded() {
+        return this.expanded;
+    },
+    isCollapsed() {
+        return !this.expanded;
+    },
+    toggle() {
+        this.expanded = !this.expanded;
+    },
+});
+
 // Badges do pós-venda: abrem o bloco e rolam até ele (com reduce-motion respeitado).
 export const postSaleStepper = () => ({
     jump(event) {

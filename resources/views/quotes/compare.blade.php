@@ -38,7 +38,8 @@
         </section>
     @else
         <section class="card">
-            <form method="GET" action="{{ route('quotes.compare') }}" class="filter-bar">
+            <form method="GET" action="{{ route('quotes.compare') }}" class="filter-bar" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
                 <div class="filter-grow">
                     <label for="product" class="field-label">{{ __('quotes.fields.product') }}</label>
                     <select x-picker id="product" name="product" class="input">

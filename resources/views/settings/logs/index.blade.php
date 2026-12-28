@@ -4,7 +4,8 @@
     <x-settings.tabs active="logs" />
 
     <section class="card">
-        <form method="GET" action="{{ route('settings.logs.index') }}" class="filter-bar" role="search">
+        <form method="GET" action="{{ route('settings.logs.index') }}" class="filter-bar" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
             <div class="filter-field">
                 <label for="user" class="field-label">{{ __('settings.logs.filters.user') }}</label>
                 <select x-picker id="user" name="user" class="input">
@@ -25,11 +26,11 @@
             </div>
             <div class="filter-field">
                 <label for="from" class="field-label">{{ __('settings.logs.filters.from') }}</label>
-                <input id="from" name="from" type="date" value="{{ $filters['from'] ?? '' }}" class="input">
+                <input id="from" name="from" type="date" data-filter-group="date" value="{{ $filters['from'] ?? '' }}" class="input">
             </div>
             <div class="filter-field">
                 <label for="to" class="field-label">{{ __('settings.logs.filters.to') }}</label>
-                <input id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}" class="input">
+                <input id="to" name="to" type="date" data-filter-group="date" value="{{ $filters['to'] ?? '' }}" class="input">
             </div>
             <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>
             @if ($filters !== [])
