@@ -178,3 +178,20 @@ it('isolates the imported tenders: B saves the same notice and cannot open A\'s 
 
     $this->actingAs($adminB)->get(route('tenders.show', $tenderA))->assertNotFound();
 });
+
+it('brings the notice data and the chosen item rows into the form', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice(['object' => 'Aquisição de papel para o almoxarifado']);
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 1, 'description' => 'Papel A4', 'quantity' => 10, 'unit' => 'RESMA']);
+
+    $html = $this->actingAs(companyAdminFor($company))
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid, 'items' => ['1']]))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('Aquisição de papel para o almoxarifado')
+        ->and($html)->toContain('value="045/2026"')
+        ->and($html)->toContain('name="items[0][number]"')
+        ->and($html)->toContain('value="10"');
+});
