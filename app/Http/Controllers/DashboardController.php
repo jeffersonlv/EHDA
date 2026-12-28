@@ -29,6 +29,8 @@ class DashboardController extends Controller
             $request->user()->company,
         );
 
+        [$defaultFrom, $defaultTo] = BillingAnalytics::range(null, null, $request->user()->company);
+
         return view('dashboard', [
             'today' => Str::ucfirst($result['today']->translatedFormat(__('app.formats.long_date'))),
             'cards' => $result['cards'],
@@ -38,6 +40,8 @@ class DashboardController extends Controller
             'analytics' => $analytics->for($request->user(), $from, $to),
             'from' => $from->format('Y-m'),
             'to' => $to->format('Y-m'),
+            'defaultFrom' => $defaultFrom->format('Y-m'),
+            'defaultTo' => $defaultTo->format('Y-m'),
         ]);
     }
 

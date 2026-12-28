@@ -13,7 +13,8 @@
     </x-page-header>
 
     <section class="card">
-        <form method="GET" action="{{ route('price-simulations.saved') }}" class="filter-bar" role="search">
+        <form method="GET" action="{{ route('price-simulations.saved') }}" class="filter-bar" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
             <div class="filter-grow">
                 <label for="q" class="field-label">{{ __('app.actions.search') }}</label>
                 <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" maxlength="100" class="input" placeholder="{{ __($see->quotes ? 'price_simulations.filters.search_placeholder' : 'price_simulations.filters.search_placeholder_basic') }}">
@@ -57,12 +58,12 @@
             </div>
             <div class="filter-field sm:w-40">
                 <label for="from" class="field-label">{{ __('price_simulations.filters.from') }}</label>
-                <input id="from" name="from" type="date" value="{{ $filters['from'] ?? '' }}" min="2000-01-01" max="2099-12-31" class="input" @error('from') aria-invalid="true" @enderror>
+                <input id="from" name="from" type="date" data-filter-group="date" value="{{ $filters['from'] ?? '' }}" min="2000-01-01" max="2099-12-31" class="input" @error('from') aria-invalid="true" @enderror>
                 <x-input-error name="from" />
             </div>
             <div class="filter-field sm:w-40">
                 <label for="to" class="field-label">{{ __('price_simulations.filters.to') }}</label>
-                <input id="to" name="to" type="date" value="{{ $filters['to'] ?? '' }}" min="2000-01-01" max="2099-12-31" class="input" @error('to') aria-invalid="true" @enderror>
+                <input id="to" name="to" type="date" data-filter-group="date" value="{{ $filters['to'] ?? '' }}" min="2000-01-01" max="2099-12-31" class="input" @error('to') aria-invalid="true" @enderror>
                 <x-input-error name="to" />
             </div>
             <button type="submit" class="btn btn-secondary max-sm:flex-1">{{ __('app.actions.filter') }}</button>

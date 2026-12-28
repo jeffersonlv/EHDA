@@ -33,6 +33,8 @@
                 <p class="text-sm text-ink-muted">{{ __('quotes.sections.what_hint') }}</p>
             </div>
         </div>
+        <div class="filter-panel" x-data="filterBar" :data-collapsed="isCollapsed()">
+        <x-filter-toggle class="filter-toggle-inset" />
         <form method="GET" action="{{ route('quotes.create') }}" class="card-body flex flex-wrap items-end gap-3" x-data="autoSubmit" x-on:change="submit">
             <x-form.select name="product" class="w-full sm:flex-1" :label="__('quotes.fields.product')" required :options="$products->mapWithKeys(fn ($p) => [$p->uuid => $p->name])->all()"
                 :value="$product?->uuid" :placeholder="__('quotes.fields.product_placeholder')" :hint="__('quotes.fields.product_hint')" />
@@ -41,6 +43,7 @@
             @endif
             <button type="submit" class="btn btn-secondary max-sm:w-full">{{ __('quotes.load_suppliers') }}</button>
         </form>
+        </div>
     </section>
 
     @if ($product === null)

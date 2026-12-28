@@ -22,7 +22,8 @@
 
     @if ($tab === 'resumo')
     <section class="card">
-        <form method="GET" action="{{ route('admin.finance.index') }}" class="filter-bar" role="search">
+        <form method="GET" action="{{ route('admin.finance.index') }}" class="filter-bar" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
             <input type="hidden" name="tab" value="resumo">
             <div class="filter-field">
                 <label for="month" class="field-label">{{ __('finance.month') }}</label>
@@ -142,7 +143,8 @@
     @if ($tab === 'projecao')
     <section class="card">
         <div class="card-header"><h2 class="section-title">{{ __('finance.projection.title') }}</h2></div>
-        <form method="GET" action="{{ route('admin.finance.index') }}" class="filter-bar" role="search">
+        <form method="GET" action="{{ route('admin.finance.index') }}" class="filter-bar" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
             <input type="hidden" name="month" value="{{ $month }}">
             <input type="hidden" name="tab" value="projecao">
             <div class="filter-field">

@@ -64,7 +64,8 @@
                 <h2 class="section-title">{{ $currentSegment?->name ?? __('products.segments.all') }}</h2>
             </div>
 
-            <form method="GET" action="{{ route('products.index') }}" class="filter-bar" role="search">
+            <form method="GET" action="{{ route('products.index') }}" class="filter-bar" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
+            <x-filter-toggle />
                 @if (! empty($filters['segment']))
                     <input type="hidden" name="segment" value="{{ $filters['segment'] }}">
                 @endif

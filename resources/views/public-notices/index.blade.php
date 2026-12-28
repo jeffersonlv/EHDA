@@ -7,7 +7,8 @@
         </p>
     @endif
 
-    <form method="get" action="{{ route('public-notices.index') }}" class="card card-body form-grid" aria-labelledby="pn-filter-title">
+    <form method="get" action="{{ route('public-notices.index') }}" class="card card-body form-grid filter-panel" aria-labelledby="pn-filter-title" x-data="filterBar" :data-collapsed="isCollapsed()">
+        <x-filter-toggle />
         <h2 id="pn-filter-title" class="section-title span-full">{{ __('public_notices.index.filters') }}</h2>
 
         <div class="field span-full">
@@ -31,12 +32,12 @@
 
         <div class="field">
             <label for="pn-min">{{ __('public_notices.index.min_value') }}</label>
-            <input id="pn-min" name="min_value" type="number" min="0" step="0.01" value="{{ $filters['min_value'] ?? '' }}">
+            <input id="pn-min" name="min_value" data-filter-group="value" type="number" min="0" step="0.01" value="{{ $filters['min_value'] ?? '' }}">
         </div>
 
         <div class="field">
             <label for="pn-max">{{ __('public_notices.index.max_value') }}</label>
-            <input id="pn-max" name="max_value" type="number" min="0" step="0.01" value="{{ $filters['max_value'] ?? '' }}">
+            <input id="pn-max" name="max_value" data-filter-group="value" type="number" min="0" step="0.01" value="{{ $filters['max_value'] ?? '' }}">
         </div>
 
         <label class="span-full inline-flex items-center gap-2">
@@ -46,12 +47,12 @@
 
         <div class="field">
             <label for="pn-from">{{ __('public_notices.index.closes_from') }}</label>
-            <input id="pn-from" name="closes_from" type="date" value="{{ $filters['closes_from'] ?? '' }}">
+            <input id="pn-from" name="closes_from" type="date" data-filter-group="closes" value="{{ $filters['closes_from'] ?? '' }}">
         </div>
 
         <div class="field">
             <label for="pn-to">{{ __('public_notices.index.closes_to') }}</label>
-            <input id="pn-to" name="closes_to" type="date" value="{{ $filters['closes_to'] ?? '' }}">
+            <input id="pn-to" name="closes_to" type="date" data-filter-group="closes" value="{{ $filters['closes_to'] ?? '' }}">
         </div>
 
         <div class="span-full flex gap-3">
