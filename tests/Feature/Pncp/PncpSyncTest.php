@@ -326,3 +326,14 @@ it('records each run with its counters', function () {
         ->and($run->finished_at)->not->toBeNull()
         ->and($run->calls)->toBeGreaterThan(0);
 });
+
+it('always sends a page number, so the API never answers with an HTML page', function () {
+    fakePncp();
+    runPncp();
+
+    Http::assertSent(function (Request $request) {
+        return str_contains($request->url(), '/contratacoes/')
+            && $request->data()['pagina'] !== null
+            && $request->data()['pagina'] !== '';
+    });
+});

@@ -185,3 +185,9 @@ Divergências registradas (vale o comportamento real):
 - **Datas:** vêm sem fuso, como horário de Brasília. Convertidas para UTC no mapeamento.
 - **Situação:** `situacaoCompraNome` traz textos como "Revogada". Itens cancelados vêm como "Anulado/Revogado/Cancelado".
 - **Volume observado:** 2.176 propostas abertas no pregão eletrônico (modalidade 6) em uma consulta com `dataFinal` em 31/12/2026. Dispensas com disputa: 594.
+
+### 12.1 Achado do teste real
+
+- Sem `pagina` na consulta, a API responde **HTTP 200 com HTML**, não JSON. O coletor agora sempre envia a página (regressão coberta por teste). Com HTML, a resposta vira "inválida" e a execução entra em espera, sem gravar nada.
+- Smoke test com o comando, em banco SQLite de teste e API real: 5 chamadas por execução (limite de 50 s e intervalo de 5 s), sem duplicatas (134 licitações, 134 números de controle distintos), retomada pelo ponto salvo.
+- Ainda não coletados no teste real: itens e arquivos. As listas de atualização e da carga inicial estavam em andamento. Os campos desses endpoints foram conferidos por chamada real, mas a gravação foi testada com respostas gravadas.

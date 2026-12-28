@@ -415,7 +415,8 @@ class PncpSyncRunner
 
     private function cursor(string $key): PncpSyncCursor
     {
-        return PncpSyncCursor::query()->firstOrCreate(['key' => $key]);
+        // Os padrões do banco não chegam ao modelo recém-criado: página e espera precisam ser explícitas.
+        return PncpSyncCursor::query()->firstOrCreate(['key' => $key], ['page' => 1, 'backoff_step' => 0]);
     }
 
     private function due(PncpSyncCursor $cursor, int $everyMinutes): bool
