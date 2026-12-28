@@ -164,3 +164,13 @@ it('grants view on public notices to the system Gestor and Operador roles of exi
 
     expect(DB::table('role_permissions')->where('role_id', $operator->getKey())->where('module', 'public_notices')->where('action', 'view')->exists())->toBeTrue();
 });
+
+it('shows the menu item to an operator whose role can view it, after the module is activated', function () {
+    $company = Company::factory()->create();
+    $operator = memberFor($company, Role::KEY_OPERATOR);
+    $inMenu = fn () => collect(app(Navigation::class)->items($operator))->pluck('route')->contains('public-notices.index');
+
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+
+    expect($inMenu())->toBeTrue();
+});
