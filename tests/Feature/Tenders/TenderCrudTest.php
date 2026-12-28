@@ -271,7 +271,7 @@ function sameSession(Tender $tender): array
     return ['session_date' => $local->format('Y-m-d'), 'session_time' => $local->format('H:i')];
 }
 
-it('requires the tender UASG with exactly 6 digits and stores it trimmed', function (string $uasg, bool $ok) {
+it('accepts an empty UASG (optional) and otherwise requires exactly 6 digits, stored trimmed', function (string $uasg, bool $ok) {
     $response = $this->actingAs($this->admin)->post(route('tenders.store'), tenderPayload($this->publicBody, [$this->products[0]], ['uasg' => $uasg]));
 
     $ok ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('uasg');
@@ -282,7 +282,7 @@ it('requires the tender UASG with exactly 6 digits and stores it trimmed', funct
     'five digits' => ['12345', false],
     'seven digits' => ['1234567', false],
     'letters' => ['12345a', false],
-    'empty' => ['', false],
+    'empty (optional)' => ['', true],
     'trailing newline (trimmed)' => ["160003\n", true],
     'internal space' => ['123 456', false],
     'unicode digits' => ['١٢٣٤٥٦', false],

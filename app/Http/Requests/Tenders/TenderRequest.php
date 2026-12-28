@@ -138,7 +138,7 @@ class TenderRequest extends FormRequest
                     ->where('public_body_id', $this->publicBodyId())
                     ->ignore($editing ? $current->getKey() : null),
             ],
-            'uasg' => ['required', 'string', 'regex:/^\d{6}$/'],
+            'uasg' => ['nullable', 'string', 'regex:/^\d{6}$/'],
             'session_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
             'session_time' => ['required', 'date_format:H:i'],
             'confirm_past_session' => ['nullable', 'boolean'],
