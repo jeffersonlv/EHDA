@@ -40,7 +40,7 @@ class CreateTenderTool extends BaseTool implements McpWriteTool
             'properties' => [
                 'public_body' => ['type' => 'string', 'description' => 'uuid do órgão público, cadastrado na empresa.'],
                 'number' => ['type' => 'string', 'maxLength' => 40, 'description' => 'Número do edital, ex.: "PE 045/2026".'],
-                'uasg' => ['type' => 'string', 'description' => 'UASG com 6 dígitos.'],
+                'uasg' => ['type' => ['string', 'null'], 'description' => 'UASG com 6 dígitos (opcional).'],
                 'session_date' => ['type' => 'string', 'description' => 'Data da sessão, AAAA-MM-DD.'],
                 'session_time' => ['type' => 'string', 'description' => 'Hora da sessão, HH:MM.'],
                 'object' => ['type' => 'string', 'maxLength' => 2000],
@@ -64,7 +64,7 @@ class CreateTenderTool extends BaseTool implements McpWriteTool
                     ],
                 ],
             ],
-            'required' => ['public_body', 'number', 'uasg', 'session_date', 'session_time', 'items'],
+            'required' => ['public_body', 'number', 'session_date', 'session_time', 'items'],
             'additionalProperties' => false,
         ];
     }
@@ -79,7 +79,7 @@ class CreateTenderTool extends BaseTool implements McpWriteTool
         $data = Validator::make($args, [
             'public_body' => ['required', 'uuid'],
             'number' => ['required', 'string', 'max:40'],
-            'uasg' => ['required', 'string', 'regex:/^\d{6}$/'],
+            'uasg' => ['nullable', 'string', 'regex:/^\d{6}$/'],
             'session_date' => ['required', 'date_format:Y-m-d'],
             'session_time' => ['required', 'date_format:H:i'],
             'object' => ['nullable', 'string', 'max:2000'],

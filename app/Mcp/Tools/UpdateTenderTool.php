@@ -42,7 +42,7 @@ class UpdateTenderTool extends BaseTool implements McpWriteTool
                 'uuid' => ['type' => 'string', 'description' => 'uuid do edital, como vem em list_tenders.'],
                 'public_body' => ['type' => 'string', 'description' => 'uuid do órgão, cadastrado na empresa.'],
                 'number' => ['type' => 'string', 'maxLength' => 40],
-                'uasg' => ['type' => 'string', 'description' => 'UASG com 6 dígitos.'],
+                'uasg' => ['type' => ['string', 'null'], 'description' => 'UASG com 6 dígitos (opcional).'],
                 'session_date' => ['type' => 'string', 'description' => 'Data da sessão, AAAA-MM-DD.'],
                 'session_time' => ['type' => 'string', 'description' => 'Hora da sessão, HH:MM.'],
                 'object' => ['type' => 'string', 'maxLength' => 2000],
@@ -111,7 +111,7 @@ class UpdateTenderTool extends BaseTool implements McpWriteTool
 
         $data = Validator::make($changes, [
             'number' => ['sometimes', 'required', 'string', 'max:40'],
-            'uasg' => ['sometimes', 'required', 'string', 'regex:/^\d{6}$/'],
+            'uasg' => ['sometimes', 'nullable', 'string', 'regex:/^\d{6}$/'],
             'object' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'portal' => ['sometimes', 'nullable', 'string', 'max:190'],
             'clarification' => ['sometimes', 'nullable', 'string', 'max:10000'],
