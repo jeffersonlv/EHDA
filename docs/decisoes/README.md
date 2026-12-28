@@ -35,3 +35,4 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | [0020](0020-oauth-no-mcp-para-chatgpt.md) | OAuth 2.1 no MCP para conectar o ChatGPT (A07) | Aceita |
 | [0021](0021-avisos-web-push-de-sessao.md) | Avisos de sessão por Web Push | Aceita |
 | [0022](0022-analises-de-faturamento-no-painel.md) | Análises de faturamento dentro do painel | Aceita |
+| [0023](0023-licitacoes-abertas-pncp.md) | Licitações abertas do PNCP como módulo pago | Aceita |
