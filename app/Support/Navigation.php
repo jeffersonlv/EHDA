@@ -6,6 +6,7 @@ use App\Enums\Module;
 use App\Models\User;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Plans\PlanService;
+use App\Services\PublicNotices\PublicNoticeActivation;
 use App\Services\Support\Impersonation;
 use Illuminate\Support\Facades\Route;
 
@@ -85,12 +86,18 @@ class Navigation
     public function locked(User $user): array
     {
         $company = $user->company;
+        $locked = [];
 
-        if ($company === null || app(PlanService::class)->aiEnabled($company)) {
-            return [];
+        if ($company !== null && ! app(PlanService::class)->aiEnabled($company)) {
+            $locked[] = ['label' => __('plans.nav.connect_ia'), 'hint' => __('plans.nav.connect_ia_hint')];
         }
 
-        return [['label' => __('plans.nav.connect_ia'), 'hint' => __('plans.nav.connect_ia_hint')]];
+        // ADR-0023 (D5): módulo desativado aparece bloqueado, sem link, com texto de como contratar.
+        if ($company !== null && ! app(PublicNoticeActivation::class)->isActiveFor($company)) {
+            $locked[] = ['label' => __('public_notices.nav.title'), 'hint' => __('public_notices.nav.locked_hint')];
+        }
+
+        return $locked;
     }
 
     /**

@@ -19,6 +19,7 @@ enum Module: string
     case Calculator = 'calculator';
     case Documents = 'documents';
     case Financials = 'financials';
+    case PublicNotices = 'public_notices';
 
     /**
      * @return list<PermissionAction>
@@ -27,6 +28,8 @@ enum Module: string
     {
         return match ($this) {
             self::Financials => [PermissionAction::View, PermissionAction::Export],
+            // Licitações abertas do PNCP (ADR-0023): só leitura; a importação usa Criar em Editais.
+            self::PublicNotices => [PermissionAction::View],
             default => PermissionAction::cases(),
         };
     }

@@ -10,6 +10,10 @@ return [
 
     'base_url' => 'https://pncp.gov.br',
 
+    // Preço (D3): R$ 39/mês em Silver e Gold; incluído em Diamond e IA. Cobrança manual (D4).
+    'addon_price_monthly' => 39,
+    'included_plans' => ['diamond', 'ia'],
+
     // Modalidades coletadas (D7): 4, 5 (concorrência), 6, 7 (pregão), 8 (dispensa com disputa).
     'modalidades' => [4, 5, 6, 7, 8],
 

@@ -11,6 +11,7 @@ return [
         'calculator' => 'Calculadora',
         'documents' => 'Documentações',
         'financials' => 'Margens e valores financeiros',
+        'public_notices' => 'Licitações abertas (PNCP)',
     ],
 
     'actions' => [

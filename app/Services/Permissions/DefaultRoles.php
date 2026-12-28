@@ -34,6 +34,13 @@ class DefaultRoles
                 continue;
             }
 
+            // ADR-0023: licitações abertas são só leitura, também para o Operador.
+            if ($module === Module::PublicNotices) {
+                $operator[$module->value] = [PermissionAction::View->value];
+
+                continue;
+            }
+
             $operator[$module->value] = [PermissionAction::View->value, PermissionAction::Create->value, PermissionAction::Update->value];
         }
 
