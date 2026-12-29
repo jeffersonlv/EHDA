@@ -109,6 +109,7 @@ Implementação conforme o prompt, seção 5. Pontos adicionais do plano:
 - Limite de espaço: consulta `information_schema` do banco `pncp` a cada ciclo; 2,9 GB por padrão.
 - `PNCP_SYNC_ENABLED=false` por padrão.
 - Cron próprio do hPanel: `* * * * * cd /home/<conta>/<app> && php artisan ehda:pncp-sync >> /dev/null 2>&1` (caminho exato a confirmar no hPanel).
+- Cron de itens, separado (`app/Console/Commands/PncpItems.php`, `ehda:pncp-items`): `* * * * * cd /home/<conta>/<app> && php artisan ehda:pncp-items >> /dev/null 2>&1`. Tem trava própria (`items`), então não espera a carga das listas. Os itens saíram do ciclo de `ehda:pncp-sync`; arquivos continuam lá.
 
 Critérios: os oito itens da seção 8 (Fase 0) do prompt.
 

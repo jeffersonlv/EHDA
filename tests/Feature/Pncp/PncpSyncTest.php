@@ -65,6 +65,11 @@ function runPncp(): array
     return app(PncpSyncRunner::class)->run(CarbonImmutable::now()->addSeconds(50));
 }
 
+function runItemsPncp(): array
+{
+    return app(PncpSyncRunner::class)->runItems(CarbonImmutable::now()->addSeconds(50));
+}
+
 beforeEach(function () {
     config(['pncp.collect_files' => true]);
     Carbon\Carbon::setTestNow('2026-12-28 12:00:00');
@@ -112,6 +117,7 @@ it('converts Brasília dates to UTC and keeps only https source links', function
 it('collects items and files, and skips items with no description', function () {
     fakePncp();
     runPncp();
+    runItemsPncp();
 
     $notice = PublicNotice::where('pncp_control_number', '11111111000111-1-000001/2026')->firstOrFail();
 
@@ -125,9 +131,11 @@ it('collects items and files, and skips items with no description', function () 
 it('does not duplicate or lose data when the same collection runs again', function () {
     fakePncp();
     runPncp();
+    runItemsPncp();
 
     Carbon\Carbon::setTestNow('2026-12-28 15:30:00');
     runPncp();
+    runItemsPncp();
 
     expect(PublicNotice::count())->toBe(2)
         ->and(PublicNoticeItem::count())->toBe(4)
@@ -153,6 +161,7 @@ it('removes a tender from search when the list reports it as revoked', function 
 it('recollects items and files when the update date of a tender changes', function () {
     fakePncp();
     runPncp();
+    runItemsPncp();
 
     $first = PublicNotice::where('pncp_control_number', '11111111000111-1-000001/2026')->firstOrFail()->items_collected_at;
 
@@ -161,6 +170,7 @@ it('recollects items and files when the update date of a tender changes', functi
     $changed['data'][0]['dataAtualizacao'] = '2026-12-28T13:00:00';
     fakePncp(['/contratacoes/atualizacao' => Http::response($changed)]);
     runPncp();
+    runItemsPncp();
 
     $notice = PublicNotice::where('pncp_control_number', '11111111000111-1-000001/2026')->firstOrFail();
 
@@ -286,10 +296,60 @@ it('stops collecting items when the space limit is reached and says so', functio
     fakePncp();
     config(['pncp.space_limit_mb' => 0]);
 
-    $result = runPncp();
+    $result = runItemsPncp();
 
     expect(PublicNoticeItem::count())->toBe(0)
         ->and($result['message'])->toContain('limite de espaço');
+});
+
+it('keeps the item job apart from the listings: the listing run never calls the items endpoint', function () {
+    fakePncp();
+
+    runPncp();
+
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/itens'));
+    expect(PublicNoticeItem::count())->toBe(0);
+});
+
+it('runs the item job while the listings lock is held, because each job has its own lock', function () {
+    fakePncp();
+    runPncp();
+    DB::connection('pncp')->table('pncp_sync_locks')->insert([
+        'name' => 'sync',
+        'token' => 'listagem-em-andamento',
+        'expires_at' => CarbonImmutable::now()->addMinutes(2),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $result = runItemsPncp();
+
+    expect($result['status'])->toBe('ok')
+        ->and(PublicNoticeItem::count())->toBeGreaterThan(0);
+});
+
+it('refuses a second item run while an item lock is held', function () {
+    fakePncp();
+    runPncp();
+    DB::connection('pncp')->table('pncp_sync_locks')->insert([
+        'name' => 'items',
+        'token' => 'outra-execucao-de-itens',
+        'expires_at' => CarbonImmutable::now()->addMinutes(2),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(runItemsPncp()['status'])->toBe('skipped');
+    expect(PublicNoticeItem::count())->toBe(0);
+});
+
+it('records item runs with their own kind and runs the item command without the listings', function () {
+    fakePncp();
+    runPncp();
+    Artisan::call('ehda:pncp-items');
+
+    expect(PncpSyncRun::where('kind', 'items')->count())->toBe(1)
+        ->and(PublicNoticeItem::count())->toBeGreaterThan(0);
 });
 
 it('cleans only the pncp database and leaves recent tenders alone', function () {

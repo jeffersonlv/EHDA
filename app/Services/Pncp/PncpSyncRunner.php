@@ -39,22 +39,41 @@ class PncpSyncRunner
      */
     public function run(CarbonImmutable $deadline): array
     {
+        return $this->execute('cycle', $this->lock, fn () => $this->cycle($deadline));
+    }
+
+    /**
+     * Job próprio dos itens (cron "ehda:pncp-items"). Roda separado das listas para não ficar atrás delas.
+     *
+     * @return array<string, mixed>
+     */
+    public function runItems(CarbonImmutable $deadline): array
+    {
+        return $this->execute('items', new PncpSyncLock('items'), fn () => $this->itemsCycle($deadline));
+    }
+
+    /**
+     * @param  \Closure(): string  $work
+     * @return array<string, mixed>
+     */
+    private function execute(string $kind, PncpSyncLock $lock, \Closure $work): array
+    {
         $this->stats = ['calls' => 0, 'stored' => 0, 'changed' => 0, 'errors' => 0, 'rate_limited' => 0, 'messages' => []];
 
-        if (! $this->lock->acquire()) {
+        if (! $lock->acquire()) {
             return ['status' => 'skipped', 'message' => 'Outra execução do coletor está em andamento.'] + $this->stats;
         }
 
-        $record = PncpSyncRun::query()->create(['kind' => 'cycle', 'started_at' => now(), 'status' => 'running']);
+        $record = PncpSyncRun::query()->create(['kind' => $kind, 'started_at' => now(), 'status' => 'running']);
         $status = 'ok';
 
         try {
-            $status = $this->cycle($deadline);
+            $status = $work();
         } catch (\Throwable $e) {
             $status = 'error';
             $this->stats['messages'][] = 'Falha inesperada: '.$e::class;
         } finally {
-            $this->lock->release();
+            $lock->release();
 
             $record->update([
                 'finished_at' => now(),
@@ -93,12 +112,7 @@ class PncpSyncRunner
             }
         }
 
-        // (3) Itens e (4) arquivos das licitações abertas, prazo mais próximo primeiro.
-        $result = $this->details('items', $deadline);
-
-        if ($result !== 'done') {
-            return $result;
-        }
+        // Os itens não ficam aqui: têm job próprio (runItems), para não esperar a carga das listas terminar.
 
         // Anexos: a tela aponta para o PNCP, então a coleta só roda se ligada (PNCP_COLLECT_FILES, padrão desligada).
         if ((bool) config('pncp.collect_files')) {
@@ -112,6 +126,13 @@ class PncpSyncRunner
         $this->dailyCleanup($deadline);
 
         return 'ok';
+    }
+
+    private function itemsCycle(CarbonImmutable $deadline): string
+    {
+        $result = $this->details('items', $deadline);
+
+        return $result === 'done' ? 'ok' : $result;
     }
 
     /**

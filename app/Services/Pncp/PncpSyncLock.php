@@ -7,13 +7,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Trava de execução única do coletor. Expira sozinha se o processo morrer (ADR-0023).
+ * Trava de execução única de cada job do coletor. Expira sozinha se o processo morrer (ADR-0023).
+ * Cada job tem a sua trava ("sync" para listas e arquivos, "items" para itens), para que um não bloqueie o outro.
  */
 class PncpSyncLock
 {
-    private const NAME = 'sync';
-
     private ?string $token = null;
+
+    public function __construct(private readonly string $name = 'sync') {}
 
     public function acquire(): bool
     {
@@ -22,7 +23,7 @@ class PncpSyncLock
         $token = Str::random(32);
 
         $acquired = $connection->transaction(function () use ($connection, $now, $token) {
-            $row = $connection->table('pncp_sync_locks')->where('name', self::NAME)->lockForUpdate()->first();
+            $row = $connection->table('pncp_sync_locks')->where('name', $this->name)->lockForUpdate()->first();
 
             if ($row !== null && Carbon::parse($row->expires_at)->greaterThan($now)) {
                 return false;
@@ -35,9 +36,9 @@ class PncpSyncLock
             ];
 
             if ($row === null) {
-                $connection->table('pncp_sync_locks')->insert(['name' => self::NAME, 'created_at' => $now] + $values);
+                $connection->table('pncp_sync_locks')->insert(['name' => $this->name, 'created_at' => $now] + $values);
             } else {
-                $connection->table('pncp_sync_locks')->where('name', self::NAME)->update($values);
+                $connection->table('pncp_sync_locks')->where('name', $this->name)->update($values);
             }
 
             return true;
@@ -57,7 +58,7 @@ class PncpSyncLock
         }
 
         DB::connection('pncp')->table('pncp_sync_locks')
-            ->where('name', self::NAME)
+            ->where('name', $this->name)
             ->where('token', $this->token)
             ->delete();
 
