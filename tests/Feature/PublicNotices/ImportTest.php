@@ -389,5 +389,7 @@ it('preselects an existing product with the same name on the import form and war
         ->get(route('tenders.create', ['from_pncp' => $notice->uuid, 'items' => ['1', '2']]))
         ->assertSee('Produto', false)
         ->assertSee('já cadastrado', false)
-        ->assertSee('será cadastrado ao salvar', false);
+        ->assertSee('será cadastrado ao salvar', false)
+        ->assertSeeHtml('<strong>', false)
+        ->assertDontSee('**', false);
 });
