@@ -6,6 +6,7 @@ use App\Models\Pncp\PublicNotice;
 use App\Models\Pncp\PublicNoticeFile;
 use App\Models\Pncp\PublicNoticeItem;
 use App\Services\Pncp\PncpCleanup;
+use App\Services\Pncp\PncpRecordMapper;
 use App\Services\Pncp\PncpSyncRunner;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
@@ -343,4 +344,19 @@ it('does not collect attachments while PNCP_COLLECT_FILES is off', function () {
     config(['pncp.collect_files' => false]);
 
     expect(config('pncp.collect_files'))->toBeFalse();
+});
+
+it('maps the PNCP sphere and power codes to the public body options', function () {
+    $mapper = app(PncpRecordMapper::class);
+    $row = json_decode(file_get_contents(base_path('tests/Fixtures/pncp/contratacoes-proposta.json')), true)['data'][0];
+
+    $row['orgaoEntidade']['esferaId'] = 'M';
+    $row['orgaoEntidade']['poderId'] = 'L';
+    expect($mapper->notice($row, CarbonImmutable::now())['org_sphere'])->toBe('municipal')
+        ->and($mapper->notice($row, CarbonImmutable::now())['org_power'])->toBe('legislativo');
+
+    $row['orgaoEntidade']['esferaId'] = 'N';
+    $row['orgaoEntidade']['poderId'] = 'N';
+    expect($mapper->notice($row, CarbonImmutable::now())['org_sphere'])->toBeNull()
+        ->and($mapper->notice($row, CarbonImmutable::now())['org_power'])->toBeNull();
 });

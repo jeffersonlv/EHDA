@@ -10,6 +10,11 @@ use Carbon\CarbonImmutable;
  */
 class PncpRecordMapper
 {
+    /** Códigos do PNCP para os textos do cadastro de órgão do EHDA (D = distrital e N = não se aplica ficam em branco). */
+    public const SPHERES = ['F' => 'federal', 'E' => 'estadual', 'M' => 'municipal'];
+
+    public const POWERS = ['E' => 'executivo', 'L' => 'legislativo', 'J' => 'judiciario'];
+
     private const TZ = 'America/Sao_Paulo';
 
     /**
@@ -57,6 +62,8 @@ class PncpRecordMapper
             'pncp_control_number' => $controlNumber,
             'org_cnpj' => $cnpj,
             'org_name' => $this->text($row['orgaoEntidade']['razaoSocial'] ?? null, 255) ?? 'Não informado',
+            'org_sphere' => self::SPHERES[$row['orgaoEntidade']['esferaId'] ?? ''] ?? null,
+            'org_power' => self::POWERS[$row['orgaoEntidade']['poderId'] ?? ''] ?? null,
             'unit_code' => $this->text($unit['codigoUnidade'] ?? null, 20),
             'unit_name' => $this->text($unit['nomeUnidade'] ?? null, 255),
             'uf' => $this->uf($unit['ufSigla'] ?? null),

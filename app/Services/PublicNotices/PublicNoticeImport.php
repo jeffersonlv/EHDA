@@ -186,7 +186,7 @@ class PublicNoticeImport
             return null;
         }
 
-        $body = new PublicBody(['name' => $name, 'cnpj' => $cnpj, 'state' => $notice->uf, 'city' => $notice->municipality ? Str::limit($notice->municipality, 190, '') : null]);
+        $body = new PublicBody(['name' => $name, 'cnpj' => $cnpj, 'state' => $notice->uf, 'city' => $notice->municipality ? Str::limit($notice->municipality, 190, '') : null, 'sphere' => $notice->org_sphere, 'power' => $notice->org_power]);
         $body->forceFill(['company_id' => $user->company_id])->save();
 
         return $body;
