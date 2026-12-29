@@ -328,3 +328,43 @@ it('creates the public body with the PNCP sphere and power when importing a real
         ->and($body->power)->toBe('executivo')
         ->and($body->company_id)->toBe($company->getKey());
 });
+
+it('preselects the company public body that matches the notice on the import form', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice(['org_cnpj' => '87613535000116', 'org_name' => 'MUNICIPIO DE CARAZINHO']);
+    $body = PublicBody::factory()->create(['company_id' => $company->getKey(), 'cnpj' => '87613535000116', 'name' => 'Prefeitura de Carazinho']);
+    $admin = companyAdminFor($company);
+
+    $this->actingAs($admin)
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid, 'items' => '']))
+        ->assertOk()
+        ->assertSee('value="'.$body->uuid.'" selected', false);
+});
+
+it('warns that the notice body will be created when the company has none', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice(['org_cnpj' => '87613535000116', 'org_name' => 'MUNICIPIO DE CARAZINHO']);
+    $admin = companyAdminFor($company);
+
+    $this->actingAs($admin)
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid, 'items' => '']))
+        ->assertOk()
+        ->assertSee('ainda não está cadastrado', false)
+        ->assertSee('MUNICIPIO DE CARAZINHO', false);
+});
+
+it('says the body already exists when the company has it', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice(['org_cnpj' => '87613535000116', 'org_name' => 'MUNICIPIO DE CARAZINHO']);
+    PublicBody::factory()->create(['company_id' => $company->getKey(), 'cnpj' => '87613535000116', 'name' => 'Prefeitura de Carazinho']);
+    $admin = companyAdminFor($company);
+
+    $this->actingAs($admin)
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid, 'items' => '']))
+        ->assertOk()
+        ->assertSee('já cadastrado', false)
+        ->assertDontSee('ainda não está cadastrado', false);
+});

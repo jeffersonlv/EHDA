@@ -95,11 +95,18 @@
                 <div class="span-full min-w-0">
                     @if ($canSeePublicBodies)
                         <x-form.select name="public_body" :label="__('tenders.fields.public_body')" :required="empty($pncpControlNumber)" :options="$publicBodyOptions"
-                            :value="old('public_body', $tender->publicBody?->uuid)" :placeholder="__('tenders.fields.public_body_placeholder')" />
+                            :value="old('public_body', $tender->publicBody?->uuid ?? ($suggestedPublicBody ?? null))" :placeholder="__('tenders.fields.public_body_placeholder')" />
                     @else
                         <p class="field-label">{{ __('tenders.fields.public_body') }}</p>
                         <p class="mt-1.5 text-sm text-ink-muted">{{ __('tenders.hidden.public_body') }}</p>
                         <x-input-error name="public_body" />
+                    @endif
+                    @if (! empty($pncpBody) && ! $tender->exists && $canSeePublicBodies)
+                        @if (! empty($suggestedPublicBody))
+                            <p class="field-hint" role="status">{{ __('public_notices.import.body_existing', ['name' => $pncpBody['name']]) }}</p>
+                        @else
+                            <p class="field-hint" role="status">{{ __('public_notices.import.body_new', ['name' => $pncpBody['name']]) }}</p>
+                        @endif
                     @endif
                     @if ($canCreatePublicBody && $canSeePublicBodies)
                         <p class="field-hint">{{ __('tenders.fields.public_body_missing') }} <a href="{{ route('public-bodies.create') }}" class="link link-touch" x-on:click="openBody">+ {{ __('tenders.quick.new') }}<span class="sr-only"> {{ __('tenders.quick.body_title') }}</span></a></p>

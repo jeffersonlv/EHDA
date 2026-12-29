@@ -164,7 +164,8 @@ class PublicNoticeImport
      * Órgão da licitação: acha pelo CNPJ ou pelo nome; se não existir e a empresa puder cadastrar órgãos, cria.
      * Contatos e esfera/poder ficam em branco. Null se não achar e não puder criar.
      */
-    public function publicBodyFor(User $user, string $control): ?PublicBody
+    /** Órgão já cadastrado na empresa para a licitação (pelo CNPJ, depois pelo nome). Não cria nada. */
+    public function findPublicBodyFor(string $control): ?PublicBody
     {
         $notice = PublicNotice::query()->where('pncp_control_number', $control)->first();
 
@@ -175,12 +176,41 @@ class PublicNoticeImport
         $cnpj = preg_replace('/\D/', '', (string) $notice->org_cnpj) ?: null;
         $name = Str::limit(trim((string) $notice->org_name), 190, '');
 
-        $body = ($cnpj !== null ? PublicBody::query()->where('cnpj', $cnpj)->first() : null)
+        return ($cnpj !== null ? PublicBody::query()->where('cnpj', $cnpj)->first() : null)
             ?? PublicBody::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
+    }
+
+    /** Nome e CNPJ do órgão da licitação, para o aviso na importação. */
+    public function pncpBodyDetails(string $control): ?array
+    {
+        $notice = PublicNotice::query()->where('pncp_control_number', $control)->first();
+
+        if ($notice === null) {
+            return null;
+        }
+
+        return [
+            'name' => Str::limit(trim((string) $notice->org_name), 190, ''),
+            'cnpj' => preg_replace('/\D/', '', (string) $notice->org_cnpj) ?: null,
+        ];
+    }
+
+    public function publicBodyFor(User $user, string $control): ?PublicBody
+    {
+        $body = $this->findPublicBodyFor($control);
 
         if ($body !== null) {
             return $body;
         }
+
+        $notice = PublicNotice::query()->where('pncp_control_number', $control)->first();
+
+        if ($notice === null) {
+            return null;
+        }
+
+        $cnpj = preg_replace('/\D/', '', (string) $notice->org_cnpj) ?: null;
+        $name = Str::limit(trim((string) $notice->org_name), 190, '');
 
         if (! $this->permissions->allows($user, Module::PublicBodies, PermissionAction::Create)) {
             return null;

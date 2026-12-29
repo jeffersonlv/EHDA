@@ -77,6 +77,8 @@ return [
         'items_pending' => 'Os itens ainda não foram coletados. Tente mais tarde.',
         'continue_without_items' => 'Continuar sem itens',
         'continue' => 'Continuar',
+        'body_existing' => 'Órgão "**:name**" já cadastrado: selecionado automaticamente.',
+        'body_new' => 'Órgão "**:name**" ainda não está cadastrado: ele será cadastrado ao salvar o edital.',
     ],
     'modalities' => [
         4 => 'Concorrência eletrônica',

@@ -281,6 +281,11 @@ class TenderController extends Controller
             $tender->loadMissing('publicBody');
         }
 
+        // Órgão do PNCP: se já existe na empresa, é selecionado; se não, o aviso diz que será cadastrado ao salvar.
+        $import = app(PublicNoticeImport::class);
+        $suggestedBody = $see['publicBodies'] && $pncpControlNumber !== null ? $import->findPublicBodyFor($pncpControlNumber) : null;
+        $pncpBody = $see['publicBodies'] && $pncpControlNumber !== null ? $import->pncpBodyDetails($pncpControlNumber) : null;
+
         return view('tenders.form', [
             'tender' => $tender,
             'company' => $company,
@@ -294,6 +299,8 @@ class TenderController extends Controller
             'nowLocal' => now($company->timezone())->format('Y-m-d\TH:i'),
             'pncpControlNumber' => $pncpControlNumber,
             'prefillItems' => $prefillItems,
+            'suggestedPublicBody' => $suggestedBody?->uuid,
+            'pncpBody' => $pncpBody,
         ]);
     }
 
