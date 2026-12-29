@@ -27,9 +27,9 @@
         @endif
     </x-page-header>
 
-    <nav class="pill-row" aria-label="{{ __('tenders.views.label') }}">
-        <a href="{{ $viewUrl('list') }}" class="pill" @if (! $board) aria-current="page" @endif>{{ __('tenders.views.list') }}</a>
-        <a href="{{ $viewUrl('board') }}" class="pill" @if ($board) aria-current="page" @endif>{{ __('tenders.views.board') }}</a>
+    <nav class="seg" aria-label="{{ __('tenders.views.label') }}">
+        <a href="{{ $viewUrl('list') }}" @if (! $board) aria-current="page" @endif>{{ __('tenders.views.list') }}</a>
+        <a href="{{ $viewUrl('board') }}" @if ($board) aria-current="page" @endif>{{ __('tenders.views.board') }}</a>
     </nav>
 
     <nav class="pill-row" aria-label="{{ __('tenders.tabs.label') }}">
