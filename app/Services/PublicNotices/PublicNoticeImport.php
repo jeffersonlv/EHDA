@@ -83,7 +83,7 @@ class PublicNoticeImport
      * @param  list<int|string>  $numbers
      * @return list<array{number: int, product: null, quantity: ?string, unit: ?string}>
      */
-    public function rowsFor(PublicNotice $notice, array $numbers): array
+    public function rowsFor(PublicNotice $notice, array $numbers, bool $canSeeProducts = false): array
     {
         $wanted = collect($numbers)->map(fn ($n) => (int) $n)->unique()->values();
 
@@ -91,12 +91,20 @@ class PublicNoticeImport
             ->filter(fn ($item) => $wanted->contains((int) $item->number))
             ->sortBy('number')
             ->values()
-            ->map(fn ($item) => [
-                'number' => (int) $item->number,
-                'product' => null,
-                'quantity' => $item->quantity === null ? null : Money::inputTrim((string) $item->quantity),
-                'unit' => $item->unit,
-            ])
+            ->map(function ($item) use ($canSeeProducts) {
+                // Produto com o mesmo nome já existe na empresa: é selecionado; se não, o aviso diz que será cadastrado.
+                $name = Str::limit(trim((string) $item->description), 190, '');
+                $existing = $name === '' ? null : Product::query()->where('name', $name)->first();
+
+                return [
+                    'number' => (int) $item->number,
+                    'product' => $canSeeProducts ? $existing?->uuid : null,
+                    'pncp_product_status' => $existing ? 'existing' : 'new',
+                    'pncp_product_name' => $name,
+                    'quantity' => $item->quantity === null ? null : Money::inputTrim((string) $item->quantity),
+                    'unit' => $item->unit,
+                ];
+            })
             ->all();
     }
 

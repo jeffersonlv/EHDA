@@ -368,3 +368,26 @@ it('says the body already exists when the company has it', function () {
         ->assertSee('já cadastrado', false)
         ->assertDontSee('ainda não está cadastrado', false);
 });
+
+it('preselects an existing product with the same name on the import form and warns about new ones', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 1, 'description' => 'Papel A4', 'quantity' => 10, 'unit' => 'RESMA']);
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 2, 'description' => 'Caneta esferografica', 'quantity' => 5, 'unit' => 'CX']);
+    $existing = Product::factory()->create(['company_id' => $company->getKey(), 'name' => 'Papel A4']);
+    $admin = companyAdminFor($company);
+
+    $html = $this->actingAs($admin)
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid, 'items' => ['1', '2']]))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toMatch('/<option value="'.$existing->uuid.'"[^>]*selected/');
+
+    $this->actingAs($admin)
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid, 'items' => ['1', '2']]))
+        ->assertSee('Produto', false)
+        ->assertSee('já cadastrado', false)
+        ->assertSee('será cadastrado ao salvar', false);
+});

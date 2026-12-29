@@ -169,7 +169,7 @@ class TenderController extends Controller
             return $this->form(
                 $prefill['tender'],
                 $prefill['control'],
-                $import->rowsFor($prefill['notice'], (array) $request->input('items', [])),
+                $import->rowsFor($prefill['notice'], (array) $request->input('items', []), $this->visibility()['products']),
             );
         }
 

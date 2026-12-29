@@ -40,6 +40,11 @@
                 @if ($canCreateProduct && ! $locked)
                     <p class="mt-1 text-sm"><a href="{{ route('products.create') }}" class="link link-touch" x-on:click="openProduct">+ {{ __('tenders.quick.new') }}<span class="sr-only"> {{ __('tenders.quick.product_title') }}</span></a></p>
                 @endif
+                @if (! empty($item['pncp_product_status']) && ! $locked)
+                    <p class="field-hint" role="status">{{ $item['pncp_product_status'] === 'existing'
+                        ? __('public_notices.import.product_existing', ['name' => $item['pncp_product_name']])
+                        : __('public_notices.import.product_new', ['name' => $item['pncp_product_name']]) }}</p>
+                @endif
             @endif
             @if ($message)<p id="{{ $id }}-error" class="field-error">{{ $message }}</p>@endif
         </div>
