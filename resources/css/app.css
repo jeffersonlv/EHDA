@@ -215,6 +215,11 @@
     .filter-toggle { @apply flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-sm font-medium; }
     :is(.filter-bar, .filter-panel)[data-collapsed] > :not(.filter-toggle) { display: none; }
 }
+/* Telas maiores: o botão aparece só quando a barra quebra em mais de uma linha (data-wraps, ver filterBar). */
+@media (min-width: 640px) {
+    :is(.filter-bar, .filter-panel)[data-wraps] > .filter-toggle { @apply flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-sm font-medium; }
+    :is(.filter-bar, .filter-panel)[data-wraps][data-collapsed] > :not(.filter-toggle) { display: none; }
+}
 @media (max-width: 639.98px) {
     .filter-toggle.filter-toggle-inset { width: auto; margin: 0.75rem 1rem 0; }
 }
