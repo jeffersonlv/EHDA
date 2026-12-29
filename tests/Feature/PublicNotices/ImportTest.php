@@ -234,3 +234,18 @@ it('creates the products of unmatched PNCP items in the "Importados do PNCP" seg
         ->and($product->segment->name)->toBe('Importados do PNCP');
     expect(Tender::query()->where('pncp_control_number', $notice->pncp_control_number)->first()->items()->value('product_id'))->toBe($product->getKey());
 });
+
+it('builds the PNCP link from the control number and shows it on the imported tender', function () {
+    expect(PublicNoticeImport::pncpUrl('11285282000137-1-000123/2026'))
+        ->toBe('https://pncp.gov.br/app/editais/11285282000137/2026/123')
+        ->and(PublicNoticeImport::pncpUrl('formato-inesperado'))->toBeNull();
+
+    $company = Company::factory()->create();
+    $tender = new Tender(['number' => 'X', 'object' => 'Y']);
+    $tender->forceFill(['company_id' => $company->getKey(), 'public_body_id' => PublicBody::factory()->create(['company_id' => $company->getKey()])->getKey(), 'pncp_control_number' => '11285282000137-1-000123/2026', 'status' => 'scheduled', 'uuid' => (string) Str::uuid(), 'session_at' => now()])->save();
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('tenders.show', $tender))
+        ->assertOk()
+        ->assertSee('https://pncp.gov.br/app/editais/11285282000137/2026/123', false);
+});

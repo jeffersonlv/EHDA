@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'pncp_origin' => 'Importado do PNCP',
+    'pncp_open' => 'Ver edital no PNCP',
     'title' => 'Editais',
     'new' => 'Novo edital',
     'new_title' => 'Novo edital',

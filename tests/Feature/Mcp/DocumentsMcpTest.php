@@ -20,8 +20,8 @@ it('lists the documents of the company without the file and marks the expired on
     $company = iaCompany();
     $other = iaCompany();
     $token = issuedToken(companyAdminFor($company));
-    Document::factory()->create(['company_id' => $company->getKey(), 'name' => 'CND Federal', 'valid_until' => now('UTC')->subDay()->toDateString()]);
-    Document::factory()->create(['company_id' => $company->getKey(), 'name' => 'Alvará', 'valid_until' => now('UTC')->addYear()->toDateString()]);
+    Document::factory()->create(['company_id' => $company->getKey(), 'name' => 'CND Federal', 'valid_until' => now($company->timezone())->subDay()->toDateString()]);
+    Document::factory()->create(['company_id' => $company->getKey(), 'name' => 'Alvará', 'valid_until' => now($company->timezone())->addYear()->toDateString()]);
     Document::factory()->create(['company_id' => $other->getKey(), 'name' => 'Documento alheio']);
 
     $all = toolPayload(toolCall($token, 'list_documents'));

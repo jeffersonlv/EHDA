@@ -8,6 +8,13 @@
 <x-layouts.app :title="$tender->number">
     <x-tenders.header :tender="$tender" :company="$company" :informed="$informed" active="data" />
 
+    @if ($pncpUrl = \App\Services\PublicNotices\PublicNoticeImport::pncpUrl($tender->pncp_control_number))
+        <p class="text-sm mb-4">
+            {{ __('tenders.pncp_origin') }}:
+            <a href="{{ $pncpUrl }}" target="_blank" rel="noopener noreferrer" class="link">{{ __('tenders.pncp_open') }}</a>
+        </p>
+    @endif
+
     <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="flex min-w-0 flex-col gap-5">
             <section class="card">

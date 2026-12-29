@@ -146,6 +146,18 @@ class PublicNoticeImport
         })->values()->all();
     }
 
+    /**
+     * Link do edital no PNCP, montado a partir do número de controle (CNPJ-1-sequência/ano). Null se o formato não bater.
+     */
+    public static function pncpUrl(?string $control): ?string
+    {
+        if ($control === null || ! preg_match('/^(\d{14})-\d+-0*(\d+)\/(\d{4})$/', $control, $m)) {
+            return null;
+        }
+
+        return "https://pncp.gov.br/app/editais/{$m[1]}/{$m[3]}/{$m[2]}";
+    }
+
     public function ensureNoticeExists(Company $company, string $control): void
     {
         abort_unless($this->addons->isActive($company, 'public_notices'), 404);
