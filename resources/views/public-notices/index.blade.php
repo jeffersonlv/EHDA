@@ -16,14 +16,17 @@
             <input id="pn-q" name="q" type="search" maxlength="200" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('public_notices.index.words_hint') }}">
         </div>
 
-        <div class="field">
-            <label for="pn-modality">{{ __('public_notices.index.modality') }}</label>
-            <select id="pn-modality" name="modality[]" multiple size="5" x-picker>
+        <fieldset class="span-full min-w-0">
+            <legend class="field-label">{{ __('public_notices.index.modality') }}</legend>
+            <div class="mt-1.5 grid grid-cols-1 gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($modalities as $code)
-                    <option value="{{ $code }}" @selected(in_array($code, array_map('intval', $filters['modality'] ?? []), true))>{{ __('public_notices.modalities.'.$code) }}</option>
+                    <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
+                        <input type="checkbox" name="modality[]" value="{{ $code }}" class="checkbox" @checked(in_array($code, array_map('intval', $filters['modality'] ?? []), true))>
+                        {{ __('public_notices.modalities.'.$code) }}
+                    </label>
                 @endforeach
-            </select>
-        </div>
+            </div>
+        </fieldset>
 
         <div class="field">
             <label for="pn-uf">{{ __('public_notices.index.uf') }}</label>
