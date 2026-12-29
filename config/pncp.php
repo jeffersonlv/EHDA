@@ -29,6 +29,9 @@ return [
         'page_size' => 50,
     ],
 
+    // Itens por chamada. Acima de 50 para que a maioria das licitações caiba em uma chamada só.
+    'items_page_size' => (int) env('PNCP_ITEMS_PAGE_SIZE', 500),
+
     // Espera após 429 ou 5xx, em minutos: 2, 5, 15 e depois 30.
     'backoff_minutes' => [2, 5, 15, 30],
 

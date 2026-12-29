@@ -258,6 +258,7 @@ class PncpSyncRunner
                 $rows = $this->fetchAllPages(
                     "/api/pncp/v1/orgaos/{$notice->org_cnpj}/compras/{$notice->year}/{$notice->sequence}/".($kind === 'items' ? 'itens' : 'arquivos'),
                     $deadline,
+                    $kind === 'items' ? (int) config('pncp.items_page_size', 500) : self::PAGE_SIZE,
                 );
             } catch (PncpException $e) {
                 if ($e->pausesRun()) {
@@ -315,7 +316,11 @@ class PncpSyncRunner
     /**
      * @return list<array<string, mixed>>|null null se o tempo acabou no meio
      */
-    private function fetchAllPages(string $path, CarbonImmutable $deadline): ?array
+    /**
+     * Com tamanho de página grande, a maioria das licitações cabe em uma chamada. Com 50 por página, uma
+     * licitação de 300 itens levaria seis chamadas (30 s) e, sem progresso salvo, nunca terminaria no minuto.
+     */
+    private function fetchAllPages(string $path, CarbonImmutable $deadline, int $pageSize): ?array
     {
         $all = [];
 
@@ -324,12 +329,12 @@ class PncpSyncRunner
                 return null;
             }
 
-            $body = $this->call($path, ['pagina' => $page, 'tamanhoPagina' => self::PAGE_SIZE]);
+            $body = $this->call($path, ['pagina' => $page, 'tamanhoPagina' => $pageSize]);
 
             $rows = array_values(array_filter($body, 'is_array'));
             $all = array_merge($all, $rows);
 
-            if (count($rows) < self::PAGE_SIZE) {
+            if (count($rows) < $pageSize) {
                 break;
             }
         }

@@ -114,6 +114,15 @@ it('converts Brasília dates to UTC and keeps only https source links', function
     expect($dispensa->source_url)->toBeNull();
 });
 
+it('asks for items in large pages, so one call usually covers a whole tender', function () {
+    fakePncp();
+    runPncp();
+    runItemsPncp();
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/itens')
+        && str_contains($request->url(), 'tamanhoPagina=500'));
+});
+
 it('collects items and files, and skips items with no description', function () {
     fakePncp();
     runPncp();
