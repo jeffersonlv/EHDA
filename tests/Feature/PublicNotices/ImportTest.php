@@ -249,3 +249,15 @@ it('builds the PNCP link from the control number and shows it on the imported te
         ->assertOk()
         ->assertSee('https://pncp.gov.br/app/editais/11285282000137/2026/123', false);
 });
+
+it('shows one button to the PNCP attachments on the notice detail', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.show', $notice->uuid))
+        ->assertOk()
+        ->assertSee('Ver anexos no PNCP')
+        ->assertSee($notice->pncp_url, false);
+});

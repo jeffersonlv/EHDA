@@ -132,5 +132,7 @@ return [
         'files' => 'Arquivos',
         'files_pending' => 'Os arquivos ainda não foram coletados. Tente mais tarde.',
         'files_none' => 'O PNCP não informou arquivos para esta licitação.',
+        'files_hint' => 'Os anexos ficam no PNCP, onde estão sempre atualizados.',
+        'open_attachments' => 'Ver anexos no PNCP',
     ],
 ];

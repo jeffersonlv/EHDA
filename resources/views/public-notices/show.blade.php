@@ -56,16 +56,9 @@
 
     <section class="card card-body mt-4" aria-labelledby="pn-files-title">
         <h2 id="pn-files-title" class="section-title">{{ __('public_notices.show.files') }}</h2>
-        @if ($notice->files_collected_at === null)
-            <p>{{ __('public_notices.show.files_pending') }}</p>
-        @elseif ($notice->files->isEmpty())
-            <p>{{ __('public_notices.show.files_none') }}</p>
-        @else
-            <ul class="space-y-1">
-                @foreach ($notice->files as $file)
-                    <li><a href="{{ $file->url }}" target="_blank" rel="noopener noreferrer">{{ $file->title }}</a>@if ($file->kind) <span class="text-sm">· {{ $file->kind }}</span>@endif</li>
-                @endforeach
-            </ul>
-        @endif
+        <p class="text-sm mt-1">{{ __('public_notices.show.files_hint') }}</p>
+        <p class="mt-3">
+            <a href="{{ $notice->pncp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">{{ __('public_notices.show.open_attachments') }}</a>
+        </p>
     </section>
 </x-layouts.app>
