@@ -35,7 +35,11 @@ it('does not show a page to guests', function () {
     $this->get(route('admin.pncp.index'))->assertRedirect();
 });
 
-it('links to the PNCP status page from the admin dashboard', function () {
+it('links to the PNCP status page from the admin menu, below plans and quotas', function () {
+    $items = collect(config('ehda.admin_navigation'))->pluck('route')->values();
+
+    expect($items->search('admin.pncp.index'))->toBe($items->search('admin.plans.index') + 1);
+
     $this->actingAs(platformAdmin())
         ->get(route('admin.dashboard'))
         ->assertOk()
