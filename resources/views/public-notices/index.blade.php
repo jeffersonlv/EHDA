@@ -13,7 +13,7 @@
 
         <div class="field span-full">
             <label for="pn-q">{{ __('public_notices.index.words') }}</label>
-            <input id="pn-q" name="q" type="search" maxlength="200" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('public_notices.index.words_hint') }}">
+            <input class="input" id="pn-q" name="q" type="search" maxlength="200" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('public_notices.index.words_hint') }}">
         </div>
 
         <fieldset class="span-full min-w-0">
@@ -30,17 +30,17 @@
 
         <div class="field">
             <label for="pn-uf">{{ __('public_notices.index.uf') }}</label>
-            <input id="pn-uf" name="uf[]" type="text" maxlength="2" value="{{ implode(' ', $filters['uf'] ?? []) }}" placeholder="SP RJ">
+            <input class="input" id="pn-uf" name="uf[]" type="text" maxlength="2" value="{{ implode(' ', $filters['uf'] ?? []) }}" placeholder="SP RJ">
         </div>
 
         <div class="field">
             <label for="pn-min">{{ __('public_notices.index.min_value') }}</label>
-            <input id="pn-min" name="min_value" data-filter-group="value" type="number" min="0" step="0.01" value="{{ $filters['min_value'] ?? '' }}">
+            <input class="input" id="pn-min" name="min_value" data-filter-group="value" type="number" min="0" step="0.01" value="{{ $filters['min_value'] ?? '' }}">
         </div>
 
         <div class="field">
             <label for="pn-max">{{ __('public_notices.index.max_value') }}</label>
-            <input id="pn-max" name="max_value" data-filter-group="value" type="number" min="0" step="0.01" value="{{ $filters['max_value'] ?? '' }}">
+            <input class="input" id="pn-max" name="max_value" data-filter-group="value" type="number" min="0" step="0.01" value="{{ $filters['max_value'] ?? '' }}">
         </div>
 
         <label class="span-full inline-flex items-center gap-2">
@@ -50,12 +50,12 @@
 
         <div class="field">
             <label for="pn-from">{{ __('public_notices.index.closes_from') }}</label>
-            <input id="pn-from" name="closes_from" type="date" data-filter-group="closes" value="{{ $filters['closes_from'] ?? '' }}">
+            <input class="input" id="pn-from" name="closes_from" type="date" data-filter-group="closes" value="{{ $filters['closes_from'] ?? '' }}">
         </div>
 
         <div class="field">
             <label for="pn-to">{{ __('public_notices.index.closes_to') }}</label>
-            <input id="pn-to" name="closes_to" type="date" data-filter-group="closes" value="{{ $filters['closes_to'] ?? '' }}">
+            <input class="input" id="pn-to" name="closes_to" type="date" data-filter-group="closes" value="{{ $filters['closes_to'] ?? '' }}">
         </div>
 
         <div class="span-full flex gap-3">
