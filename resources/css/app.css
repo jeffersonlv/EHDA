@@ -71,10 +71,18 @@
 
     /* Chips (segmentos, fornecedores vinculados) e pílulas de filtro */
     .chip { @apply inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface-alt px-2.5 py-0.5 text-xs font-medium text-ink-soft; overflow-wrap: anywhere; }
+    /* Abas em pasta: retângulo de cantos discretos, não pílula redonda (padrão EHDA). */
     .pill {
-        @apply inline-flex min-h-touch items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-soft hover:bg-surface-alt lg:min-h-[2.5rem];
+        @apply inline-flex min-h-touch items-center gap-2 rounded-md border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-soft hover:bg-surface-alt lg:min-h-[2.5rem];
     }
     .pill[aria-current='page'] { @apply border-brand-200 bg-brand-50 font-semibold text-brand-700; }
+
+    /* Controle segmentado (ex.: Lista | Quadro): duas abas coladas dentro de uma moldura. */
+    .seg { @apply inline-flex max-w-full gap-0.5 rounded-md border border-line bg-surface-alt p-0.5; }
+    .seg > a {
+        @apply inline-flex min-h-touch items-center gap-2 rounded px-3.5 py-1.5 text-sm font-medium text-ink-soft hover:bg-surface lg:min-h-[2.25rem];
+    }
+    .seg > a[aria-current='page'] { @apply bg-surface font-semibold text-brand-700 shadow-sm ring-1 ring-brand-200; }
     .pill-count { @apply text-xs font-semibold text-ink-muted; }
 
     /* Linha de pílulas/abas rolável no celular (ADR-0009: sem quebrar a página). */
@@ -84,7 +92,7 @@
     /* Abas do detalhe do edital: pílulas abaixo de 1024 px, sublinhado no desktop. */
     .tabs { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 lg:gap-6 lg:overflow-visible lg:border-b lg:border-line lg:pb-0; }
     .tab {
-        @apply inline-flex min-h-touch shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-soft
+        @apply inline-flex min-h-touch shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-soft
                hover:bg-surface-alt lg:-mb-px lg:rounded-none lg:border-0 lg:border-b-2 lg:border-transparent lg:bg-transparent lg:px-1 lg:hover:bg-transparent lg:hover:text-ink;
     }
     .tab[aria-current='page'] { @apply border-brand-200 bg-brand-50 font-semibold text-brand-700 lg:border-brand-600 lg:bg-transparent; }
