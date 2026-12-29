@@ -261,3 +261,42 @@ it('shows one button to the PNCP attachments on the notice detail', function () 
         ->assertSee('Ver anexos no PNCP')
         ->assertSee($notice->pncp_url, false);
 });
+
+it('creates the public body from the notice when the company has none', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice(['org_cnpj' => '22333444000155', 'org_name' => 'FUNDACAO EXEMPLO', 'municipality' => 'Campo Grande']);
+    $admin = companyAdminFor($company);
+    $product = Product::factory()->create(['company_id' => $company->getKey()]);
+    $payload = tenderPayload(PublicBody::factory()->make(['company_id' => $company->getKey()]), [$product], [
+        'public_body' => '',
+        'pncp_control_number' => $notice->pncp_control_number,
+        'session_date' => now('America/Sao_Paulo')->addDays(10)->format('Y-m-d'),
+    ]);
+
+    $this->actingAs($admin)->post(route('tenders.store'), $payload)->assertSessionHasNoErrors();
+
+    $body = PublicBody::query()->where('cnpj', '22333444000155')->first();
+    expect($body)->not->toBeNull()
+        ->and($body->name)->toBe('FUNDACAO EXEMPLO')
+        ->and($body->city)->toBe('Campo Grande');
+});
+
+it('reuses the public body with the same CNPJ instead of creating a duplicate', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice(['org_cnpj' => '22333444000155']);
+    $admin = companyAdminFor($company);
+    $existing = PublicBody::factory()->create(['company_id' => $company->getKey(), 'name' => 'Nome antigo', 'cnpj' => '22333444000155']);
+    $product = Product::factory()->create(['company_id' => $company->getKey()]);
+    $payload = tenderPayload($existing, [$product], [
+        'public_body' => '',
+        'pncp_control_number' => $notice->pncp_control_number,
+        'session_date' => now('America/Sao_Paulo')->addDays(10)->format('Y-m-d'),
+    ]);
+
+    $this->actingAs($admin)->post(route('tenders.store'), $payload)->assertSessionHasNoErrors();
+
+    expect(PublicBody::query()->where('cnpj', '22333444000155')->count())->toBe(1)
+        ->and(Tender::query()->where('pncp_control_number', $notice->pncp_control_number)->first()->public_body_id)->toBe($existing->getKey());
+});

@@ -60,7 +60,9 @@ class PublicNoticeImport
             ? CarbonImmutable::parse($notice->proposals_close_at)->utc()
             : null;
 
-        $body = PublicBody::query()->whereRaw('lower(name) = ?', [mb_strtolower((string) $notice->org_name)])->first();
+        $cnpj = preg_replace('/\D/', '', (string) $notice->org_cnpj) ?: null;
+        $body = ($cnpj !== null ? PublicBody::query()->where('cnpj', $cnpj)->first() : null)
+            ?? PublicBody::query()->whereRaw('lower(name) = ?', [mb_strtolower((string) $notice->org_name)])->first();
 
         if ($body !== null) {
             $tender->setRelation('publicBody', $body);
@@ -156,6 +158,38 @@ class PublicNoticeImport
         }
 
         return "https://pncp.gov.br/app/editais/{$m[1]}/{$m[3]}/{$m[2]}";
+    }
+
+    /**
+     * Órgão da licitação: acha pelo CNPJ ou pelo nome; se não existir e a empresa puder cadastrar órgãos, cria.
+     * Contatos e esfera/poder ficam em branco. Null se não achar e não puder criar.
+     */
+    public function publicBodyFor(User $user, string $control): ?PublicBody
+    {
+        $notice = PublicNotice::query()->where('pncp_control_number', $control)->first();
+
+        if ($notice === null) {
+            return null;
+        }
+
+        $cnpj = preg_replace('/\D/', '', (string) $notice->org_cnpj) ?: null;
+        $name = Str::limit(trim((string) $notice->org_name), 190, '');
+
+        $body = ($cnpj !== null ? PublicBody::query()->where('cnpj', $cnpj)->first() : null)
+            ?? PublicBody::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
+
+        if ($body !== null) {
+            return $body;
+        }
+
+        if (! $this->permissions->allows($user, Module::PublicBodies, PermissionAction::Create)) {
+            return null;
+        }
+
+        $body = new PublicBody(['name' => $name, 'cnpj' => $cnpj, 'state' => $notice->uf, 'city' => $notice->municipality ? Str::limit($notice->municipality, 190, '') : null]);
+        $body->forceFill(['company_id' => $user->company_id])->save();
+
+        return $body;
     }
 
     public function ensureNoticeExists(Company $company, string $control): void

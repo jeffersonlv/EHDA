@@ -117,6 +117,15 @@ class TenderRequest extends FormRequest
 
             if ($control !== '' && $this->user() !== null) {
                 $data['items'] = app(PublicNoticeImport::class)->resolveProducts($this->user(), $control, $clean);
+
+                // Órgão: sem órgão escolhido, usa o do PNCP (achado pelo CNPJ/nome ou criado, se permitido).
+                if (trim((string) $this->input('public_body')) === '') {
+                    $body = app(PublicNoticeImport::class)->publicBodyFor($this->user(), $control);
+
+                    if ($body !== null) {
+                        $data['public_body'] = $body->uuid;
+                    }
+                }
             }
         }
 
