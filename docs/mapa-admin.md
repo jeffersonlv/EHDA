@@ -1,6 +1,6 @@
 # Mapa da área do admin da plataforma (/admin)
 
-Mapa das telas, rotas e permissões da área `/admin`, que só o **admin da plataforma** acessa. Qualquer outro usuário recebe **404** (a área não se revela). Fonte: `routes/admin.php`, `routes/support.php`, `config/ehda.php` (`admin_navigation`) e `resources/views/admin/`. Atualizado em 2026-12-28.
+Mapa das telas, rotas e permissões da área `/admin`, que só o **admin da plataforma** acessa. Qualquer outro usuário recebe **404** (a área não se revela). Fonte: `routes/admin.php`, `routes/support.php`, `config/ehda.php` (`admin_navigation`) e `resources/views/admin/`. Atualizado em 2026-12-29.
 
 ## Menu lateral (`config/ehda.php` → `admin_navigation`)
 
@@ -9,8 +9,9 @@ Mapa das telas, rotas e permissões da área `/admin`, que só o **admin da plat
 | Empresas | `admin.dashboard` | Lista de empresas, com ações de editar e suspender/reativar |
 | Financeiro | `admin.finance.index` | Painel financeiro da plataforma (A06) |
 | Planos e limites | `admin.plans.index` | Cota de armazenamento por plano |
+| Status do PNCP | `admin.pncp.index` | Status da coleta do PNCP (A08), somente leitura |
 
-Fora do menu: a **coleta do PNCP** (`admin.pncp.index`) e a **criação de empresa** (`admin.companies.create`) são alcançadas por botões no painel de Empresas.
+Fora do menu: a **criação de empresa** (`admin.companies.create`) é alcançada por botão no painel de Empresas.
 
 ## Telas e rotas
 
@@ -78,7 +79,7 @@ A cota sobrepõe `config/plans.php`.
 |---|---|---|
 | Status da coleta (somente leitura) | GET `/pncp` | `pncp.index` |
 
-Botão no painel de Empresas. Não está no menu lateral.
+Item do menu lateral, abaixo de Planos e limites, e atalho no painel de Empresas.
 
 ## Acesso de suporte ("Acessar como", ADR-0016)
 
@@ -106,4 +107,3 @@ Validade de 60 minutos, imposta pelo middleware `EnforceImpersonation`.
 
 ## Pendências conhecidas
 
-- A coleta do PNCP (`admin.pncp.index`) não está no menu lateral; só pelo botão do painel de Empresas.
