@@ -30,14 +30,6 @@ final class ItemMargin
         return $this->taxedMarginCents !== null;
     }
 
-    /**
-     * R12 vale só para o item que tem as duas margens (B ∩ C).
-     */
-    public function hasDelta(): bool
-    {
-        return $this->deltaCents !== null;
-    }
-
     public function hasCalculated(): bool
     {
         return $this->calculatedMarginCents !== null;

@@ -115,14 +115,6 @@ class Tender extends Model implements GuardsDeletion
     }
 
     /**
-     * ADR-0010: o pós-venda abre com ao menos um item vencido.
-     */
-    public function hasWonItems(): bool
-    {
-        return $this->items()->where('result', TenderItemResult::Won->value)->exists();
-    }
-
-    /**
      * Data e hora da sessão no fuso da empresa.
      */
     public function localSessionAt(Company $company): CarbonImmutable

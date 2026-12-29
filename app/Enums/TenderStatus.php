@@ -36,12 +36,4 @@ enum TenderStatus: string
     {
         return 'badge-'.$this->tone();
     }
-
-    /**
-     * Status que ainda esperam resultado (sem item informado depois da sessão).
-     */
-    public function awaitsResult(): bool
-    {
-        return $this === self::Scheduled || $this === self::Pending;
-    }
 }

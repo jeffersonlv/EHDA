@@ -85,17 +85,6 @@ class TenderItem extends Model
     }
 
     /**
-     * R13: quantidade já empenhada em todas as notas (milésimos). $exceptNoteId tira a nota em edição.
-     */
-    public function empenhadoMilli(?int $exceptNoteId = null): int
-    {
-        return (int) $this->commitmentNoteItems()
-            ->when($exceptNoteId !== null, fn ($q) => $q->where('commitment_note_id', '!=', $exceptNoteId))
-            ->get(['quantity'])
-            ->sum(fn (CommitmentNoteItem $i) => DecimalQuantity::toThousandths((string) $i->quantity));
-    }
-
-    /**
      * Resultado informado: o item não sai nem muda produto/quantidade/unidade.
      */
     public function isLocked(): bool
