@@ -360,3 +360,33 @@ it('maps the PNCP sphere and power codes to the public body options', function (
     expect($mapper->notice($row, CarbonImmutable::now())['org_sphere'])->toBeNull()
         ->and($mapper->notice($row, CarbonImmutable::now())['org_power'])->toBeNull();
 });
+
+it('fills sphere and power only on open notices that still lack them', function () {
+    config(['pncp.http.min_interval_seconds' => 0]);
+    Http::swap(new Factory);
+    Http::fake(fn (Request $request) => Http::response([
+        'orgaoEntidade' => ['cnpj' => '87613535000116', 'esferaId' => 'E', 'poderId' => 'L', 'razaoSocial' => 'X'],
+    ]));
+
+    $base = [
+        'pncp_control_number' => '87613535000116-1-000001/2027',
+        'org_cnpj' => '87613535000116',
+        'org_name' => 'ORGAO',
+        'uf' => 'RS',
+        'modality_code' => 6,
+        'modality_name' => 'Pregão - Eletrônico',
+        'year' => 2027,
+        'sequence' => 1,
+        'object' => 'Aberta',
+        'is_valid' => true,
+    ];
+    $open = PublicNotice::query()->create(['uuid' => (string) Str::uuid(), 'proposals_close_at' => now()->addDays(5)] + $base);
+    $closed = PublicNotice::query()->create(['uuid' => (string) Str::uuid(), 'proposals_close_at' => now()->subDays(5), 'pncp_control_number' => 'closed-1'] + $base);
+
+    $this->artisan('ehda:pncp-refresh-organs')->assertSuccessful();
+
+    expect($open->fresh()->org_sphere)->toBe('estadual')
+        ->and($open->fresh()->org_power)->toBe('legislativo')
+        ->and($closed->fresh()->org_sphere)->toBeNull();
+    Http::assertSentCount(1);
+});
