@@ -17,7 +17,7 @@
         </div>
 
         <fieldset class="span-full min-w-0">
-            <legend class="field-label">{{ __('public_notices.index.modality') }}</legend>
+            <legend class="text-base">{{ __('public_notices.index.modality') }}</legend>
             <div class="mt-1.5 grid grid-cols-1 gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($modalities as $code)
                     <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
