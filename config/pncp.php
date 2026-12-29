@@ -7,6 +7,7 @@
 return [
     // Desligado por padrão: a coleta só roda depois de liberada no ambiente.
     'enabled' => (bool) env('PNCP_SYNC_ENABLED', false),
+    'collect_files' => (bool) env('PNCP_COLLECT_FILES', false),
 
     'base_url' => 'https://pncp.gov.br',
 

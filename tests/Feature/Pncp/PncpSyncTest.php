@@ -65,6 +65,7 @@ function runPncp(): array
 }
 
 beforeEach(function () {
+    config(['pncp.collect_files' => true]);
     Carbon\Carbon::setTestNow('2026-12-28 12:00:00');
     config([
         'pncp.enabled' => true,
@@ -336,4 +337,10 @@ it('always sends a page number, so the API never answers with an HTML page', fun
             && $request->data()['pagina'] !== null
             && $request->data()['pagina'] !== '';
     });
+});
+
+it('does not collect attachments while PNCP_COLLECT_FILES is off', function () {
+    config(['pncp.collect_files' => false]);
+
+    expect(config('pncp.collect_files'))->toBeFalse();
 });

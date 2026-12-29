@@ -100,10 +100,13 @@ class PncpSyncRunner
             return $result;
         }
 
-        $result = $this->details('files', $deadline);
+        // Anexos: a tela aponta para o PNCP, então a coleta só roda se ligada (PNCP_COLLECT_FILES, padrão desligada).
+        if ((bool) config('pncp.collect_files')) {
+            $result = $this->details('files', $deadline);
 
-        if ($result !== 'done') {
-            return $result;
+            if ($result !== 'done') {
+                return $result;
+            }
         }
 
         $this->dailyCleanup($deadline);
