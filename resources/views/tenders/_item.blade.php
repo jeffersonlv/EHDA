@@ -44,7 +44,7 @@
                     @if ($item['pncp_product_status'] === 'existing')
                         <p class="field-hint" role="status">{{ __('public_notices.import.product_existing', ['name' => $item['pncp_product_name']]) }}</p>
                     @else
-                        <p class="field-hint" role="status"><strong>{{ __('public_notices.import.product_new', ['name' => $item['pncp_product_name']]) }}</strong></p>
+                        <div class="alert alert-warn mt-2" role="status"><strong>{{ __('public_notices.import.product_new', ['name' => $item['pncp_product_name']]) }}</strong></div>
                     @endif
                 @endif
             @endif
