@@ -145,13 +145,14 @@ const report = async (form) => {
 export const initPublicNoticeItems = () => {
     tickCounters();
     window.setInterval(tickCounters, 1000);
+    // Captura: roda antes do envio inline de forms.js, que trocaria a página por uma resposta HTML (este relato responde sem corpo).
     document.addEventListener('submit', (event) => {
         const form = event.target instanceof HTMLFormElement ? event.target : null;
         if (form?.hasAttribute('data-pn-items-report-form')) {
             event.preventDefault();
             report(form);
         }
-    });
+    }, true);
     document.addEventListener('click', (event) => {
         const target = event.target instanceof Element ? event.target : null;
         const button = target?.closest('[data-pn-items-request]');
