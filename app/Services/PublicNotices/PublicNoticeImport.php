@@ -103,9 +103,23 @@ class PublicNoticeImport
                     'pncp_product_name' => $name,
                     'quantity' => $item->quantity === null ? null : Money::inputTrim((string) $item->quantity),
                     'unit' => $item->unit,
+                    'reference_price' => self::referencePriceInput($item->estimated_unit_price),
                 ];
             })
             ->all();
+    }
+
+    /**
+     * Valor de referência (unitário estimado do PNCP) no formato do formulário de edital: 2 casas, pt-BR.
+     * Ausente no PNCP vira vazio, nunca zero.
+     */
+    public static function referencePriceInput(mixed $estimatedUnitPrice): ?string
+    {
+        if ($estimatedUnitPrice === null || (float) $estimatedUnitPrice <= 0) {
+            return null;
+        }
+
+        return Money::input(sprintf('%.2f', (float) $estimatedUnitPrice));
     }
 
     /**

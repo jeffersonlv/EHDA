@@ -148,6 +148,29 @@ it('builds the chosen item rows from the PNCP items only', function () {
         ->and($rows[0]['unit'])->toBe('CX');
 });
 
+it('brings the PNCP estimated unit price as the reference value of the chosen rows', function () {
+    $notice = importableNotice();
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 1, 'description' => 'Papel A4', 'quantity' => 10, 'unit' => 'RESMA', 'estimated_unit_price' => 1234.5]);
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 2, 'description' => 'Caneta', 'quantity' => 5, 'unit' => 'CX']);
+
+    $rows = app(PublicNoticeImport::class)->rowsFor($notice->load('items'), ['1', '2']);
+
+    expect($rows[0]['reference_price'])->toBe('1.234,50')
+        ->and($rows[1]['reference_price'])->toBeNull();
+});
+
+it('shows the reference value on the item choice when the PNCP has one', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = importableNotice();
+    PublicNoticeItem::query()->create(['public_notice_id' => $notice->id, 'number' => 1, 'description' => 'Papel A4', 'quantity' => 10, 'unit' => 'RESMA', 'estimated_unit_price' => 12.5]);
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('tenders.create', ['from_pncp' => $notice->uuid]))
+        ->assertOk()
+        ->assertSee('Ref. R$ 12,50', false);
+});
+
 it('isolates the imported tenders: B saves the same notice and cannot open A\'s tender', function () {
     $a = Company::factory()->create();
     $b = Company::factory()->create();
