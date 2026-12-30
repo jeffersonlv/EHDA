@@ -26,6 +26,9 @@
                                     <strong>{{ $item->number }}.</strong> {{ $item->description }}
                                     <span class="text-sm block">
                                         {{ $item->quantity !== null ? rtrim(rtrim((string) $item->quantity, '0'), '.') : '—' }} {{ $item->unit }}
+                                        @if ($item->estimated_unit_price !== null && (float) $item->estimated_unit_price > 0)
+                                            · {{ __('tenders.items.reference_short', ['value' => \App\Support\Money::format(\App\Support\Money::toCents(sprintf('%.2f', (float) $item->estimated_unit_price)))]) }}
+                                        @endif
                                     </span>
                                 </span>
                             </label>
