@@ -105,7 +105,7 @@
                         @if (! empty($suggestedPublicBody))
                             <p class="field-hint" role="status">{{ __('public_notices.import.body_existing', ['name' => $pncpBody['name']]) }}</p>
                         @else
-                            <p class="field-hint" role="status"><strong>{{ __('public_notices.import.body_new', ['name' => $pncpBody['name']]) }}</strong></p>
+                            <div class="alert alert-warn mt-2" role="status"><strong>{{ __('public_notices.import.body_new', ['name' => $pncpBody['name']]) }}</strong></div>
                         @endif
                     @endif
                     @if ($canCreatePublicBody && $canSeePublicBodies)
