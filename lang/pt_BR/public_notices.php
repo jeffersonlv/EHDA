@@ -67,6 +67,11 @@ return [
         'col_files' => 'Arquivos',
         'col_pncp_updated' => 'Atualizada no PNCP',
         'pending' => 'Pendente',
+        'run_running' => 'Em execução',
+        'run_ok' => 'Concluída',
+        'run_error' => 'Com erro',
+        'run_skipped' => 'Ignorada',
+        'run_other' => 'Outra',
     ],
     'import' => [
         'title' => 'Importar para edital',

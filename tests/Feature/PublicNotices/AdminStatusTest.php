@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Company;
+use App\Models\Pncp\PncpSyncRun;
 use Illuminate\Support\Facades\Artisan;
 
 /*
@@ -45,4 +46,28 @@ it('links to the PNCP status page from the admin menu, below plans and quotas', 
         ->assertOk()
         ->assertSee('href="'.route('admin.pncp.index').'"', false)
         ->assertSee(__('public_notices.admin_status.title'));
+});
+
+it('shows run status as a badge and labels every table cell for the card view', function () {
+    PncpSyncRun::query()->create([
+        'kind' => 'incremental',
+        'started_at' => now()->subMinutes(5),
+        'finished_at' => now(),
+        'status' => 'error',
+        'calls' => 3,
+        'stored' => 1,
+        'changed' => 0,
+        'errors' => 2,
+        'rate_limited' => 1,
+        'message' => 'Falha de teste',
+    ]);
+
+    $this->actingAs(platformAdmin())
+        ->get(route('admin.pncp.index'))
+        ->assertOk()
+        ->assertSee('badge-danger', false)
+        ->assertSee(__('public_notices.admin_status.run_error'))
+        ->assertSee('data-label="'.__('public_notices.admin_status.col_status').'"', false)
+        ->assertSee('data-label="'.__('public_notices.admin_status.col_message').'"', false)
+        ->assertSee('rtable-wide', false);
 });
