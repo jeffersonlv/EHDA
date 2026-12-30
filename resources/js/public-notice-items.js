@@ -65,14 +65,44 @@ const request = async (button) => {
     }
 };
 
+// Consulta a seção agora (botão "Atualizar agora"). Se ainda estiver na fila, volta a atualizar sozinha.
+const refresh = async (button) => {
+    const section = button.closest('[data-pn-items]');
+    if (!section) {
+        return;
+    }
+    button.disabled = true;
+    try {
+        const response = await fetch(section.dataset.pnItemsUrl, {
+            headers: { Accept: 'text/html' },
+            credentials: 'same-origin',
+        });
+        const fresh = response.ok ? parseSection(await response.text()) : null;
+        if (!fresh) {
+            throw new Error('unexpected-response');
+        }
+        section.replaceWith(fresh);
+        poll(fresh);
+    } catch {
+        button.disabled = false;
+        showError(section);
+    }
+};
+
 export const initPublicNoticeItems = () => {
     document.addEventListener('click', (event) => {
-        const button = event.target instanceof Element ? event.target.closest('[data-pn-items-request]') : null;
-        if (!button) {
+        const target = event.target instanceof Element ? event.target : null;
+        const button = target?.closest('[data-pn-items-request]');
+        if (button) {
+            event.preventDefault();
+            request(button);
             return;
         }
-        event.preventDefault();
-        request(button);
+        const refreshButton = target?.closest('[data-pn-items-refresh]');
+        if (refreshButton) {
+            event.preventDefault();
+            refresh(refreshButton);
+        }
     });
     document.querySelectorAll('[data-pn-items][data-pn-items-poll]').forEach((section) => poll(section));
 };

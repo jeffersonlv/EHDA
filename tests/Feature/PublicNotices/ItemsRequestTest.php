@@ -3,6 +3,7 @@
 use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
 use App\Services\Addons\ModuleActivation;
+use App\Services\Pncp\PncpSpaceGuard;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
@@ -119,5 +120,48 @@ it('returns 404 to a company without the module, and the queue set by an active 
     $this->actingAs(companyAdminFor($active))
         ->get(route('public-notices.items', $notice->uuid))
         ->assertOk()
+        ->assertSee('data-pn-items-poll', false);
+});
+
+it('does not queue items of a closed notice and says why', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice(['proposals_close_at' => CarbonImmutable::now()->subDay()]);
+    $admin = companyAdminFor($company);
+
+    $this->actingAs($admin)
+        ->withHeaders(['X-Partial' => '1'])
+        ->post(route('public-notices.items.request', $notice->uuid))
+        ->assertOk()
+        ->assertSee('já encerraram', false)
+        ->assertDontSee('data-pn-items-request', false)
+        ->assertDontSee('data-pn-items-poll', false);
+
+    expect($notice->refresh()->items_for_update_at)->toBeNull();
+});
+
+it('explains a stopped collection instead of queuing forever', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice(['items_for_update_at' => now()]);
+    $this->mock(PncpSpaceGuard::class, fn ($m) => $m->shouldReceive('stopsCollection')->andReturn(true));
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.show', $notice->uuid))
+        ->assertOk()
+        ->assertSee('limite de espaço', false)
+        ->assertDontSee('data-pn-items-poll', false)
+        ->assertDontSee('data-pn-items-refresh', false);
+});
+
+it('keeps a refresh button while the items are queued', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice(['items_for_update_at' => now()]);
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.items', $notice->uuid))
+        ->assertOk()
+        ->assertSee('data-pn-items-refresh', false)
         ->assertSee('data-pn-items-poll', false);
 });

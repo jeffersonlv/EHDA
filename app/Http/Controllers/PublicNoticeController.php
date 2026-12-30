@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
 use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\PermissionResolver;
+use App\Services\Pncp\PncpSpaceGuard;
 use App\Services\PublicNotices\PublicNoticeSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -26,6 +27,7 @@ class PublicNoticeController extends Controller
         private readonly ModuleActivation $activation,
         private readonly PermissionResolver $permissions,
         private readonly PublicNoticeSearch $search,
+        private readonly PncpSpaceGuard $space,
     ) {}
 
     public function index(Request $request): View
@@ -74,6 +76,7 @@ class PublicNoticeController extends Controller
             'notice' => $record->load(['items' => fn ($q) => $q->orderBy('number'), 'files']),
             'tz' => $company->timezone(),
             'canImport' => $this->canImport($request),
+            'collectionStopped' => $this->space->stopsCollection(),
         ]);
     }
 
@@ -84,9 +87,7 @@ class PublicNoticeController extends Controller
     {
         $this->ensureAccess($request);
 
-        return view('public-notices.items', [
-            'notice' => $this->noticeWithItems($notice),
-        ]);
+        return $this->itemsView($this->noticeWithItems($notice));
     }
 
     /**
@@ -99,15 +100,24 @@ class PublicNoticeController extends Controller
 
         $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
 
-        if ($record->items_collected_at === null && ! $record->itemsQueued()) {
+        // Licitação encerrada não entra na coleta (o cron só pega propostas abertas): não enfileira.
+        if ($record->items_collected_at === null && ! $record->itemsQueued() && $record->proposals_close_at->isFuture()) {
             $record->forceFill(['items_for_update_at' => now()])->save();
         }
 
         if ($request->header('X-Partial') === '1') {
-            return view('public-notices.items', ['notice' => $this->noticeWithItems($notice)]);
+            return $this->itemsView($this->noticeWithItems($notice));
         }
 
         return redirect()->route('public-notices.show', $record->uuid);
+    }
+
+    private function itemsView(PublicNotice $notice): View
+    {
+        return view('public-notices.items', [
+            'notice' => $notice,
+            'collectionStopped' => $this->space->stopsCollection(),
+        ]);
     }
 
     private function noticeWithItems(string $notice): PublicNotice

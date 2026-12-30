@@ -36,7 +36,7 @@
         </p>
     </section>
 
-    @include('public-notices.items', ['notice' => $notice])
+    @include('public-notices.items', ['notice' => $notice, 'collectionStopped' => $collectionStopped])
 
     <section class="card card-body mt-4" aria-labelledby="pn-files-title">
         <h2 id="pn-files-title" class="section-title">{{ __('public_notices.show.files') }}</h2>
