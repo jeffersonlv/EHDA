@@ -78,7 +78,7 @@ return [
         'continue_without_items' => 'Continuar sem itens',
         'continue' => 'Continuar',
         'body_existing' => 'Órgão ":name" já cadastrado: selecionado automaticamente.',
-        'body_new' => 'Órgão ":name" ainda não está cadastrado: ele será cadastrado ao salvar o edital.',
+        'body_new' => 'Não precisa selecionar nada no seletor, pois o Órgão ":name" ainda não está cadastrado: ele será cadastrado ao salvar o edital.',
         'product_existing' => 'Produto ":name" já cadastrado: selecionado automaticamente.',
         'product_new' => 'Produto ":name" ainda não está cadastrado: ele será cadastrado ao salvar o edital, no segmento Importados do PNCP.',
     ],
