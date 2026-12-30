@@ -2,6 +2,7 @@
 
 namespace App\Services\PublicNotices;
 
+use App\Models\Pncp\PublicNoticeItem;
 use Illuminate\Support\Collection;
 
 /**
@@ -13,7 +14,7 @@ class PublicNoticeItemComparison
     private const FIELDS = ['description', 'quantity', 'unit', 'estimated_unit_price'];
 
     /**
-     * @param  Collection<int, \App\Models\Pncp\PublicNoticeItem>  $stored
+     * @param  Collection<int, PublicNoticeItem>  $stored
      * @param  list<array<string, mixed>>  $live
      * @return array{added: list<array<string, mixed>>, removed: list<array<string, mixed>>, changed: list<array{number: int, fields: list<string>, stored: array<string, mixed>, live: array<string, mixed>}>, upToDate: bool}
      */
