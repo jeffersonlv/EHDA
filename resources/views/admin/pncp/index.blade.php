@@ -200,7 +200,7 @@
             </tbody>
         </table>
     </section>
-    {{-- Relatos de demora: quando o usuário passou de 20 s esperando os itens e clicou em "Reportar". --}}
+    {{-- Relatos de demora: quando o usuário passou de 30 s esperando os itens e clicou em "Reportar". --}}
     <section class="card mt-6" aria-labelledby="pncp-delays-title">
         <div class="card-header">
             <h2 id="pncp-delays-title" class="section-title">{{ __('public_notices.admin_status.delays') }}</h2>

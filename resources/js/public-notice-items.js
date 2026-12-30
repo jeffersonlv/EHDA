@@ -98,8 +98,8 @@ const formatElapsed = (totalSeconds) => {
     return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
 };
 
-// Depois de 20 s na fila, aparece o botão "Reportar demora" (o relato guarda o tempo, para o admin ver a demora).
-const REPORT_AFTER_SECONDS = 20;
+// Depois de 30 s na fila, aparece o botão "Reportar demora" (o relato guarda o tempo, para o admin ver a demora).
+const REPORT_AFTER_SECONDS = 30;
 
 const tickCounters = () => {
     const now = Date.now();

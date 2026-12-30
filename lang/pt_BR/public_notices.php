@@ -41,7 +41,7 @@ return [
         'files_pending' => 'Arquivos pendentes',
         'cursors' => 'Pontos de retomada',
         'delays' => 'Demoras na busca de itens',
-        'delays_hint' => 'Relatos do botão "Reportar", enviados quando a busca passa de 20 segundos na fila.',
+        'delays_hint' => 'Relatos do botão "Reportar", enviados quando a busca passa de 30 segundos na fila.',
         'col_reported' => 'Reportado em',
         'col_queued' => 'Na fila desde',
         'col_waited' => 'Tempo de espera',
