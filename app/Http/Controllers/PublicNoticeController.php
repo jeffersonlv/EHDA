@@ -9,6 +9,7 @@ use App\Models\Pncp\PublicNotice;
 use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Pncp\PncpSpaceGuard;
+use App\Services\Pncp\PncpSyncRunner;
 use App\Services\PublicNotices\PublicNoticeSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -91,23 +92,27 @@ class PublicNoticeController extends Controller
     }
 
     /**
-     * Põe os itens da licitação na fila do coletor. Não chama a API do PNCP: quem coleta é o cron (ADR-0023, D10).
+     * Busca os itens da licitação já (ADR-0024). Se a API não responder, põe na fila do coletor (cron).
      * Com JavaScript, devolve só o fragmento (sem recarregar a página); sem JavaScript, volta para a licitação.
      */
-    public function requestItems(Request $request, string $notice): View|RedirectResponse
+    public function requestItems(Request $request, string $notice, PncpSyncRunner $collector): View|RedirectResponse
     {
         $this->ensureAccess($request);
 
         $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
 
         // Licitação encerrada não entra na coleta (o cron só pega propostas abertas): não enfileira.
-        // Pedido novo zera a espera de uma tentativa anterior que falhou, para o coletor pegar já na próxima execução.
+        // Pedido novo zera a espera de uma tentativa anterior que falhou, e a fila fica como plano B.
         if ($record->items_collected_at === null && $record->proposals_close_at->isFuture()) {
             $record->forceFill([
                 'items_for_update_at' => $record->items_for_update_at ?? now(),
                 'items_attempts' => 0,
                 'items_retry_at' => null,
             ])->save();
+
+            // ADR-0024: busca já, em uma única execução. Se não der, a licitação segue na fila para o cron.
+            $collector->collectNow($record);
+            $record->refresh();
         }
 
         if ($request->header('X-Partial') === '1') {

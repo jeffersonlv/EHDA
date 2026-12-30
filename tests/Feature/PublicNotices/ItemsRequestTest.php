@@ -5,7 +5,10 @@ use App\Models\Pncp\PublicNotice;
 use App\Services\Addons\ModuleActivation;
 use App\Services\Pncp\PncpSpaceGuard;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 /*
@@ -18,6 +21,9 @@ beforeEach(function () {
         '--path' => 'database/migrations/pncp',
         '--force' => true,
     ]);
+
+    // Sem a API de verdade: por padrão o PNCP responde erro, então o clique só enfileira (testes antigos).
+    Http::fake(fn () => Http::response('erro', 500));
 });
 
 function pendingItemsNotice(array $attributes = []): PublicNotice
@@ -181,4 +187,70 @@ it('a new request clears the wait of a failed try', function () {
     expect($notice->items_retry_at)->toBeNull()
         ->and($notice->items_attempts)->toBe(0)
         ->and($notice->itemsQueued())->toBeTrue();
+});
+
+it('a click collects the items at once when the API answers (ADR-0024)', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice(['org_cnpj' => '11111111000111', 'year' => 2026, 'sequence' => 1]);
+    Http::swap(new Factory);
+    Http::fake(fn () => Http::response([
+        ['numeroItem' => 1, 'descricao' => 'Papel A4', 'quantidade' => 10, 'unidadeMedida' => 'RESMA', 'valorUnitarioEstimado' => 20],
+    ]));
+
+    $this->actingAs(companyAdminFor($company))
+        ->withHeaders(['X-Partial' => '1'])
+        ->post(route('public-notices.items.request', $notice->uuid))
+        ->assertOk()
+        ->assertSee('Papel A4', false);
+
+    $notice->refresh();
+
+    expect($notice->items_collected_at)->not->toBeNull()
+        ->and($notice->itemsQueued())->toBeFalse()
+        ->and($notice->items()->count())->toBe(1);
+});
+
+it('a click that gets no answer leaves the tender queued for the cron', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice(['org_cnpj' => '11111111000111', 'year' => 2026, 'sequence' => 1]);
+
+    $this->actingAs(companyAdminFor($company))
+        ->withHeaders(['X-Partial' => '1'])
+        ->post(route('public-notices.items.request', $notice->uuid))
+        ->assertOk();
+
+    $notice->refresh();
+
+    expect($notice->items_collected_at)->toBeNull()
+        ->and($notice->itemsQueued())->toBeTrue()
+        ->and($notice->items_retry_at)->toBeNull();
+});
+
+it('a click while the items job is running only queues the tender', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice(['org_cnpj' => '11111111000111', 'year' => 2026, 'sequence' => 1]);
+    Http::fake(fn () => Http::response([
+        ['numeroItem' => 1, 'descricao' => 'Papel A4', 'quantidade' => 10, 'unidadeMedida' => 'RESMA', 'valorUnitarioEstimado' => 20],
+    ]));
+    DB::connection('pncp')->table('pncp_sync_locks')->insert([
+        'name' => 'items',
+        'token' => 'outra-execucao',
+        'expires_at' => now()->addMinute(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs(companyAdminFor($company))
+        ->withHeaders(['X-Partial' => '1'])
+        ->post(route('public-notices.items.request', $notice->uuid))
+        ->assertOk();
+
+    $notice->refresh();
+
+    expect($notice->items_collected_at)->toBeNull()
+        ->and($notice->itemsQueued())->toBeTrue()
+        ->and($notice->items()->count())->toBe(0);
 });

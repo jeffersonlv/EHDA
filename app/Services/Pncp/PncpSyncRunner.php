@@ -53,6 +53,38 @@ class PncpSyncRunner
     }
 
     /**
+     * Clique "Buscar itens agora" (ADR-0024): busca os itens desta licitação já, sem esperar o cron.
+     * Se a trava do coletor de itens estiver ocupada, a API não responder no prazo ou houver erro, a licitação
+     * fica na fila e o cron tenta depois.
+     *
+     * @return 'collected'|'queued'
+     */
+    public function collectNow(PublicNotice $notice): string
+    {
+        $lock = new PncpSyncLock('items');
+
+        if (! $lock->acquire()) {
+            return 'queued';
+        }
+
+        $this->stats = ['calls' => 0, 'stored' => 0, 'changed' => 0, 'errors' => 0, 'rate_limited' => 0, 'messages' => []];
+
+        try {
+            if ($this->space->stopsCollection()) {
+                return 'queued';
+            }
+
+            $stored = $this->collectOne('items', $notice, CarbonImmutable::now()->addSeconds(25), 'items_collected_at');
+
+            return $stored === null ? 'queued' : 'collected';
+        } catch (\Throwable) {
+            return 'queued';
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
      * @param  \Closure(): string  $work
      * @return array<string, mixed>
      */
