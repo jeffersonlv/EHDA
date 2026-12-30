@@ -347,12 +347,44 @@ class PncpSyncRunner
     }
 
     /**
+     * Itens desta licitação lidos do PNCP agora, sem gravar nada (comparação com o banco local).
+     * Devolve os itens já mapeados, ou null se a API não respondeu no prazo ou houve erro.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    public function liveItems(PublicNotice $notice, CarbonImmutable $deadline): ?array
+    {
+        $this->stats = ['calls' => 0, 'stored' => 0, 'changed' => 0, 'errors' => 0, 'rate_limited' => 0, 'messages' => []];
+
+        try {
+            $rows = $this->fetchAllPages(
+                $this->detailPath($notice, 'items'),
+                $deadline,
+                (int) config('pncp.items_page_size', 500),
+            );
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if ($rows === null) {
+            return null;
+        }
+
+        return collect($rows)->map(fn (array $row) => $this->mapper->item($row))->filter()->values()->all();
+    }
+
+    private function detailPath(PublicNotice $notice, string $kind): string
+    {
+        return "/api/pncp/v1/orgaos/{$notice->org_cnpj}/compras/{$notice->year}/{$notice->sequence}/".($kind === 'items' ? 'itens' : 'arquivos');
+    }
+
+    /**
      * Busca e grava os itens ou arquivos de uma licitação. Devolve quantos registros gravou, ou null se o tempo acabou.
      */
     private function collectOne(string $kind, PublicNotice $notice, CarbonImmutable $deadline, string $collectedColumn): ?int
     {
         $rows = $this->fetchAllPages(
-            "/api/pncp/v1/orgaos/{$notice->org_cnpj}/compras/{$notice->year}/{$notice->sequence}/".($kind === 'items' ? 'itens' : 'arquivos'),
+            $this->detailPath($notice, $kind),
             $deadline,
             $kind === 'items' ? (int) config('pncp.items_page_size', 500) : self::PAGE_SIZE,
         );
