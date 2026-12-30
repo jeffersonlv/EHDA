@@ -11,6 +11,7 @@ use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Pncp\PncpSpaceGuard;
 use App\Services\Pncp\PncpSyncRunner;
+use App\Services\PublicNotices\PublicNoticeItemComparison;
 use App\Services\PublicNotices\PublicNoticeSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -125,6 +126,39 @@ class PublicNoticeController extends Controller
 
         // Sem JavaScript, volta para a licitação mantendo os filtros da busca.
         return redirect()->route('public-notices.show', ['notice' => $record->uuid] + $request->query());
+    }
+
+    /**
+     * ADR-0025: lê os itens do PNCP agora e mostra o que mudou. Não grava nada.
+     */
+    public function compare(Request $request, string $notice, PncpSyncRunner $collector, PublicNoticeItemComparison $comparison): View
+    {
+        $this->ensureAccess($request);
+
+        $record = PublicNotice::query()->where('uuid', $notice)->with(['items' => fn ($q) => $q->orderBy('number')])->firstOrFail();
+        $live = $collector->liveItems($record, CarbonImmutable::now()->addSeconds(25));
+
+        return view('public-notices.compare', [
+            'notice' => $record,
+            'diff' => $live === null ? null : $comparison->compare($record->items, $live),
+        ]);
+    }
+
+    /**
+     * ADR-0025: atualiza os itens do banco local com os do PNCP, pelo mesmo coletor do "Buscar itens agora".
+     */
+    public function updateItems(Request $request, string $notice, PncpSyncRunner $collector): RedirectResponse
+    {
+        $this->ensureAccess($request);
+
+        $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
+        $result = $collector->collectNow($record);
+
+        $target = route('public-notices.items.compare', $record->uuid);
+
+        return $result === 'collected'
+            ? redirect($target)->with('status', __('public_notices.compare.updated'))
+            : redirect($target)->with('error', __('public_notices.compare.update_error'));
     }
 
     /**
