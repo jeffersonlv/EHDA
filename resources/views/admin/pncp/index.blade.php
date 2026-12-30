@@ -200,4 +200,42 @@
             </tbody>
         </table>
     </section>
+    {{-- Relatos de demora: quando o usuário passou de 20 s esperando os itens e clicou em "Reportar". --}}
+    <section class="card mt-6" aria-labelledby="pncp-delays-title">
+        <div class="card-header">
+            <h2 id="pncp-delays-title" class="section-title">{{ __('public_notices.admin_status.delays') }}</h2>
+        </div>
+        <p class="card-body pb-0 text-sm text-ink-soft">{{ __('public_notices.admin_status.delays_hint') }}</p>
+        <table class="rtable rtable-wide">
+            <thead>
+                <tr>
+                    <th scope="col">{{ __('public_notices.admin_status.col_reported') }}</th>
+                    <th scope="col">{{ __('public_notices.admin_status.col_notice') }}</th>
+                    <th scope="col">{{ __('public_notices.admin_status.col_queued') }}</th>
+                    <th scope="col" class="text-right">{{ __('public_notices.admin_status.col_waited') }}</th>
+                    <th scope="col" class="text-right">{{ __('public_notices.admin_status.col_attempts') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($delays as $delay)
+                    <tr>
+                        <td data-label="{{ __('public_notices.admin_status.col_reported') }}" class="tabular-nums">{{ $fmt($delay->reported_at) }}</td>
+                        <td data-label="{{ __('public_notices.admin_status.col_notice') }}" class="font-medium">
+                            @if ($delay->notice)
+                                {{ \Illuminate\Support\Str::limit($delay->notice->object, 120) }}
+                                <span class="block text-xs text-ink-soft">{{ $delay->notice->org_name }}</span>
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td data-label="{{ __('public_notices.admin_status.col_queued') }}" class="tabular-nums">{{ $fmt($delay->queued_at) }}</td>
+                        <td data-label="{{ __('public_notices.admin_status.col_waited') }}" class="text-right tabular-nums">{{ gmdate($delay->elapsed_seconds >= 3600 ? 'H:i:s' : 'i:s', $delay->elapsed_seconds) }}</td>
+                        <td data-label="{{ __('public_notices.admin_status.col_attempts') }}" class="text-right tabular-nums">{{ $delay->attempts }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="text-ink-muted">{{ __('public_notices.admin_status.no_delays') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
 </x-layouts.admin>

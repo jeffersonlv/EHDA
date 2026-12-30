@@ -89,7 +89,69 @@ const refresh = async (button) => {
     }
 };
 
+// Contador "aguardando há mm:ss" a partir da hora em que o pedido entrou na fila (data-since, vinda do servidor).
+const formatElapsed = (totalSeconds) => {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const pad = (value) => String(value).padStart(2, '0');
+    return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
+};
+
+// Depois de 20 s na fila, aparece o botão "Reportar demora" (o relato guarda o tempo, para o admin ver a demora).
+const REPORT_AFTER_SECONDS = 20;
+
+const tickCounters = () => {
+    const now = Date.now();
+    document.querySelectorAll('[data-pn-items-elapsed][data-since]').forEach((counter) => {
+        const since = Date.parse(counter.dataset.since);
+        if (Number.isNaN(since)) {
+            return;
+        }
+        const elapsed = Math.max(0, Math.floor((now - since) / 1000));
+        counter.textContent = formatElapsed(elapsed);
+        const section = counter.closest('[data-pn-items]');
+        const reportForm = section?.querySelector('[data-pn-items-report-form]');
+        if (reportForm && elapsed >= REPORT_AFTER_SECONDS) {
+            reportForm.removeAttribute('hidden');
+            reportForm.querySelector('[data-pn-items-elapsed-input]').value = String(elapsed);
+        }
+    });
+};
+
+// Envia o relato sem recarregar a página e confirma na própria seção.
+const report = async (form) => {
+    const section = form.closest('[data-pn-items]');
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { Accept: 'text/html' },
+            credentials: 'same-origin',
+        });
+        if (!response.ok) {
+            throw new Error('unexpected-response');
+        }
+        form.setAttribute('hidden', '');
+        section?.querySelector('[data-pn-items-reported]')?.removeAttribute('hidden');
+    } catch {
+        button.disabled = false;
+        showError(section);
+    }
+};
+
 export const initPublicNoticeItems = () => {
+    tickCounters();
+    window.setInterval(tickCounters, 1000);
+    document.addEventListener('submit', (event) => {
+        const form = event.target instanceof HTMLFormElement ? event.target : null;
+        if (form?.hasAttribute('data-pn-items-report-form')) {
+            event.preventDefault();
+            report(form);
+        }
+    });
     document.addEventListener('click', (event) => {
         const target = event.target instanceof Element ? event.target : null;
         const button = target?.closest('[data-pn-items-request]');

@@ -5,6 +5,7 @@ namespace App\Services\Pncp;
 use App\Models\Pncp\PncpSyncCursor;
 use App\Models\Pncp\PncpSyncRun;
 use App\Models\Pncp\PublicNotice;
+use App\Models\Pncp\PublicNoticeItemDelayReport;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -49,6 +50,7 @@ class PncpStatusReport
             'runs' => PncpSyncRun::query()->latest('started_at')->limit(20)->get(),
             'recent' => PublicNotice::query()->withCount(['items', 'files'])->latest('pncp_updated_at')->limit(20)->get(),
             'lastRun' => PncpSyncRun::query()->where('status', 'ok')->latest('finished_at')->first(),
+            'delays' => PublicNoticeItemDelayReport::query()->with('notice:id,uuid,object,org_name,pncp_url')->latest('reported_at')->limit(50)->get(),
         ];
     }
 }
