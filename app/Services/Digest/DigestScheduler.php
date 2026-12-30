@@ -21,9 +21,13 @@ class DigestScheduler
 {
     public const WINDOW_HOURS = 3;
 
+    /**
+     * Só envia com um e-mail de verdade configurado. Na homologação de demonstração (DEMO_SEED) os usuários têm
+     * endereços fictícios (.test): nada é enfileirado, para não tentar entregar e gerar erro de SMTP a cada minuto.
+     */
     public static function mailerReady(): bool
     {
-        return config('mail.default') !== 'log';
+        return config('mail.default') !== 'log' && ! config('ehda.demo_seed');
     }
 
     /**
