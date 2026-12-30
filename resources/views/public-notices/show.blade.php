@@ -18,9 +18,6 @@
                 <p class="text-sm mt-1">{{ __('public_notices.show.source_unknown') }}</p>
             @endif
         </div>
-        @if ($notice->source_url)
-            <a href="{{ $notice->source_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">{{ __('public_notices.show.open_source') }}</a>
-        @endif
     </section>
 
     <section class="card card-body form-grid" aria-labelledby="pn-detail-title">
@@ -43,9 +40,12 @@
         </p>
         <p><strong>{{ __('public_notices.show.open_at') }}:</strong> {{ $notice->proposals_open_at?->setTimezone($tz)->format('d/m/Y H:i') ?? '—' }}</p>
         <p><strong>{{ __('public_notices.show.close_at') }}:</strong> {{ $notice->proposals_close_at->setTimezone($tz)->format('d/m/Y H:i') }}</p>
-        <p class="span-full text-sm">
-            <a href="{{ $notice->pncp_url }}" target="_blank" rel="noopener noreferrer">{{ __('public_notices.show.open_pncp') }}</a>
-        </p>
+        <div class="span-full flex flex-wrap gap-3">
+            <a href="{{ $notice->pncp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">{{ __('public_notices.show.open_pncp') }}</a>
+            @if ($notice->source_url)
+                <a href="{{ $notice->source_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">{{ __('public_notices.show.open_source') }}</a>
+            @endif
+        </div>
     </section>
 
     @include('public-notices.items', ['notice' => $notice, 'collectionStopped' => $collectionStopped])
