@@ -11,6 +11,7 @@ use App\Services\Permissions\PermissionResolver;
 use App\Services\PublicNotices\PublicNoticeSearch;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -74,6 +75,47 @@ class PublicNoticeController extends Controller
             'tz' => $company->timezone(),
             'canImport' => $this->canImport($request),
         ]);
+    }
+
+    /**
+     * Fragmento da seção de itens. A tela o busca de tempos em tempos enquanto a coleta está na fila.
+     */
+    public function items(Request $request, string $notice): View
+    {
+        $this->ensureAccess($request);
+
+        return view('public-notices.items', [
+            'notice' => $this->noticeWithItems($notice),
+        ]);
+    }
+
+    /**
+     * Põe os itens da licitação na fila do coletor. Não chama a API do PNCP: quem coleta é o cron (ADR-0023, D10).
+     * Com JavaScript, devolve só o fragmento (sem recarregar a página); sem JavaScript, volta para a licitação.
+     */
+    public function requestItems(Request $request, string $notice): View|RedirectResponse
+    {
+        $this->ensureAccess($request);
+
+        $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
+
+        if ($record->items_collected_at === null && ! $record->itemsQueued()) {
+            $record->forceFill(['items_for_update_at' => now()])->save();
+        }
+
+        if ($request->header('X-Partial') === '1') {
+            return view('public-notices.items', ['notice' => $this->noticeWithItems($notice)]);
+        }
+
+        return redirect()->route('public-notices.show', $record->uuid);
+    }
+
+    private function noticeWithItems(string $notice): PublicNotice
+    {
+        return PublicNotice::query()
+            ->where('uuid', $notice)
+            ->with(['items' => fn ($q) => $q->orderBy('number')])
+            ->firstOrFail();
     }
 
     private function ensureAccess(Request $request): Company

@@ -42,4 +42,13 @@ class PublicNotice extends Model
     {
         return $this->hasMany(PublicNoticeFile::class);
     }
+
+    /**
+     * Os itens estão na fila do coletor: nunca coletados, ou marcados para atualização depois da última coleta.
+     */
+    public function itemsQueued(): bool
+    {
+        return $this->items_for_update_at !== null
+            && ($this->items_collected_at === null || $this->items_for_update_at->gt($this->items_collected_at));
+    }
 }

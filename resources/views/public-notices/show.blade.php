@@ -36,23 +36,7 @@
         </p>
     </section>
 
-    <section class="card card-body mt-4" aria-labelledby="pn-items-title">
-        <h2 id="pn-items-title" class="section-title">{{ __('public_notices.show.items') }}</h2>
-        @if ($notice->items_collected_at === null)
-            <p>{{ __('public_notices.show.items_pending') }}</p>
-        @elseif ($notice->items->isEmpty())
-            <p>{{ __('public_notices.show.items_none') }}</p>
-        @else
-            <ol class="list-none p-0 space-y-2">
-                @foreach ($notice->items as $item)
-                    <li class="rounded p-2 bg-[var(--code)]">
-                        <strong>{{ $item->number }}.</strong> {{ $item->description }}
-                        <span class="text-sm">· {{ $item->quantity !== null ? rtrim(rtrim((string) $item->quantity, '0'), '.') : '—' }} {{ $item->unit }}</span>
-                    </li>
-                @endforeach
-            </ol>
-        @endif
-    </section>
+    @include('public-notices.items', ['notice' => $notice])
 
     <section class="card card-body mt-4" aria-labelledby="pn-files-title">
         <h2 id="pn-files-title" class="section-title">{{ __('public_notices.show.files') }}</h2>

@@ -1,0 +1,123 @@
+<?php
+
+use App\Models\Company;
+use App\Models\Pncp\PublicNotice;
+use App\Services\Addons\ModuleActivation;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
+
+/*
+| Buscar itens de uma licitação do PNCP sem recarregar (ADR-0023, D10): o clique só enfileira para o coletor.
+*/
+
+beforeEach(function () {
+    Artisan::call('migrate:fresh', [
+        '--database' => 'pncp',
+        '--path' => 'database/migrations/pncp',
+        '--force' => true,
+    ]);
+});
+
+function pendingItemsNotice(array $attributes = []): PublicNotice
+{
+    return PublicNotice::query()->create(array_merge([
+        'uuid' => (string) Str::uuid(),
+        'pncp_control_number' => (string) Str::uuid(),
+        'org_cnpj' => '11111111000111',
+        'org_name' => 'PREFEITURA EXEMPLO',
+        'uf' => 'SP',
+        'modality_code' => 4,
+        'modality_name' => 'Concorrência - Eletrônica',
+        'year' => 2026,
+        'sequence' => random_int(1, 999999),
+        'object' => 'Obra de reconstrução de comportas',
+        'estimated_value' => 638697.42,
+        'proposals_close_at' => CarbonImmutable::now()->addDays(5),
+        'is_valid' => true,
+        'pncp_url' => 'https://pncp.gov.br/app/editais/11111111000111/2026/1',
+    ], $attributes));
+}
+
+it('queues the items for the collector and returns the section without reloading', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice();
+
+    $response = $this->actingAs(companyAdminFor($company))
+        ->withHeaders(['X-Partial' => '1', 'Accept' => 'text/html'])
+        ->post(route('public-notices.items.request', $notice->uuid));
+
+    $response->assertOk()
+        ->assertSee('data-pn-items-poll', false)
+        ->assertSee('Pedido recebido', false)
+        ->assertDontSee('data-pn-items-request', false);
+
+    expect($notice->refresh()->items_for_update_at)->not->toBeNull()
+        ->and($notice->itemsQueued())->toBeTrue();
+});
+
+it('falls back to a redirect to the notice without JavaScript', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice();
+
+    $this->actingAs(companyAdminFor($company))
+        ->post(route('public-notices.items.request', $notice->uuid))
+        ->assertRedirect(route('public-notices.show', $notice->uuid));
+
+    expect($notice->refresh()->itemsQueued())->toBeTrue();
+});
+
+it('shows the button again only while the items are missing', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice();
+    $admin = companyAdminFor($company);
+
+    $this->actingAs($admin)
+        ->get(route('public-notices.show', $notice->uuid))
+        ->assertOk()
+        ->assertSee('data-pn-items-request', false)
+        ->assertSee('Buscar itens agora');
+});
+
+it('does not touch the queue when the items were already collected', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $collectedAt = CarbonImmutable::parse('2026-12-29 10:00:00');
+    $notice = pendingItemsNotice(['items_collected_at' => $collectedAt, 'items_for_update_at' => null]);
+
+    $this->actingAs(companyAdminFor($company))
+        ->withHeaders(['X-Partial' => '1'])
+        ->post(route('public-notices.items.request', $notice->uuid))
+        ->assertOk()
+        ->assertDontSee('data-pn-items-poll', false);
+
+    expect($notice->refresh()->items_for_update_at)->toBeNull();
+});
+
+it('returns 404 to a company without the module, and the queue set by an active company serves both', function () {
+    $active = Company::factory()->create();
+    $inactive = Company::factory()->create();
+    app(ModuleActivation::class)->set($active, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice();
+
+    $this->actingAs(companyAdminFor($inactive))
+        ->post(route('public-notices.items.request', $notice->uuid))
+        ->assertNotFound();
+
+    $this->actingAs(companyAdminFor($inactive))
+        ->get(route('public-notices.items', $notice->uuid))
+        ->assertNotFound();
+
+    $this->actingAs(companyAdminFor($active))
+        ->withHeaders(['X-Partial' => '1'])
+        ->post(route('public-notices.items.request', $notice->uuid))
+        ->assertOk();
+
+    $this->actingAs(companyAdminFor($active))
+        ->get(route('public-notices.items', $notice->uuid))
+        ->assertOk()
+        ->assertSee('data-pn-items-poll', false);
+});
