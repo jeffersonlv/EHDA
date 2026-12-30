@@ -48,6 +48,20 @@
             {{ __('public_notices.index.include_unknown') }}
         </label>
 
+        <fieldset class="span-full min-w-0">
+            <legend class="text-base">{{ __('public_notices.index.origin') }}</legend>
+            <div class="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
+                <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
+                    <input type="checkbox" name="origin[]" value="pncp" class="checkbox" @checked(in_array('pncp', $filters['origin'] ?? [], true))>
+                    {{ __('public_notices.index.origin_pncp') }}
+                </label>
+                <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
+                    <input type="checkbox" name="origin[]" value="ehda" class="checkbox" @checked(in_array('ehda', $filters['origin'] ?? [], true))>
+                    {{ __('public_notices.index.origin_ehda') }}
+                </label>
+            </div>
+        </fieldset>
+
         <div class="field">
             <label for="pn-from">{{ __('public_notices.index.closes_from') }}</label>
             <input class="input" id="pn-from" name="closes_from" type="date" data-filter-group="closes" value="{{ $filters['closes_from'] ?? '' }}">

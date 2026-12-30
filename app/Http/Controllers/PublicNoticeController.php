@@ -44,6 +44,8 @@ class PublicNoticeController extends Controller
             'min_value' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
             'max_value' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
             'include_unknown' => ['nullable', 'boolean'],
+            'origin' => ['nullable', 'array', 'max:2'],
+            'origin.*' => ['string', 'in:pncp,ehda'],
             'closes_from' => ['nullable', 'date_format:Y-m-d'],
             'closes_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:closes_from'],
         ]);

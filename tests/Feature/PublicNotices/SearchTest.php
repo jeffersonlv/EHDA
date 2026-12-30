@@ -158,3 +158,28 @@ it('renders the collapsible filter panel on the open tenders page', function () 
         ->toContain('class="filter-toggle"')
         ->and(substr_count($html, 'data-filter-group="closes"'))->toBe(2);
 });
+
+it('filters the open tenders by items already fetched (EHDA) or not yet fetched (PNCP)', function () {
+    $fetched = noticeFor(['items_collected_at' => now()]);
+    $pending = noticeFor(['items_collected_at' => null]);
+
+    expect(searchFor(['origin' => ['ehda']]))->toBe([$fetched->id])
+        ->and(searchFor(['origin' => ['pncp']]))->toBe([$pending->id])
+        ->and(searchFor(['origin' => ['pncp', 'ehda']]))->toHaveCount(2)
+        ->and(searchFor([]))->toHaveCount(2);
+});
+
+it('shows the origin checkboxes in the filter panel and narrows the list from the form', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    noticeFor(['object' => 'Item já buscado', 'items_collected_at' => now()]);
+    noticeFor(['object' => 'Item ainda não buscado', 'items_collected_at' => null]);
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.index', ['origin' => ['ehda']]))
+        ->assertOk()
+        ->assertSee('name="origin[]" value="pncp"', false)
+        ->assertSee('name="origin[]" value="ehda" class="checkbox" checked', false)
+        ->assertSee('Item já buscado')
+        ->assertDontSee('Item ainda não buscado');
+});

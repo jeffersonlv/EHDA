@@ -41,7 +41,7 @@ class PublicNoticeSearch
     }
 
     /**
-     * @param  array<string, mixed>  $filters  q, uf[], modality[], min_value, max_value, include_unknown, closes_from, closes_to
+     * @param  array<string, mixed>  $filters  q, uf[], modality[], min_value, max_value, include_unknown, closes_from, closes_to, origin
      */
     public function search(array $filters, CarbonImmutable $now, string $timezone): LengthAwarePaginator
     {
@@ -57,6 +57,16 @@ class PublicNoticeSearch
 
         if (! empty($filters['uf'])) {
             $query->whereIn('uf', (array) $filters['uf']);
+        }
+
+        // Caixas da lista (antes de importar): "pncp" = itens ainda não buscados; "ehda" = itens já buscados.
+        // Marcar as duas, ou nenhuma, não filtra.
+        $origin = array_unique((array) ($filters['origin'] ?? []));
+
+        if (count($origin) === 1) {
+            $origin[0] === 'ehda'
+                ? $query->whereNotNull('items_collected_at')
+                : $query->whereNull('items_collected_at');
         }
 
         if (! empty($filters['modality'])) {
