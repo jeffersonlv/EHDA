@@ -8,6 +8,21 @@
         @endif
     </p>
 
+    <section class="card card-body mb-4 border-2 border-brand-600 flex flex-wrap items-center justify-between gap-4" aria-labelledby="pn-source-title">
+        <div class="min-w-0">
+            <h2 id="pn-source-title" class="section-title">{{ __('public_notices.show.source_title') }}</h2>
+            @if ($notice->source_system)
+                <p class="text-xl font-bold mt-1 break-words">{{ $notice->source_system }}</p>
+                <p class="text-sm mt-1">{{ __('public_notices.show.source_hint') }}</p>
+            @else
+                <p class="text-sm mt-1">{{ __('public_notices.show.source_unknown') }}</p>
+            @endif
+        </div>
+        @if ($notice->source_url)
+            <a href="{{ $notice->source_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">{{ __('public_notices.show.open_source') }}</a>
+        @endif
+    </section>
+
     <section class="card card-body form-grid" aria-labelledby="pn-detail-title">
         <h2 id="pn-detail-title" class="section-title span-full">{{ __('public_notices.show.details') }}</h2>
         <p class="span-full">{{ $notice->object }}</p>
@@ -30,9 +45,6 @@
         <p><strong>{{ __('public_notices.show.close_at') }}:</strong> {{ $notice->proposals_close_at->setTimezone($tz)->format('d/m/Y H:i') }}</p>
         <p class="span-full text-sm">
             <a href="{{ $notice->pncp_url }}" target="_blank" rel="noopener noreferrer">{{ __('public_notices.show.open_pncp') }}</a>
-            @if ($notice->source_url)
-                · <a href="{{ $notice->source_url }}" target="_blank" rel="noopener noreferrer">{{ __('public_notices.show.open_source') }}</a>
-            @endif
         </p>
     </section>
 
