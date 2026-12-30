@@ -14,6 +14,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 use Throwable;
 
 /**
@@ -79,8 +80,22 @@ class SendDailyDigest implements ShouldQueue
 
         $digest = $builder->build($user);
 
-        if ($digest !== null) {
+        if ($digest === null) {
+            return;
+        }
+
+        try {
             Mail::to($user->email)->send(new DailyDigest($user->name, $digest));
+        } catch (UnexpectedResponseException $e) {
+            // Recusa permanente do servidor (5xx, ex.: endereço inexistente ou reservado): repetir não adianta.
+            // Fica reservado para hoje e não tenta de novo; só registra o código, sem dados pessoais.
+            if ($e->getCode() >= 500) {
+                Log::warning('Resumo diário recusado pelo servidor de e-mail', ['user_id' => $this->userId, 'smtp_code' => $e->getCode()]);
+
+                return;
+            }
+
+            throw $e;
         }
     }
 }
