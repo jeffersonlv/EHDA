@@ -165,3 +165,20 @@ it('keeps a refresh button while the items are queued', function () {
         ->assertSee('data-pn-items-refresh', false)
         ->assertSee('data-pn-items-poll', false);
 });
+
+it('a new request clears the wait of a failed try', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice(['items_attempts' => 3, 'items_retry_at' => CarbonImmutable::now()->addHour()]);
+
+    $this->actingAs(companyAdminFor($company))
+        ->withHeaders(['X-Partial' => '1'])
+        ->post(route('public-notices.items.request', $notice->uuid))
+        ->assertOk();
+
+    $notice->refresh();
+
+    expect($notice->items_retry_at)->toBeNull()
+        ->and($notice->items_attempts)->toBe(0)
+        ->and($notice->itemsQueued())->toBeTrue();
+});

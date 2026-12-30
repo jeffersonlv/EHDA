@@ -459,3 +459,60 @@ it('fills sphere and power only on open notices that still lack them', function 
         ->and($closed->fresh()->org_sphere)->toBeNull();
     Http::assertSentCount(1);
 });
+
+it('a tender whose items time out waits on its own clock, and the others are still collected', function () {
+    fakePncp();
+    runPncp();
+    fakePncp(['/compras/2026/1/itens' => function () {
+        throw new ConnectionException('timeout');
+    }]);
+
+    $result = runItemsPncp();
+
+    $failed = PublicNotice::where('pncp_control_number', '11111111000111-1-000001/2026')->firstOrFail();
+    $other = PublicNotice::where('pncp_control_number', '22222222000122-1-000002/2026')->firstOrFail();
+
+    expect($result['status'])->toBe('ok')
+        ->and($failed->items_collected_at)->toBeNull()
+        ->and($failed->items_attempts)->toBe(1)
+        ->and($failed->items_retry_at)->not->toBeNull()
+        ->and($other->items_collected_at)->not->toBeNull()
+        ->and(PncpSyncCursor::where('key', 'items')->value('retry_at'))->toBeNull();
+
+    Carbon\Carbon::setTestNow('2026-12-28 12:03:00');
+    fakePncp();
+    runItemsPncp();
+
+    expect($failed->refresh()->items_collected_at)->not->toBeNull()
+        ->and($failed->items_retry_at)->toBeNull()
+        ->and($failed->items_attempts)->toBe(0);
+});
+
+it('two timeouts in a row pause the items job, because the API is probably down', function () {
+    fakePncp();
+    runPncp();
+    fakePncp(['/itens' => function () {
+        throw new ConnectionException('timeout');
+    }]);
+
+    $result = runItemsPncp();
+
+    expect($result['status'])->toBe('paused')
+        ->and(PncpSyncCursor::where('key', 'items')->value('retry_at'))->not->toBeNull()
+        ->and(PublicNoticeItem::count())->toBe(0);
+});
+
+it('collects a tender requested from the button before the ones in the normal queue', function () {
+    fakePncp();
+    runPncp();
+    $requested = PublicNotice::orderByDesc('proposals_close_at')->firstOrFail();
+    $requested->forceFill(['items_for_update_at' => now()])->save();
+
+    runItemsPncp();
+
+    $firstItemsCall = collect(Http::recorded())
+        ->map(fn ($pair) => $pair[0]->url())
+        ->first(fn (string $url) => str_contains($url, '/itens'));
+
+    expect($firstItemsCall)->toContain("/compras/{$requested->year}/{$requested->sequence}/itens");
+});

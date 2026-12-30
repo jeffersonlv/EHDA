@@ -101,8 +101,13 @@ class PublicNoticeController extends Controller
         $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
 
         // Licitação encerrada não entra na coleta (o cron só pega propostas abertas): não enfileira.
-        if ($record->items_collected_at === null && ! $record->itemsQueued() && $record->proposals_close_at->isFuture()) {
-            $record->forceFill(['items_for_update_at' => now()])->save();
+        // Pedido novo zera a espera de uma tentativa anterior que falhou, para o coletor pegar já na próxima execução.
+        if ($record->items_collected_at === null && $record->proposals_close_at->isFuture()) {
+            $record->forceFill([
+                'items_for_update_at' => $record->items_for_update_at ?? now(),
+                'items_attempts' => 0,
+                'items_retry_at' => null,
+            ])->save();
         }
 
         if ($request->header('X-Partial') === '1') {

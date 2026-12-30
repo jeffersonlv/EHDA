@@ -28,6 +28,7 @@ class PublicNotice extends Model
             'pncp_updated_at' => 'datetime',
             'items_collected_at' => 'datetime',
             'items_for_update_at' => 'datetime',
+            'items_retry_at' => 'datetime',
             'files_collected_at' => 'datetime',
             'files_for_update_at' => 'datetime',
         ];

@@ -208,6 +208,10 @@ class PncpSyncRunner
 
     /**
      * Itens ou arquivos das licitações abertas, quando nunca foram coletados ou quando a data de atualização mudou.
+     *
+     * Itens: pedidos do botão "Buscar itens agora" passam na frente da carga, e uma licitação que falha espera
+     * no seu próprio prazo (items_retry_at) sem travar as demais. Dois erros seguidos indicam a API fora do ar,
+     * então aí sim a coleta para e entra em espera.
      */
     private function details(string $kind, CarbonImmutable $deadline): string
     {
@@ -232,16 +236,26 @@ class PncpSyncRunner
         $collectedColumn = $kind === 'items' ? 'items_collected_at' : 'files_collected_at';
         $updateColumn = $kind === 'items' ? 'items_for_update_at' : 'files_for_update_at';
 
-        $notices = PublicNotice::query()
+        $query = PublicNotice::query()
             ->where('is_valid', true)
             ->where('proposals_close_at', '>', now())
             ->where(function ($query) use ($collectedColumn, $updateColumn) {
                 $query->whereNull($collectedColumn)
                     ->orWhereColumn($updateColumn, '>', $collectedColumn);
-            })
-            ->orderBy('proposals_close_at')
-            ->limit(200)
-            ->get();
+            });
+
+        if ($kind === 'items') {
+            $query->where(fn ($q) => $q->whereNull('items_retry_at')->orWhere('items_retry_at', '<=', now()))
+                ->orderByRaw('CASE WHEN items_for_update_at IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('items_for_update_at')
+                ->orderBy('proposals_close_at');
+        } else {
+            $query->orderBy('proposals_close_at');
+        }
+
+        $notices = $query->limit(200)->get();
+
+        $consecutiveFailures = 0;
 
         foreach ($notices as $notice) {
             if (! $this->canCall($deadline)) {
@@ -255,62 +269,120 @@ class PncpSyncRunner
             }
 
             try {
-                $rows = $this->fetchAllPages(
-                    "/api/pncp/v1/orgaos/{$notice->org_cnpj}/compras/{$notice->year}/{$notice->sequence}/".($kind === 'items' ? 'itens' : 'arquivos'),
-                    $deadline,
-                    $kind === 'items' ? (int) config('pncp.items_page_size', 500) : self::PAGE_SIZE,
-                );
+                $stored = $this->collectOne($kind, $notice, $deadline, $collectedColumn);
             } catch (PncpException $e) {
-                if ($e->pausesRun()) {
+                if ($e->kind === PncpException::RATE_LIMITED || ($kind === 'files' && $e->pausesRun())) {
                     return $this->pause($cursor, $e);
                 }
 
-                // Um erro isolado (ex.: 404) não para as demais licitações; marca como coletada para não repetir.
+                if ($e->pausesRun()) {
+                    if (++$consecutiveFailures >= 2) {
+                        return $this->pause($cursor, $e);
+                    }
+
+                    $this->deferItems($notice, $e->getMessage());
+
+                    continue;
+                }
+
+                // Erro isolado (ex.: 404) não para as demais licitações; marca como coletada para não repetir.
                 $this->stats['errors']++;
                 $notice->forceFill([$collectedColumn => now()])->save();
 
                 continue;
+            } catch (\Throwable $e) {
+                // Erro inesperado numa licitação (ex.: gravação recusada): ela espera e as demais seguem.
+                if ($kind === 'files' || ++$consecutiveFailures >= 2) {
+                    throw $e;
+                }
+
+                $this->deferItems($notice, 'erro interno: '.$e::class);
+
+                continue;
             }
 
-            if ($rows === null) {
+            if ($stored === null) {
                 return 'time_up';
             }
 
-            DB::connection('pncp')->transaction(function () use ($notice, $kind, $rows, $collectedColumn) {
-                if ($kind === 'items') {
-                    PublicNoticeItem::query()->where('public_notice_id', $notice->id)->delete();
-
-                    foreach ($rows as $row) {
-                        $fields = $this->mapper->item($row);
-
-                        if ($fields !== null) {
-                            PublicNoticeItem::query()->updateOrCreate(
-                                ['public_notice_id' => $notice->id, 'number' => $fields['number']],
-                                $fields,
-                            );
-                        }
-                    }
-                } else {
-                    PublicNoticeFile::query()->where('public_notice_id', $notice->id)->delete();
-
-                    foreach ($rows as $row) {
-                        $fields = $this->mapper->file($row);
-
-                        if ($fields !== null) {
-                            PublicNoticeFile::query()->create(['public_notice_id' => $notice->id] + $fields);
-                        }
-                    }
-                }
-
-                $notice->forceFill([$collectedColumn => now()])->save();
-            });
-
-            $this->stats['stored'] += count($rows);
+            $consecutiveFailures = 0;
+            $this->stats['stored'] += $stored;
         }
 
         $this->succeeded($cursor, 1);
 
         return 'done';
+    }
+
+    /**
+     * Busca e grava os itens ou arquivos de uma licitação. Devolve quantos registros gravou, ou null se o tempo acabou.
+     */
+    private function collectOne(string $kind, PublicNotice $notice, CarbonImmutable $deadline, string $collectedColumn): ?int
+    {
+        $rows = $this->fetchAllPages(
+            "/api/pncp/v1/orgaos/{$notice->org_cnpj}/compras/{$notice->year}/{$notice->sequence}/".($kind === 'items' ? 'itens' : 'arquivos'),
+            $deadline,
+            $kind === 'items' ? (int) config('pncp.items_page_size', 500) : self::PAGE_SIZE,
+        );
+
+        if ($rows === null) {
+            return null;
+        }
+
+        DB::connection('pncp')->transaction(function () use ($notice, $kind, $rows, $collectedColumn) {
+            if ($kind === 'items') {
+                PublicNoticeItem::query()->where('public_notice_id', $notice->id)->delete();
+
+                foreach ($rows as $row) {
+                    $fields = $this->mapper->item($row);
+
+                    if ($fields !== null) {
+                        PublicNoticeItem::query()->updateOrCreate(
+                            ['public_notice_id' => $notice->id, 'number' => $fields['number']],
+                            $fields,
+                        );
+                    }
+                }
+            } else {
+                PublicNoticeFile::query()->where('public_notice_id', $notice->id)->delete();
+
+                foreach ($rows as $row) {
+                    $fields = $this->mapper->file($row);
+
+                    if ($fields !== null) {
+                        PublicNoticeFile::query()->create(['public_notice_id' => $notice->id] + $fields);
+                    }
+                }
+            }
+
+            $collected = [$collectedColumn => now()];
+
+            if ($kind === 'items') {
+                $collected += ['items_attempts' => 0, 'items_retry_at' => null];
+            }
+
+            $notice->forceFill($collected)->save();
+        });
+
+        return count($rows);
+    }
+
+    /**
+     * Uma licitação falhou: ela espera no próprio prazo (mesma escada de backoff) e sai da frente da fila.
+     */
+    private function deferItems(PublicNotice $notice, string $reason): void
+    {
+        $steps = (array) config('pncp.backoff_minutes');
+        $attempts = (int) $notice->items_attempts + 1;
+        $wait = $steps[min($attempts, count($steps)) - 1];
+
+        $notice->forceFill([
+            'items_attempts' => $attempts,
+            'items_retry_at' => now()->addMinutes($wait),
+        ])->save();
+
+        $this->stats['errors']++;
+        $this->stats['messages'][] = "Itens de {$notice->pncp_control_number} adiados ({$reason}): nova tentativa após {$wait} min.";
     }
 
     /**
