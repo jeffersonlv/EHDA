@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -71,6 +72,17 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
+        ],
+
+        // Log de acesso (um registro por requisição, formato nginx), lido no painel de logs do deploy.php.
+        // Sem query string (tokens/assinaturas nunca entram). Retenção: 30 dias.
+        'access' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/access.log'),
+            'level' => 'info',
+            'days' => 30,
+            'formatter' => LineFormatter::class,
+            'formatter_with' => ['format' => "%message%\n"],
         ],
 
         // Eventos de segurança (bloqueio de login etc.). Nunca logar tokens/senhas.

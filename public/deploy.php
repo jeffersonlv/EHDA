@@ -1,7 +1,6 @@
 <?php
 
-use Dotenv\Dotenv;
-
+use App\Support\AccessLogLine;
 /**
  * deploy.php — EHDA deployment helper (adaptado do deploy.php do UaiLabs)
  * Protegido por token. Acesso: /deploy.php?token=SEU_TOKEN (DEPLOY_TOKEN no .env do servidor)
@@ -13,10 +12,15 @@ use Dotenv\Dotenv;
  *   &clear     → php artisan optimize:clear
  *   &optimize  → php artisan optimize
  *   &all       → pull + composer + migrate + clear + optimize (deploy completo)
- *   &reseed    → SÓ homologação (APP_ENV=staging + DEMO_SEED=true): apaga o banco e recarrega a demonstração
+ *   &logs=errors → últimas linhas do log de erros (storage/logs/laravel*.log: 500, exceções…)
+ *   &logs=access → log de acesso da aplicação, formato nginx (404, 500… de cada requisição);
+ *                  &status=errors mostra só 4xx/5xx
  *
  * Pré-requisito: a pasta da aplicação é um clone do git (deploy/git-bootstrap.sh, uma vez via SSH).
  */
+
+use App\Support\LogFiles;
+use Dotenv\Dotenv;
 
 require dirname(__DIR__).'/vendor/autoload.php';
 $dotenv = Dotenv::createImmutable(dirname(__DIR__));
@@ -70,8 +74,6 @@ if (isset($_GET['all'])) {
     $_GET['optimize'] = 1;
 }
 
-$isDemoStaging = ($_ENV['APP_ENV'] ?? '') === 'staging' && ($_ENV['DEMO_SEED'] ?? '') === 'true';
-
 if (isset($_GET['pull'])) {
     $jobs[] = ['label' => 'git pull',          'result' => run('cd '.BASE.' && git fetch origin main && git reset --hard origin/main')];
 }
@@ -82,16 +84,41 @@ if (isset($_GET['migrate'])) {
     $jobs[] = ['label' => 'migrate --force',   'result' => artisan('migrate --force')];
     $jobs[] = ['label' => 'migrate pncp --force', 'result' => artisan('migrate --database=pncp --path=database/migrations/pncp --force')];
 }
-if (isset($_GET['reseed'])) {
-    $jobs[] = $isDemoStaging
-        ? ['label' => 'migrate:fresh --seed (demonstração)', 'result' => artisan('migrate:fresh --seed --force')]
-        : ['label' => 'reseed', 'result' => ['cmd' => '', 'output' => 'Recusado: só em homologação de demonstração (APP_ENV=staging, DEMO_SEED=true).', 'code' => 1]];
-}
 if (isset($_GET['clear'])) {
     $jobs[] = ['label' => 'optimize:clear',    'result' => artisan('optimize:clear')];
 }
 if (isset($_GET['optimize'])) {
     $jobs[] = ['label' => 'optimize',          'result' => artisan('optimize')];
+}
+
+// ── Logs (&logs=errors | &logs=access) ───────────────────────────────────────
+$logView = in_array($_GET['logs'] ?? '', ['errors', 'access'], true) ? $_GET['logs'] : null;
+$onlyErrors = ($_GET['status'] ?? '') === 'errors';
+$logLines = [];
+$accessRows = [];
+$accessCounts = ['total' => 0, '4xx' => 0, '5xx' => 0];
+
+if ($logView === 'errors') {
+    $logLines = LogFiles::newest(BASE.'/storage/logs', 'laravel*.log', 300);
+}
+if ($logView === 'access') {
+    foreach (LogFiles::newest(BASE.'/storage/logs', 'access-*.log', 2000) as $line) {
+        $row = AccessLogLine::parse($line);
+        if ($row === null) {
+            continue;
+        }
+        $accessCounts['total']++;
+        if ($row['status'] >= 500) {
+            $accessCounts['5xx']++;
+        } elseif ($row['status'] >= 400) {
+            $accessCounts['4xx']++;
+        }
+        if ($onlyErrors && $row['status'] < 400) {
+            continue;
+        }
+        $accessRows[] = $row;
+    }
+    $accessRows = array_reverse(array_slice($accessRows, -200));
 }
 
 // ── Collect status info ───────────────────────────────────────────────────────
@@ -134,6 +161,14 @@ pre{background:#0f172a;border-radius:6px;padding:.75rem;font-size:.78rem;overflo
 .info-row{display:flex;gap:2rem;margin-bottom:1rem;flex-wrap:wrap}
 .info-item{font-size:.8rem;color:#64748b}
 .info-item span{color:#e2e8f0;font-weight:600}
+.log-wrap{overflow-x:auto;margin-top:.4rem}
+.log-table{width:100%;border-collapse:collapse;font-size:.78rem}
+.log-table th,.log-table td{text-align:left;padding:.35rem .5rem;border-bottom:1px solid #334155;vertical-align:top;white-space:nowrap}
+.log-table td.path{white-space:normal;word-break:break-all}
+.log-table th{color:#94a3b8;font-weight:600}
+.st{font-weight:700}.st-2{color:#34d399}.st-3{color:#94a3b8}.st-4{color:#fbbf24}.st-5{color:#f87171}
+.note{font-size:.78rem;color:#64748b;margin-bottom:.6rem}
+.btn-line{background:transparent;border:1px solid #475569;color:#cbd5e1}
 </style>
 </head>
 <body>
@@ -160,12 +195,52 @@ pre{background:#0f172a;border-radius:6px;padding:.75rem;font-size:.78rem;overflo
     <a href="<?= $token ?>&optimize" class="btn btn-blue">optimize</a>
     <span class="sep">|</span>
     <a href="<?= $token ?>&clear" class="btn btn-yellow">optimize:clear</a>
-    <?php if ($isDemoStaging) { ?>
-    <a href="<?= $token ?>&reseed&clear&optimize" class="btn btn-red" onclick="return confirm('Apagar TODO o banco da homologação e recarregar os dados de demonstração?')">Recarregar demonstração</a>
-    <?php } ?>
+    <span class="sep">|</span>
+    <a href="<?= $token ?>&logs=errors" class="btn btn-gray">Log de erros</a>
+    <a href="<?= $token ?>&logs=access" class="btn btn-gray">Log de acesso</a>
     <span class="sep">|</span>
     <a href="<?= $token ?>" class="btn btn-gray">Só status</a>
 </div>
+
+<?php if ($logView === 'errors') { ?>
+<div class="card" style="margin-bottom:1.5rem">
+    <h2>Log de erros (laravel*.log)</h2>
+    <p class="note">Últimas 300 linhas, da mais recente para a mais antiga no fim do arquivo. Erros 500 e exceções aparecem aqui; 404 aparecem no log de acesso.</p>
+    <pre><?= htmlspecialchars($logLines ? implode("\n", $logLines) : 'Nenhum registro de erro.') ?></pre>
+</div>
+<?php } ?>
+
+<?php if ($logView === 'access') { ?>
+<div class="card" style="margin-bottom:1.5rem">
+    <h2>Log de acesso (access-*.log)</h2>
+    <p class="note">Últimas 2.000 requisições à aplicação (sem query string), mostrando até 200 linhas. Total: <?= $accessCounts['total'] ?> · 4xx: <?= $accessCounts['4xx'] ?> · 5xx: <?= $accessCounts['5xx'] ?>.</p>
+    <div class="actions" style="margin-bottom:.8rem">
+        <a href="<?= $token ?>&logs=access" class="btn btn-line">Todas</a>
+        <a href="<?= $token ?>&logs=access&status=errors" class="btn btn-line">Só 4xx e 5xx</a>
+    </div>
+    <?php if ($accessRows) { ?>
+    <div class="log-wrap">
+        <table class="log-table">
+            <thead><tr><th>Data/hora</th><th>Status</th><th>Método</th><th>Caminho</th><th>IP</th><th>Navegador</th></tr></thead>
+            <tbody>
+            <?php foreach ($accessRows as $row) { ?>
+                <tr>
+                    <td><?= htmlspecialchars($row['time']) ?></td>
+                    <td><span class="st st-<?= intdiv($row['status'], 100) ?>"><?= $row['status'] ?></span></td>
+                    <td><?= htmlspecialchars($row['method']) ?></td>
+                    <td class="path"><?= htmlspecialchars(urldecode($row['path'])) ?></td>
+                    <td><?= htmlspecialchars($row['ip']) ?></td>
+                    <td class="path"><?= htmlspecialchars(mb_substr($row['userAgent'], 0, 60)) ?></td>
+                </tr>
+            <?php } ?>
+            </tbody>
+        </table>
+    </div>
+    <?php } else { ?>
+    <pre>Nenhuma requisição<?= $onlyErrors ? ' com erro' : '' ?> registrada ainda.</pre>
+    <?php } ?>
+</div>
+<?php } ?>
 
 <?php if ($jobs) { ?>
 <div class="card" style="margin-bottom:1.5rem">

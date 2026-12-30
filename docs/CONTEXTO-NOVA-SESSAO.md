@@ -45,7 +45,7 @@ Suíte na última rodada de código registrada nesta cópia (A03): ≈ 1664 Pest
 
 ## 5. Homologação
 
-- **https://ehda.uailabs.net** (conta `u671917614`), implantação por git via `public/deploy.php` (token `DEPLOY_TOKEN` só no `.env` do servidor); ações `&pull &composer &migrate &clear &optimize &all` e `&reseed` só com `APP_ENV=staging` e `DEMO_SEED=true`. `deploy/git-bootstrap.sh` (conversão única, já feita pelo Jef com chave dedicada) e `deploy/install.sh` (alternativa; exige MySQL 8.0+/MariaDB 10.2+). `public/build` é versionado.
+- **https://ehda.uailabs.net** (conta `u671917614`), implantação por git via `public/deploy.php` (token `DEPLOY_TOKEN` só no `.env` do servidor); ações `&pull &composer &migrate &clear &optimize &all`; logs de leitura em `&logs=errors` e `&logs=access` (`&status=errors` filtra 4xx/5xx). Sem botão de recarregar demonstração. `deploy/git-bootstrap.sh` (conversão única, já feita pelo Jef com chave dedicada) e `deploy/install.sh` (alternativa; exige MySQL 8.0+/MariaDB 10.2+). `public/build` é versionado.
 - E-mail `ehda@uailabs.net` funcionando (SMTP Hostinger, `smtps` porta 465). Detalhes em `docs/homologacao.md`.
 
 ## 6. Planos (situação em 09/12/2026)

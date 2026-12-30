@@ -26,7 +26,8 @@ Senha única: `SEED_PASSWORD` do `.env` do servidor (não versionada).
 Desde 02/12/2026 a pasta da aplicação no servidor é um **clone do git** (branch `main`) e as atualizações são feitas pelo navegador:
 
 - **Deploy completo:** `https://ehda.uailabs.net/deploy.php?token=…&all` (git pull + composer install --no-dev + migrate + optimize). O token fica em `DEPLOY_TOKEN` no `.env` do servidor.
-- **Recarregar a demonstração** (apaga o banco da homologação): botão "Recarregar demonstração" na mesma página (só aparece com `APP_ENV=staging` e `DEMO_SEED=true`).
+- **Logs:** botões "Log de erros" (exceções e 500, de `storage/logs/laravel*.log`) e "Log de acesso" (uma linha por requisição no formato nginx, de `storage/logs/access-*.log`, com filtro "Só 4xx e 5xx"). Só leitura; o log de acesso não guarda query string.
+- A demonstração não é recarregada pelo navegador. Para recriar os dados, use o SSH no servidor (`php artisan migrate:fresh --seed --force`, só com `APP_ENV=staging` e `DEMO_SEED=true`).
 - `public/build` vai versionado no git; o servidor não precisa de Node.
 
 **Preparo único (já feito ou a fazer uma vez via SSH):** `bash deploy/git-bootstrap.sh` — clona o repositório (a chave SSH da conta Hostinger precisa ter acesso de leitura ao `jeffersonlv/EHDA`), leva `.env` e `storage/`, instala o vendor, gera o `DEPLOY_TOKEN` e troca a versão ativa.

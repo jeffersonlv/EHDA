@@ -7,6 +7,7 @@ use App\Enums\PermissionAction;
 use App\Http\Middleware\EnsureUserIsPlatformAdmin;
 use App\Models\User;
 use App\Services\Permissions\PermissionResolver;
+use App\Support\AccessLogLine;
 use App\Support\NavigationBadges;
 use App\Support\ProductionHardening;
 use App\Support\SettingsRoutes;
@@ -14,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
@@ -24,6 +26,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -60,6 +65,34 @@ class AppServiceProvider extends ServiceProvider
                 'ip' => $event->request->ip(),
                 'email_hash' => hash('sha256', mb_strtolower(trim((string) $event->request->input('email')))),
             ]);
+        });
+
+        // Log de acesso (canal "access"): uma linha por requisição, depois da resposta. Falha de log nunca quebra a requisição.
+        Event::listen(RequestHandled::class, function (RequestHandled $event) {
+            try {
+                $request = $event->request;
+                $response = $event->response;
+
+                if ($request->getPathInfo() === '/up') {
+                    return; // sonda de saúde: sem ruído no log
+                }
+
+                $streamed = $response instanceof StreamedResponse || $response instanceof BinaryFileResponse;
+
+                Log::channel('access')->info(AccessLogLine::format(
+                    ip: (string) $request->ip(),
+                    at: now(),
+                    method: $request->getMethod(),
+                    path: $request->getPathInfo(),
+                    protocol: (string) $request->server->get('SERVER_PROTOCOL', 'HTTP/1.1'),
+                    status: $response->getStatusCode(),
+                    bytes: $streamed ? null : strlen((string) $response->getContent()),
+                    referer: (string) $request->headers->get('referer', ''),
+                    userAgent: (string) $request->headers->get('user-agent', ''),
+                ));
+            } catch (Throwable) {
+                // o log de acesso é auxiliar: nunca interrompe a resposta
+            }
         });
 
         // Alias registrado aqui (e não em bootstrap/app.php) para o módulo admin ficar isolado.
