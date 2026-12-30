@@ -6,6 +6,7 @@ use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
+use App\Models\Pncp\PublicNoticeItemDelayReport;
 use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Pncp\PncpSpaceGuard;
@@ -15,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * Licitações abertas do PNCP (ADR-0023, fase 1). Desativado => 404; ativo sem "Ver" => 403.
@@ -121,7 +123,31 @@ class PublicNoticeController extends Controller
             return $this->itemsView($this->noticeWithItems($notice));
         }
 
-        return redirect()->route('public-notices.show', $record->uuid);
+        // Sem JavaScript, volta para a licitação mantendo os filtros da busca.
+        return redirect()->route('public-notices.show', ['notice' => $record->uuid] + $request->query());
+    }
+
+    /**
+     * Relato do botão "Reportar" (aparece após 20 s na fila). Guarda só o tempo decorrido, para o admin ver a demora.
+     */
+    public function reportItemsDelay(Request $request, string $notice): Response
+    {
+        $this->ensureAccess($request);
+
+        $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
+        $data = $request->validate([
+            'elapsed_seconds' => ['required', 'integer', 'min:0', 'max:604800'],
+        ]);
+
+        PublicNoticeItemDelayReport::query()->create([
+            'public_notice_id' => $record->id,
+            'elapsed_seconds' => $data['elapsed_seconds'],
+            'queued_at' => $record->items_for_update_at,
+            'attempts' => $record->items_attempts,
+            'reported_at' => now(),
+        ]);
+
+        return response()->noContent();
     }
 
     private function itemsView(PublicNotice $notice): View

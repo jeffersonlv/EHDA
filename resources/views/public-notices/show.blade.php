@@ -2,7 +2,7 @@
     <x-page-header :title="__('public_notices.show.title')" :subtitle="$notice->org_name" />
 
     <p class="mb-4 flex flex-wrap gap-3 items-center">
-        <a href="{{ route('public-notices.index') }}">&larr; {{ __('public_notices.show.back') }}</a>
+        <a href="{{ route('public-notices.index', request()->query()) }}">&larr; {{ __('public_notices.show.back') }}</a>
         @if ($canImport)
             <a href="{{ route('tenders.create', ['from_pncp' => $notice->uuid]) }}" class="btn btn-primary">{{ __('public_notices.show.import') }}</a>
         @endif

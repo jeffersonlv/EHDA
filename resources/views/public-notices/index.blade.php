@@ -90,7 +90,7 @@
             <article class="card card-body mb-3">
                 <p class="text-sm">{{ $notice->org_name }} · {{ $notice->uf }}{{ $notice->municipality ? ' · '.$notice->municipality : '' }}</p>
                 <h3 class="font-semibold mt-1">
-                    <a href="{{ route('public-notices.show', $notice->uuid) }}">{{ \Illuminate\Support\Str::limit($notice->object, 220) }}</a>
+                    <a href="{{ route('public-notices.show', ['notice' => $notice->uuid] + request()->query()) }}">{{ \Illuminate\Support\Str::limit($notice->object, 220) }}</a>
                 </h3>
                 <p class="text-sm mt-1">
                     {{ $notice->modality_name }} · {{ __('public_notices.index.closes_at') }}

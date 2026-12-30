@@ -57,7 +57,7 @@ it('queues the items for the collector and returns the section without reloading
 
     $response->assertOk()
         ->assertSee('data-pn-items-poll', false)
-        ->assertSee('Pedido recebido', false)
+        ->assertSee('Buscando os itens no PNCP', false)
         ->assertDontSee('data-pn-items-request', false);
 
     expect($notice->refresh()->items_for_update_at)->not->toBeNull()
@@ -253,4 +253,48 @@ it('a click while the items job is running only queues the tender', function () 
     expect($notice->items_collected_at)->toBeNull()
         ->and($notice->itemsQueued())->toBeTrue()
         ->and($notice->items()->count())->toBe(0);
+});
+
+it('keeps the search filters when going back from a notice without items', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice();
+    $filters = ['q' => 'comporta', 'uf' => ['SP'], 'min_value' => '1000'];
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.index', $filters))
+        ->assertOk()
+        ->assertSee(e(route('public-notices.show', ['notice' => $notice->uuid] + $filters)), false);
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.show', ['notice' => $notice->uuid] + $filters))
+        ->assertOk()
+        ->assertSee('href="'.e(route('public-notices.index', $filters)).'"', false)
+        ->assertSee('action="'.e(route('public-notices.items.request', ['notice' => $notice->uuid] + $filters)).'"', false);
+});
+
+it('redirects back to the notice with the filters when the items are requested without JavaScript', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice();
+
+    $this->actingAs(companyAdminFor($company))
+        ->post(route('public-notices.items.request', ['notice' => $notice->uuid, 'q' => 'comporta']))
+        ->assertRedirect(route('public-notices.show', ['notice' => $notice->uuid, 'q' => 'comporta']));
+});
+
+it('shows a loader and an elapsed counter while the items are queued', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = pendingItemsNotice(['items_for_update_at' => now()->subMinutes(3)]);
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.items', $notice->uuid))
+        ->assertOk()
+        ->assertSee('data-pn-items-loading', false)
+        ->assertSee('animate-spin', false)
+        ->assertSee('data-pn-items-elapsed', false)
+        ->assertSee('data-since="'.$notice->items_for_update_at->toIso8601String().'"', false)
+        ->assertSee('Buscando os itens no PNCP', false)
+        ->assertDontSee('Os itens ainda não foram coletados', false);
 });

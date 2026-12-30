@@ -19,4 +19,7 @@ Route::middleware(['auth', 'company', 'throttle:public-notices'])->prefix('licit
     Route::post('/{notice}/itens', [PublicNoticeController::class, 'requestItems'])
         ->where('notice', '[0-9a-fA-F-]{36}')
         ->name('items.request');
+    Route::post('/{notice}/itens/demora', [PublicNoticeController::class, 'reportItemsDelay'])
+        ->where('notice', '[0-9a-fA-F-]{36}')
+        ->name('items.delay');
 });
