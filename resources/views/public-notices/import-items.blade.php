@@ -8,9 +8,6 @@
     <section class="card card-body" aria-labelledby="pn-import-title">
         <h2 id="pn-import-title" class="section-title">{{ __('public_notices.import.choose') }}</h2>
         <p class="text-sm mt-1">{{ __('public_notices.import.hint') }}</p>
-        <p class="mt-2">
-            <a href="{{ route('public-notices.items.compare', $notice->uuid) }}" class="btn btn-secondary max-sm:w-full">{{ __('public_notices.compare.button') }}</a>
-        </p>
 
         @if ($notice->items->isEmpty())
             <p class="mt-4">{{ $notice->items_collected_at ? __('public_notices.import.no_items') : __('public_notices.import.items_pending') }}</p>

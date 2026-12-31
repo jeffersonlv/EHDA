@@ -2,7 +2,9 @@
 
 namespace App\Services\PublicNotices;
 
+use App\Models\Pncp\PublicNotice;
 use App\Models\Pncp\PublicNoticeItem;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -12,6 +14,12 @@ use Illuminate\Support\Collection;
 class PublicNoticeItemComparison
 {
     private const FIELDS = ['description', 'quantity', 'unit', 'estimated_unit_price'];
+
+    /** Campos do edital comparados com o PNCP (ADR-0025). Valores são comparados já formatados para a tela. */
+    private const NOTICE_FIELDS = [
+        'object', 'org_name', 'unit_code', 'unit_name', 'uf', 'municipality', 'modality_name', 'dispute_mode_name',
+        'number', 'estimated_value', 'proposals_open_at', 'proposals_close_at', 'situation', 'source_system', 'source_url',
+    ];
 
     /**
      * @param  Collection<int, PublicNoticeItem>  $stored
@@ -47,6 +55,47 @@ class PublicNoticeItemComparison
             'changed' => $changed,
             'upToDate' => $added === [] && $removed === [] && $changed === [],
         ];
+    }
+
+    /**
+     * Campos do edital que mudaram no PNCP. Devolve o nome do campo e os dois valores já formatados para a tela.
+     *
+     * @param  array<string, mixed>  $live  campos vindos de PncpRecordMapper::fields()
+     * @return list<array{field: string, stored: ?string, live: ?string}>
+     */
+    public function compareNotice(PublicNotice $stored, array $live): array
+    {
+        $changes = [];
+
+        foreach (self::NOTICE_FIELDS as $field) {
+            $local = $this->noticeValue($field, $stored->getAttribute($field));
+            $remote = $this->noticeValue($field, $live[$field] ?? null);
+
+            if ($local !== $remote) {
+                $changes[] = ['field' => $field, 'stored' => $local, 'live' => $remote];
+            }
+        }
+
+        return $changes;
+    }
+
+    private function noticeValue(string $field, mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (in_array($field, ['proposals_open_at', 'proposals_close_at'], true)) {
+            return $value instanceof \DateTimeInterface
+                ? CarbonImmutable::instance($value)->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i')
+                : null;
+        }
+
+        if ($field === 'estimated_value') {
+            return is_numeric($value) ? 'R$ '.number_format((float) $value, 2, ',', '.') : null;
+        }
+
+        return preg_replace('/\s+/', ' ', trim((string) $value)) ?: null;
     }
 
     /**

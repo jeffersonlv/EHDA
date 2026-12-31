@@ -8,6 +8,7 @@ use App\Models\Pncp\PublicNotice;
 use App\Models\Pncp\PublicNoticeFile;
 use App\Models\Pncp\PublicNoticeItem;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -347,17 +348,18 @@ class PncpSyncRunner
     }
 
     /**
-     * Itens desta licitação lidos do PNCP agora, sem gravar nada (comparação com o banco local).
-     * Devolve os itens já mapeados, ou null se a API não respondeu no prazo ou houve erro.
+     * Edital e itens desta licitação lidos do PNCP agora, sem gravar nada (comparação com o banco local, ADR-0025).
+     * Devolve ['notice' => campos do edital, 'items' => itens mapeados], ou null se a API não respondeu no prazo ou houve erro.
      *
-     * @return list<array<string, mixed>>|null
+     * @return array{notice: array<string, mixed>, items: list<array<string, mixed>>}|null
      */
-    public function liveItems(PublicNotice $notice, CarbonImmutable $deadline): ?array
+    public function liveSnapshot(PublicNotice $notice, CarbonImmutable $deadline): ?array
     {
         $this->stats = ['calls' => 0, 'stored' => 0, 'changed' => 0, 'errors' => 0, 'rate_limited' => 0, 'messages' => []];
 
         try {
-            $rows = $this->fetchAllPages(
+            $fields = $this->fetchNotice($notice, $deadline);
+            $rows = $fields === null ? null : $this->fetchAllPages(
                 $this->detailPath($notice, 'items'),
                 $deadline,
                 (int) config('pncp.items_page_size', 500),
@@ -366,11 +368,76 @@ class PncpSyncRunner
             return null;
         }
 
-        if ($rows === null) {
+        if ($fields === null || $rows === null) {
             return null;
         }
 
-        return collect($rows)->map(fn (array $row) => $this->mapper->item($row))->filter()->values()->all();
+        return [
+            'notice' => $fields,
+            'items' => collect($rows)->map(fn (array $row) => $this->mapper->item($row))->filter()->values()->all(),
+        ];
+    }
+
+    /**
+     * Clique "Atualizar" da comparação (ADR-0025): grava os dados do edital lidos do PNCP e depois os itens,
+     * com a mesma trava e a mesma guarda do "Buscar itens agora". Não mexe em items_for_update_at, para o cron
+     * continuar vendo a mudança de data de atualização. Devolve 'collected' ou 'queued'.
+     *
+     * @return 'collected'|'queued'
+     */
+    public function refreshNow(PublicNotice $notice): string
+    {
+        $lock = new PncpSyncLock('items');
+
+        if (! $lock->acquire()) {
+            return 'queued';
+        }
+
+        $this->stats = ['calls' => 0, 'stored' => 0, 'changed' => 0, 'errors' => 0, 'rate_limited' => 0, 'messages' => []];
+
+        try {
+            if ($this->space->stopsCollection()) {
+                return 'queued';
+            }
+
+            $deadline = CarbonImmutable::now()->addSeconds(25);
+            $fields = $this->fetchNotice($notice, $deadline);
+
+            if ($fields === null) {
+                return 'queued';
+            }
+
+            $notice->forceFill(Arr::except($fields, ['pncp_updated_at']))->save();
+
+            $stored = $this->collectOne('items', $notice, $deadline, 'items_collected_at');
+
+            return $stored === null ? 'queued' : 'collected';
+        } catch (\Throwable) {
+            return 'queued';
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Campos do edital como o PNCP tem agora (consulta da compra). Null se o prazo acabou, a API falhou ou o registro é inválido.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function fetchNotice(PublicNotice $notice, CarbonImmutable $deadline): ?array
+    {
+        if (! $this->canCall($deadline)) {
+            return null;
+        }
+
+        $body = $this->call($this->noticePath($notice), []);
+
+        return $this->mapper->fields($body);
+    }
+
+    private function noticePath(PublicNotice $notice): string
+    {
+        return "/api/consulta/v1/orgaos/{$notice->org_cnpj}/compras/{$notice->year}/{$notice->sequence}";
     }
 
     private function detailPath(PublicNotice $notice, string $kind): string

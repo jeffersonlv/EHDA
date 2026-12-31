@@ -24,19 +24,9 @@ class PncpRecordMapper
      */
     public function notice(array $row, CarbonImmutable $now): ?array
     {
-        $controlNumber = $this->text($row['numeroControlePNCP'] ?? null, 60);
-        $cnpj = preg_replace('/\D/', '', (string) ($row['orgaoEntidade']['cnpj'] ?? ''));
         $modality = $row['modalidadeId'] ?? null;
         $disputeMode = $row['modoDisputaId'] ?? null;
-        $year = $row['anoCompra'] ?? null;
-        $sequence = $row['sequencialCompra'] ?? null;
-        $object = $this->text($row['objetoCompra'] ?? null, 10000);
         $closeAt = $this->saoPauloToUtc($row['dataEncerramentoProposta'] ?? null);
-
-        if ($controlNumber === null || strlen($cnpj) !== 14 || $object === null || $closeAt === null
-            || ! is_int($modality) || ! is_int($year) || ! is_int($sequence)) {
-            return null;
-        }
 
         // Escopo (D7): modalidades 4 a 8; dispensa só com disputa.
         if (! in_array($modality, (array) config('pncp.modalidades'), true)) {
@@ -48,7 +38,32 @@ class PncpRecordMapper
         }
 
         // Só propostas ainda abertas.
-        if ($closeAt->lessThanOrEqualTo($now)) {
+        if ($closeAt === null || $closeAt->lessThanOrEqualTo($now)) {
+            return null;
+        }
+
+        return $this->fields($row);
+    }
+
+    /**
+     * Campos da licitação a partir de um registro (lista ou consulta de uma compra), sem filtrar por escopo nem prazo.
+     * Null se faltar o que identifica a licitação. Usado na comparação com o PNCP (ADR-0025).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function fields(array $row): ?array
+    {
+        $controlNumber = $this->text($row['numeroControlePNCP'] ?? null, 60);
+        $cnpj = preg_replace('/\D/', '', (string) ($row['orgaoEntidade']['cnpj'] ?? ''));
+        $modality = $row['modalidadeId'] ?? null;
+        $disputeMode = $row['modoDisputaId'] ?? null;
+        $year = $row['anoCompra'] ?? null;
+        $sequence = $row['sequencialCompra'] ?? null;
+        $object = $this->text($row['objetoCompra'] ?? null, 10000);
+        $closeAt = $this->saoPauloToUtc($row['dataEncerramentoProposta'] ?? null);
+
+        if ($controlNumber === null || strlen($cnpj) !== 14 || $object === null || $closeAt === null
+            || ! is_int($modality) || ! is_int($year) || ! is_int($sequence)) {
             return null;
         }
 

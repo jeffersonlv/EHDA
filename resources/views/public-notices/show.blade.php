@@ -6,6 +6,7 @@
         @if ($canImport)
             <a href="{{ route('tenders.create', ['from_pncp' => $notice->uuid]) }}" class="btn btn-primary">{{ __('public_notices.show.import') }}</a>
         @endif
+        <a href="{{ route('public-notices.items.compare', $notice->uuid) }}" class="btn btn-secondary">{{ __('public_notices.compare.button') }}</a>
     </p>
 
     <section class="card card-body mb-4 border-2 border-brand-600 flex flex-wrap items-center justify-between gap-4" aria-labelledby="pn-source-title">

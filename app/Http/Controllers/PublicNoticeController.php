@@ -129,30 +129,43 @@ class PublicNoticeController extends Controller
     }
 
     /**
-     * ADR-0025: lê os itens do PNCP agora e mostra o que mudou. Não grava nada.
+     * ADR-0025: lê o edital e os itens do PNCP agora e mostra o que mudou. Não grava nada.
      */
     public function compare(Request $request, string $notice, PncpSyncRunner $collector, PublicNoticeItemComparison $comparison): View
     {
         $this->ensureAccess($request);
 
         $record = PublicNotice::query()->where('uuid', $notice)->with(['items' => fn ($q) => $q->orderBy('number')])->firstOrFail();
-        $live = $collector->liveItems($record, CarbonImmutable::now()->addSeconds(25));
+        $live = $collector->liveSnapshot($record, CarbonImmutable::now()->addSeconds(25));
+
+        $diff = null;
+
+        if ($live !== null) {
+            $items = $comparison->compare($record->items, $live['items']);
+            $noticeChanges = $comparison->compareNotice($record, $live['notice']);
+
+            $diff = [
+                'items' => $items,
+                'notice' => $noticeChanges,
+                'upToDate' => $items['upToDate'] && $noticeChanges === [],
+            ];
+        }
 
         return view('public-notices.compare', [
             'notice' => $record,
-            'diff' => $live === null ? null : $comparison->compare($record->items, $live),
+            'diff' => $diff,
         ]);
     }
 
     /**
-     * ADR-0025: atualiza os itens do banco local com os do PNCP, pelo mesmo coletor do "Buscar itens agora".
+     * ADR-0025: atualiza o edital e os itens no banco local com os do PNCP, pelo mesmo coletor do "Buscar itens agora".
      */
     public function updateItems(Request $request, string $notice, PncpSyncRunner $collector): RedirectResponse
     {
         $this->ensureAccess($request);
 
         $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
-        $result = $collector->collectNow($record);
+        $result = $collector->refreshNow($record);
 
         $target = route('public-notices.items.compare', $record->uuid);
 

@@ -19,3 +19,10 @@ Essa é uma exceção controlada à D10, válida só para esse clique, no mesmo 
 - O resultado aparece no clique, mas depende do PNCP responder em até 25 segundos.
 - Cada clique gasta uma consulta ao PNCP. O intervalo mínimo entre chamadas (config `pncp.http`) continua valendo.
 - Alternativa recusada: só enfileirar para o coletor. Piora a espera e não atende o pedido de ver a diferença na hora.
+
+## Atualização (2026-12-31)
+
+- O botão "Comparar com o PNCP" saiu da tela "Escolha os itens que entram no edital" e fica na tela "Licitação do PNCP", onde está também o botão "Importar para edital".
+- A comparação cobre o edital inteiro: objeto, órgão, UASG e unidade, modalidade, modo de disputa, número, valor estimado, datas das propostas, situação e sistema de origem, além dos itens. Cada campo que mudou aparece com o valor guardado e o valor do PNCP.
+- A leitura usa a consulta da compra (`/api/consulta/v1/orgaos/{cnpj}/compras/{ano}/{sequencial}`) e não aplica o filtro de escopo nem de prazo, para que uma licitação já encerrada continue comparável.
+- "Atualizar" grava os dados do edital e depois os itens, com a mesma trava e a mesma guarda do "Buscar itens agora". Não mexe em `pncp_updated_at`, para o cron continuar detectando a mudança.
