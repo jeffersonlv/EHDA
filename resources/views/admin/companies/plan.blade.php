@@ -95,7 +95,7 @@
                     <form method="post" action="{{ route('admin.companies.plan.modules', [$company, $moduleKey]) }}" class="span-full">
                         @csrf
                         <input type="hidden" name="active" value="{{ $on ? '0' : '1' }}">
-                        <button type="submit" class="btn {{ $on ? 'btn-red' : 'btn-green' }}">
+                        <button type="submit" class="btn {{ $on ? 'btn-danger' : 'btn-primary' }}">
                             {{ $on ? __('public_notices.admin.deactivate') : __('public_notices.admin.activate') }}
                         </button>
                     </form>

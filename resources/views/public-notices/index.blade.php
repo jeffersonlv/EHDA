@@ -2,7 +2,7 @@
     <x-page-header :title="__('public_notices.nav.title')" :subtitle="__('public_notices.index.subtitle')" />
 
     @if ($stale)
-        <p class="alert alert-warning" role="status">
+        <p class="alert alert-warn" role="status">
             {{ $lastUpdate ? __('public_notices.index.stale', ['date' => $lastUpdate->setTimezone($tz)->format('d/m/Y H:i')]) : __('public_notices.index.never') }}
         </p>
     @endif
@@ -11,7 +11,7 @@
         <x-filter-toggle />
         <h2 id="pn-filter-title" class="section-title span-full">{{ __('public_notices.index.filters') }}</h2>
 
-        <div class="field span-full">
+        <div class="span-full flex flex-col gap-1.5">
             <label for="pn-q">{{ __('public_notices.index.words') }}</label>
             <input class="input" id="pn-q" name="q" type="search" maxlength="200" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('public_notices.index.words_hint') }}">
         </div>
@@ -28,17 +28,17 @@
             </div>
         </fieldset>
 
-        <div class="field">
+        <div class="flex flex-col gap-1.5">
             <label for="pn-uf">{{ __('public_notices.index.uf') }}</label>
             <input class="input" id="pn-uf" name="uf[]" type="text" maxlength="2" value="{{ implode(' ', $filters['uf'] ?? []) }}" placeholder="SP RJ">
         </div>
 
-        <div class="field">
+        <div class="flex flex-col gap-1.5">
             <label for="pn-min">{{ __('public_notices.index.min_value') }}</label>
             <input class="input" id="pn-min" name="min_value" data-filter-group="value" type="number" min="0" step="0.01" value="{{ $filters['min_value'] ?? '' }}">
         </div>
 
-        <div class="field">
+        <div class="flex flex-col gap-1.5">
             <label for="pn-max">{{ __('public_notices.index.max_value') }}</label>
             <input class="input" id="pn-max" name="max_value" data-filter-group="value" type="number" min="0" step="0.01" value="{{ $filters['max_value'] ?? '' }}">
         </div>
@@ -62,12 +62,12 @@
             </div>
         </fieldset>
 
-        <div class="field">
+        <div class="flex flex-col gap-1.5">
             <label for="pn-from">{{ __('public_notices.index.closes_from') }}</label>
             <input class="input" id="pn-from" name="closes_from" type="date" data-filter-group="closes" value="{{ $filters['closes_from'] ?? '' }}">
         </div>
 
-        <div class="field">
+        <div class="flex flex-col gap-1.5">
             <label for="pn-to">{{ __('public_notices.index.closes_to') }}</label>
             <input class="input" id="pn-to" name="closes_to" type="date" data-filter-group="closes" value="{{ $filters['closes_to'] ?? '' }}">
         </div>
@@ -103,7 +103,7 @@
                     {{ $notice->estimated_value !== null ? __('public_notices.index.value').' R$ '.number_format((float) $notice->estimated_value, 2, ',', '.') : __('public_notices.index.value_unknown') }}
                 </p>
                 @if ($item)
-                    <p class="text-sm mt-2 rounded p-2 bg-[var(--code)]">
+                    <p class="text-sm mt-2 rounded p-2 bg-surface-alt">
                         {{ __('public_notices.index.matched_item', ['number' => $item->number]) }}: {{ \Illuminate\Support\Str::limit($item->description, 200) }}
                     </p>
                 @endif

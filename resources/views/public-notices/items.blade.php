@@ -43,7 +43,7 @@
     @else
         <ol class="list-none p-0 space-y-2">
             @foreach ($notice->items as $item)
-                <li class="rounded p-2 bg-[var(--code)]">
+                <li class="rounded p-2 bg-surface-alt">
                     <strong>{{ $item->number }}.</strong> {{ $item->description }}
                     <span class="text-sm">· {{ $item->quantity !== null ? rtrim(rtrim((string) $item->quantity, '0'), '.') : '—' }} {{ $item->unit }}</span>
                 </li>

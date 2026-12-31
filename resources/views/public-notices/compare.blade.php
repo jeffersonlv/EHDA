@@ -38,7 +38,7 @@
                 <h3 class="font-semibold mt-4">{{ __('public_notices.compare.notice_title') }}</h3>
                 <ul class="space-y-3 mt-1">
                     @foreach ($diff['notice'] as $change)
-                        <li class="rounded p-2 bg-[var(--code)] text-sm">
+                        <li class="rounded p-2 bg-surface-alt text-sm">
                             <strong>{{ __('public_notices.compare.notice_fields.'.$change['field']) }}</strong>:
                             {{ $change['stored'] ?? __('public_notices.compare.empty') }} ({{ __('public_notices.compare.stored') }})
                             → {{ $change['live'] ?? __('public_notices.compare.empty') }} ({{ __('public_notices.compare.live') }})
@@ -72,7 +72,7 @@
                     <h4 class="font-semibold mt-2">{{ __('public_notices.compare.changed') }}</h4>
                     <ul class="space-y-3 mt-1">
                         @foreach ($diff['items']['changed'] as $change)
-                            <li class="rounded p-2 bg-[var(--code)]">
+                            <li class="rounded p-2 bg-surface-alt">
                                 <strong>{{ $change['number'] }}. {{ $change['live']['description'] }}</strong>
                                 <ul class="text-sm mt-1">
                                     @foreach ($change['fields'] as $field)

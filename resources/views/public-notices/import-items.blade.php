@@ -19,7 +19,7 @@
                 <input type="hidden" name="from_pncp" value="{{ $notice->uuid }}">
                 <ol class="list-none p-0 space-y-2">
                     @foreach ($notice->items as $item)
-                        <li class="rounded p-2 bg-[var(--code)]">
+                        <li class="rounded p-2 bg-surface-alt">
                             <label class="flex gap-3 items-start">
                                 <input type="checkbox" name="items[]" value="{{ $item->number }}" class="mt-1">
                                 <span>
