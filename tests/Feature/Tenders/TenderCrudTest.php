@@ -207,11 +207,11 @@ it('shows the queue with pending first, tab counters, the banner and the menu co
         ->assertSee('Mostrando 6 de 6 editais');
 
     $html = $response->getContent();
-    expect($html)->toMatch('/Pendentes\s*<span class="pill-count">2<\/span>/')
-        ->and($html)->toMatch('/Agendados\s*<span class="pill-count">2<\/span>/')
-        ->and($html)->toMatch('/Com itens vencidos\s*<span class="pill-count">1<\/span>/')
-        ->and($html)->toMatch('/Sem itens vencidos\s*<span class="pill-count">1<\/span>/')
-        ->and($html)->toMatch('/Impugnados\s*<span class="pill-count">1<\/span>/')
+    expect($html)->toMatch('/Pendentes\s*\(2\)/')
+        ->and($html)->toMatch('/Agendados\s*\(2\)/')
+        ->and($html)->toMatch('/Com itens vencidos\s*\(1\)/')
+        ->and($html)->toMatch('/Sem itens vencidos\s*\(1\)/')
+        ->and($html)->toMatch('/Impugnados\s*\(1\)/')
         ->and($html)->toMatch('/<span class="nav-badge"[^>]*>\s*2\s*<\/span>/');
 
     $this->actingAs($this->admin)->get(route('tenders.index', ['tab' => 'pending']))

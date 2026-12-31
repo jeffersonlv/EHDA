@@ -32,13 +32,6 @@
         <a href="{{ $viewUrl('board') }}" @if ($board) aria-current="page" @endif>{{ __('tenders.views.board') }}</a>
     </nav>
 
-    <nav class="pill-row" aria-label="{{ __('tenders.tabs.label') }}">
-        @foreach (Tender::TABS as $key)
-            <a href="{{ $tabUrl($key) }}" class="pill" @if ($tab === $key) aria-current="page" @endif>
-                {{ __('tenders.tabs.'.$key) }} <span class="pill-count">{{ $counts[$key] }}</span>
-            </a>
-        @endforeach
-    </nav>
 
     @if ($counts['pending'] > 0)
         <div class="alert alert-warn flex-wrap items-center justify-between" role="status">
@@ -64,7 +57,7 @@
                 <label for="tab" class="field-label">{{ __('tenders.filters.result') }}</label>
                 <select x-picker id="tab" name="tab" class="input">
                     @foreach (Tender::TABS as $key)
-                        <option value="{{ $key === 'all' ? '' : $key }}" @selected($tab === $key)>{{ $key === 'all' ? __('tenders.tabs.all') : __('tenders.tabs.'.$key) }}</option>
+                        <option value="{{ $key === 'all' ? '' : $key }}" @selected($tab === $key)>{{ $key === 'all' ? __('tenders.tabs.all') : __('tenders.tabs.'.$key) }} ({{ $counts[$key] }})</option>
                     @endforeach
                 </select>
             </div>

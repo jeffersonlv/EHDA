@@ -35,18 +35,18 @@ beforeEach(function () {
     $this->admin = companyAdminFor($this->company);
 });
 
-it('shows tabs with counters coherent with the filters, and the default 30 days keeps old awaiting quotes', function () {
+it('shows status options with counters coherent with the filters, and the default 30 days keeps old awaiting quotes', function () {
     $html = $this->actingAs($this->admin)->get(route('quotes.index'))->assertOk()->getContent();
 
     expect($html)->toContain('ORC-0001')->and($html)->toContain('ORC-0002')->and($html)->toContain('ORC-0004')->and($html)->not->toContain('ORC-0003')
-        ->and($html)->toMatch('/Todos\s*<span class="pill-count">3<\/span>/')
-        ->and($html)->toMatch('/Aguardando feedback\s*<span class="pill-count">2<\/span>/')
-        ->and($html)->toMatch('/Respondido\s*<span class="pill-count">1<\/span>/')
+        ->and($html)->toMatch('/Todas\s*\(3\)/')
+        ->and($html)->toMatch('/Aguardando feedback\s*\(2\)/')
+        ->and($html)->toMatch('/Respondido\s*\(1\)/')
         ->and($html)->toContain('há 60 dias')->and($html)->toContain('3 de 4 orçamentos');
 
     $all = $this->actingAs($this->admin)->get(route('quotes.index', ['period' => 'all', 'tab' => 'answered']))->getContent();
     expect($all)->toContain('ORC-0003')->and($all)->toContain('ORC-0002')->and($all)->not->toContain('ORC-0001')
-        ->and($all)->toMatch('/Todos\s*<span class="pill-count">4<\/span>/');
+        ->and($all)->toMatch('/Todas\s*\(4\)/');
 });
 
 it('orders awaiting first, then the most recent', function () {

@@ -19,13 +19,6 @@
         </x-slot:actions>
     </x-page-header>
 
-    <nav class="pill-row" aria-label="{{ __('quotes.tabs.label') }}">
-        @foreach (Quote::TABS as $key)
-            <a href="{{ $tabUrl($key) }}" class="pill" @if ($tab === $key) aria-current="page" @endif>
-                {{ __('quotes.tabs.'.$key) }} <span class="pill-count">{{ $counts[$key] }}</span>
-            </a>
-        @endforeach
-    </nav>
 
     <section class="card">
         <form method="GET" action="{{ route('quotes.index') }}" class="filter-bar" role="search" x-data="filterBar" :data-collapsed="isCollapsed()">
@@ -38,7 +31,7 @@
                 <label for="tab" class="field-label">{{ __('quotes.filters.status') }}</label>
                 <select x-picker id="tab" name="tab" class="input">
                     @foreach (Quote::TABS as $key)
-                        <option value="{{ $key === 'all' ? '' : $key }}" @selected($tab === $key)>{{ $key === 'all' ? __('quotes.filters.all_status') : __('quotes.tabs.'.$key) }}</option>
+                        <option value="{{ $key === 'all' ? '' : $key }}" @selected($tab === $key)>{{ $key === 'all' ? __('quotes.filters.all_status') : __('quotes.tabs.'.$key) }} ({{ $counts[$key] }})</option>
                     @endforeach
                 </select>
             </div>
