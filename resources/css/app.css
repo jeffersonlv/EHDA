@@ -139,7 +139,7 @@
 
     /* Ações do formulário: fixas no rodapé abaixo de 1024 px, acima da navegação inferior. */
     .form-actions {
-        @apply sticky bottom-[4.25rem] z-10 -mx-4 flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-4 py-3
+        @apply sticky bottom-[4.25rem] z-10 -mx-4 flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-4 py-2
                sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0;
     }
     .form-actions > * { @apply max-lg:flex-1; }
