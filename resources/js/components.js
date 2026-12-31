@@ -28,6 +28,24 @@ export const undoToast = () => ({
     },
 });
 
+// Densidade das tabelas (desktop): compacta ou confortável, lembrada neste navegador.
+export const densityToggle = () => ({
+    compact: false,
+    init() {
+        this.compact = document.documentElement.dataset.density === 'compact';
+    },
+    toggle() {
+        this.compact = !this.compact;
+        const value = this.compact ? 'compact' : 'comfortable';
+        document.documentElement.dataset.density = value;
+        try {
+            localStorage.setItem('ehda.density', value);
+        } catch {
+            // Sem armazenamento (navegação privada): a escolha vale só nesta página.
+        }
+    },
+});
+
 // Ordenação de tabela por coluna (desktop). Cada célula ordenável traz data-sort-value quando o texto
 // não serve (valor, data ISO); senão usa o texto visível. Ordena só as linhas no navegador.
 const sortCellValue = (row, index) => {

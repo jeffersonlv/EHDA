@@ -141,15 +141,15 @@
                 <p class="text-sm text-ink-muted">{{ __('tenders.board.footer', ['total' => $boardTotal, 'limit' => $boardLimit]) }}</p>
             </div>
         @else
-            <table class="rtable rtable-wide" data-list>
+            <table class="rtable rtable-wide" data-list x-data="sortableTable">
                 <thead>
                     <tr>
-                        <th scope="col">{{ __('tenders.columns.number') }}</th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('tenders.columns.number') }}</button></th>
                         @if ($canSeePublicBodies)
-                            <th scope="col">{{ __('tenders.columns.public_body') }}</th>
+                            <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('tenders.columns.public_body') }}</button></th>
                         @endif
-                        <th scope="col">{{ __('tenders.columns.session') }}</th>
-                        <th scope="col">{{ __('tenders.columns.items') }}</th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('tenders.columns.session') }}</button></th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('tenders.columns.items') }}</button></th>
                         <th scope="col">{{ __('tenders.columns.result') }}</th>
                     </tr>
                 </thead>
@@ -175,8 +175,8 @@
                                     <span class="font-medium">{{ $tender->publicBody->name }}</span>
                                 </td>
                             @endif
-                            <td data-label="{{ __('tenders.columns.session') }}" class="whitespace-nowrap tabular-nums">{{ $local->format(__('app.formats.datetime')) }}</td>
-                            <td data-label="{{ __('tenders.columns.items') }}" class="tabular-nums">{{ $tender->items_count }}</td>
+                            <td data-label="{{ __('tenders.columns.session') }}" data-sort-value="{{ $local->format('Y-m-d H:i') }}" class="whitespace-nowrap tabular-nums">{{ $local->format(__('app.formats.datetime')) }}</td>
+                            <td data-label="{{ __('tenders.columns.items') }}" data-sort-value="{{ $tender->items_count }}" class="tabular-nums">{{ $tender->items_count }}</td>
                             <td data-label="{{ __('tenders.columns.result') }}">
                                 <span class="flex min-w-0 flex-col items-start gap-1">
                                     @if ($tender->status === TenderStatus::Won || $tender->status === TenderStatus::PartiallyWon)

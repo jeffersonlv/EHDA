@@ -120,6 +120,7 @@ return [
     ],
     'ux' => [
         'notifications' => 'Avisos',
+        'density_compact' => 'Linhas compactas',
         'unread_count' => '{0} Nenhum aviso não lido|{1} :count aviso não lido|[2,*] :count avisos não lidos',
         'mark_read' => 'Marcar como lido',
         'mark_unread' => 'Marcar como não lido',

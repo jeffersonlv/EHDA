@@ -201,6 +201,10 @@
         .rtable tr.rtable-row-grouped > td { grid-column: 1 / -1; }
         .rtable tr.rtable-row-grouped > td.cell-group { grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
     }
+    /* Densidade compacta (só desktop): linhas de tabela mais baixas, escolha de densityToggle. */
+    @media (min-width: 1024px) {
+        [data-density="compact"] .rtable th, [data-density="compact"] .rtable td { @apply py-1.5; }
+    }
     /* Cabeçalho ordenável: botão sem moldura, com seta no estado de ordenação (aria-sort). */
     .sort-btn { @apply inline-flex items-center gap-1 font-semibold uppercase tracking-wide text-ink-muted hover:text-ink focus-visible:rounded focus-visible:ring-2 focus-visible:ring-brand-600; }
     th[aria-sort="ascending"] .sort-btn::after { content: "▲"; @apply text-[0.6rem]; }
