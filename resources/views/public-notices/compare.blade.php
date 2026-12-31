@@ -24,6 +24,12 @@
             ];
         @endphp
 
+        @php
+            $emptyText = fn (string $field) => $field === 'source_system'
+                ? __('public_notices.compare.source_unknown')
+                : __('public_notices.compare.empty');
+        @endphp
+
         @if ($diff === null)
             <p class="mt-4" role="alert">{{ __('public_notices.compare.error') }}</p>
             <p class="mt-4">
@@ -40,8 +46,8 @@
                     @foreach ($diff['notice'] as $change)
                         <li class="rounded p-2 bg-surface-alt text-sm">
                             <strong>{{ __('public_notices.compare.notice_fields.'.$change['field']) }}</strong>:
-                            {{ $change['stored'] ?? __('public_notices.compare.empty') }} ({{ __('public_notices.compare.stored') }})
-                            → {{ $change['live'] ?? __('public_notices.compare.empty') }} ({{ __('public_notices.compare.live') }})
+                            {{ $change['stored'] ?? $emptyText($change['field']) }} ({{ __('public_notices.compare.stored') }})
+                            → {{ $change['live'] ?? $emptyText($change['field']) }} ({{ __('public_notices.compare.live') }})
                         </li>
                     @endforeach
                 </ul>

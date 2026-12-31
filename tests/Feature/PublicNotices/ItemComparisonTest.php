@@ -168,6 +168,23 @@ it('shows the item changes against the PNCP on the compare page for an active co
         ->assertSee('Atualizar itens');
 });
 
+it('says the source system is not informed when the PNCP has none', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = comparableNotice();
+    $notice->forceFill(['source_system' => 'Sistema X'])->save();
+    $this->mock(PncpSyncRunner::class, fn ($m) => $m->shouldReceive('liveSnapshot')->andReturn([
+        'notice' => liveNoticeOf(['source_system' => null]),
+        'items' => [['number' => 1, 'description' => 'Papel A4', 'quantity' => 10.0, 'unit' => 'RESMA', 'estimated_unit_price' => 25.5]],
+    ]));
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.items.compare', $notice->uuid))
+        ->assertOk()
+        ->assertSee('O sistema de origem não foi informado pelo PNCP')
+        ->assertSee('Sistema X');
+});
+
 it('shows a change in the edital data even when the items are the same', function () {
     $company = Company::factory()->create();
     app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
