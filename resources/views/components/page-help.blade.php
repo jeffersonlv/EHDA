@@ -14,7 +14,7 @@
 @endphp
 @if ($help)
     <div x-data="pageHelp" x-on:keydown.escape.window="close" class="inline-flex shrink-0">
-        <button type="button" x-ref="trigger" x-on:click="show" :aria-expanded="expanded" aria-haspopup="dialog" aria-controls="page-help-{{ $page }}" title="{{ __('help.button') }}" class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface text-sm font-semibold italic text-brand-700 hover:bg-surface-alt focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+        <button type="button" x-ref="trigger" x-on:click="show" :aria-expanded="expanded" aria-haspopup="dialog" aria-controls="page-help-{{ $page }}" title="{{ __('help.button') }}" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-sm sm:h-7 sm:w-7 font-semibold italic text-brand-700 hover:bg-surface-alt focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
             <span aria-hidden="true">i</span>
             <span class="sr-only">{{ __('help.button') }}</span>
         </button>
