@@ -194,6 +194,10 @@
         .rtable td[colspan]::before { content: none; }
         .rtable .cell-actions { @apply w-full whitespace-normal text-left; }
         .rtable .cell-actions > div { @apply flex-wrap; }
+        /* Linha agrupada (ex.: orçamentos): preço, prazo e frete lado a lado, cada um com rótulo acima do valor. */
+        .rtable tr.rtable-row-grouped { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 0.75rem; }
+        .rtable tr.rtable-row-grouped > td { grid-column: 1 / -1; }
+        .rtable tr.rtable-row-grouped > td.cell-group { grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
     }
     /* Tabelas largas (fornecedores, documentações) viram cards também no tablet (Resp12/Resp20). */
     @media (min-width: 600px) and (max-width: 1023px) {

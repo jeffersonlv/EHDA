@@ -116,7 +116,7 @@
                 <tbody>
                     @foreach ($quotes as $quote)
                         @php $waiting = $quote->waitingDays($company); @endphp
-                        <tr @class(['row-pending' => ! $quote->isAnswered()])>
+                        <tr @class(['row-pending' => ! $quote->isAnswered(), 'rtable-row-grouped'])>
                             <td data-label="{{ __('quotes.columns.product') }}" class="cell-main">
                                 <span class="flex min-w-0 flex-col">
                                     <a href="{{ route('quotes.show', $quote) }}" class="link link-touch font-medium">{{ $quote->product->name }}</a>
@@ -140,9 +140,9 @@
                                     @endif
                                 </span>
                             </td>
-                            <td data-label="{{ __('quotes.columns.price') }}"><x-quotes.money :value="$quote->price" /></td>
-                            <td data-label="{{ __('quotes.columns.lead_time') }}" class="whitespace-nowrap tabular-nums">{{ $quote->lead_time_days === null ? __('app.common.none') : trans_choice('quotes.days', $quote->lead_time_days, ['count' => $quote->lead_time_days]) }}</td>
-                            <td data-label="{{ __('quotes.columns.freight') }}"><x-quotes.freight :quote="$quote" /></td>
+                            <td data-label="{{ __('quotes.columns.price') }}" class="cell-group"><x-quotes.money :value="$quote->price" /></td>
+                            <td data-label="{{ __('quotes.columns.lead_time') }}" class="cell-group whitespace-nowrap tabular-nums">{{ $quote->lead_time_days === null ? __('app.common.none') : trans_choice('quotes.days', $quote->lead_time_days, ['count' => $quote->lead_time_days]) }}</td>
+                            <td data-label="{{ __('quotes.columns.freight') }}" class="cell-group"><x-quotes.freight :quote="$quote" /></td>
                             <td data-label="{{ __('quotes.columns.answered') }}">
                                 @if ($quote->answered_at)
                                     <span class="flex min-w-0 flex-col">
