@@ -82,6 +82,7 @@ return [
         'notice_title' => 'Dados da licitação',
         'items_title' => 'Itens',
         'empty' => '—',
+        'source_unknown' => 'O sistema de origem não foi informado pelo PNCP',
         'notice_fields' => [
             'object' => 'Objeto',
             'org_name' => 'Órgão',
