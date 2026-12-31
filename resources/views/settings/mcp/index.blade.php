@@ -180,6 +180,7 @@
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-secondary">{{ __('mcp.screen.revoke') }}</button>
+                                                @include('components.confirm-dialog')
                                             </form>
                                         @endif
                                     </td>

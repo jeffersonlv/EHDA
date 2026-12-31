@@ -79,6 +79,7 @@ return [
         'delete' => 'Excluir',
         'export' => 'Exportar',
         'cancel' => 'Cancelar',
+        'confirm' => 'Confirmar',
         'close' => 'Fechar',
         'save' => 'Salvar',
         'search' => 'Buscar',

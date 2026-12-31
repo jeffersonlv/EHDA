@@ -5,4 +5,5 @@
         @method($method)
     @endif
     {{ $slot }}
+    @include('components.confirm-dialog')
 </form>

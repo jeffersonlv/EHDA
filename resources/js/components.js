@@ -29,11 +29,28 @@ export const undoToast = () => ({
 });
 
 // Confirmação antes de enviar formulários destrutivos (texto em data-confirm).
+// Abre um diálogo na própria página (no lugar do window.confirm): o envio só segue se o usuário confirmar.
 export const confirmSubmit = () => ({
+    asking: false,
+    confirmed: false,
+    message: '',
     ask(event) {
-        if (!window.confirm(this.$root.dataset.confirm)) {
-            event.preventDefault();
+        if (this.confirmed) {
+            this.confirmed = false;
+            return;
         }
+        event.preventDefault();
+        this.message = this.$root.dataset.confirm;
+        this.asking = true;
+        this.$nextTick(() => this.$refs.accept?.focus());
+    },
+    accept() {
+        this.asking = false;
+        this.confirmed = true;
+        this.$root.requestSubmit();
+    },
+    cancel() {
+        this.asking = false;
     },
 });
 

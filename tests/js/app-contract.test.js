@@ -78,16 +78,39 @@ describe('userMenu', () => {
 });
 
 describe('confirmSubmit', () => {
-    it('cancels the submit when the user does not confirm', () => {
-        globalThis.window = { confirm: vi.fn(() => false) };
+    it('stops the submit and asks in the page, without window.confirm', () => {
         const form = mount(confirmSubmit, { dataset: { confirm: 'Excluir?' } });
         const event = { preventDefault: vi.fn() };
 
         form.ask(event);
-        expect(window.confirm).toHaveBeenCalledWith('Excluir?');
         expect(event.preventDefault).toHaveBeenCalled();
+        expect(form.asking).toBe(true);
+        expect(form.message).toBe('Excluir?');
+    });
 
-        delete globalThis.window;
+    it('sends the form again only after the user accepts', () => {
+        const form = mount(confirmSubmit, { dataset: { confirm: 'Excluir?' } });
+        form.$root.requestSubmit = vi.fn();
+        form.ask({ preventDefault: vi.fn() });
+
+        form.accept();
+        expect(form.asking).toBe(false);
+        expect(form.$root.requestSubmit).toHaveBeenCalledTimes(1);
+
+        const second = { preventDefault: vi.fn() };
+        form.ask(second);
+        expect(second.preventDefault).not.toHaveBeenCalled();
+        expect(form.confirmed).toBe(false);
+    });
+
+    it('closes without sending when the user cancels', () => {
+        const form = mount(confirmSubmit, { dataset: { confirm: 'Excluir?' } });
+        form.$root.requestSubmit = vi.fn();
+        form.ask({ preventDefault: vi.fn() });
+
+        form.cancel();
+        expect(form.asking).toBe(false);
+        expect(form.$root.requestSubmit).not.toHaveBeenCalled();
     });
 });
 
