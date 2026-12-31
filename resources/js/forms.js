@@ -204,13 +204,29 @@ const restoreAll = () => {
     });
 };
 
+// Filtro de lista (GET): enquanto a página nova chega, a tabela da lista (data-list) fica esmaecida
+// com aria-busy. A troca da página remove o estado; o pageshow limpa se o usuário voltar pelo histórico.
+const onListFilterSubmit = (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.method !== 'get') {
+        return;
+    }
+    document.querySelector('[data-list]')?.setAttribute('aria-busy', 'true');
+};
+
+const clearListBusy = () => {
+    document.querySelectorAll('[data-list][aria-busy="true"]').forEach((list) => list.removeAttribute('aria-busy'));
+};
+
 export const initFormGuards = () => {
     document.addEventListener('submit', onSubmit);
+    document.addEventListener('submit', onListFilterSubmit);
     document.addEventListener('input', onChange);
     document.addEventListener('change', onChange);
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
             document.querySelectorAll('form[data-busy="1"]').forEach(unlock);
+            clearListBusy();
         }
     });
     reconcilePending();

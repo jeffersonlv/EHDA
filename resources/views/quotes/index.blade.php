@@ -99,7 +99,7 @@
                 </x-empty-state>
             @endif
         @else
-            <table class="rtable rtable-wide rtable-tight">
+            <table class="rtable rtable-wide rtable-tight" data-list>
                 <thead>
                     <tr>
                         <th scope="col">{{ __('quotes.columns.product') }}</th>

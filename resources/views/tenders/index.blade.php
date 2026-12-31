@@ -141,7 +141,7 @@
                 <p class="text-sm text-ink-muted">{{ __('tenders.board.footer', ['total' => $boardTotal, 'limit' => $boardLimit]) }}</p>
             </div>
         @else
-            <table class="rtable rtable-wide">
+            <table class="rtable rtable-wide" data-list>
                 <thead>
                     <tr>
                         <th scope="col">{{ __('tenders.columns.number') }}</th>
