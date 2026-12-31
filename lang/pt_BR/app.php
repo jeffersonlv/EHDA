@@ -119,6 +119,7 @@ return [
         'not_trashed' => 'Este cadastro já não está apagado.',
     ],
     'ux' => [
+        'breadcrumbs' => 'Você está em',
         'busy' => 'Salvando…',
         'inline_error' => 'Não foi possível enviar agora. Confira a conexão e tente de novo; o que você digitou foi mantido.',
         'draft_restored' => 'Recuperamos o que você tinha digitado. Confira e salve de novo.',

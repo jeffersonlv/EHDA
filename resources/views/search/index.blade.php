@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('search.title')">
-    <x-page-header :title="__('search.title')" />
+    <x-page-header :title="__('search.title')" :breadcrumbs="[['label' => __('app.nav.dashboard_short'), 'url' => route('dashboard')], ['label' => __('search.title')]]" />
 
     <form method="get" action="{{ route('search.index') }}" role="search" class="flex flex-col gap-2 sm:flex-row" aria-label="{{ __('search.label') }}">
         <label for="search-q" class="sr-only">{{ __('search.placeholder') }}</label>

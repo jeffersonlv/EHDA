@@ -32,13 +32,8 @@
     $segmentNames = $linkedProducts->pluck('segment')->filter()->unique('id')->sortBy('name')->pluck('name');
 @endphp
 <x-layouts.app :title="$title">
-    <nav aria-label="{{ __('suppliers.title') }}" class="-mb-3 min-w-0 text-sm text-ink-muted [overflow-wrap:anywhere]">
-        <a href="{{ route('suppliers.index') }}" class="link link-touch">{{ __('suppliers.title') }}</a>
-        <span aria-hidden="true"> / </span>
-        <span aria-current="page">{{ $title }}</span>
-    </nav>
 
-    <x-page-header help="suppliers_show" :title="$title" :subtitle="$editing
+    <x-page-header help="suppliers_show" :title="$title" :breadcrumbs="[['label' => __('suppliers.title'), 'url' => route('suppliers.index')], ['label' => $title]]" :subtitle="$editing
         ? __('suppliers.registered_at', ['date' => $supplier->created_at->timezone(auth()->user()->company->timezone())->format(__('app.formats.date'))])
         : __('app.common.required_hint')">
         @if ($canSave)
