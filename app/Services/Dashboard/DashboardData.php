@@ -63,6 +63,7 @@ class DashboardData
             [$sessions, $pending, $rows] = $this->tenders($user, $today, $see(Module::PublicBodies));
             $cards[] = $sessions;
             $cards[] = $pending;
+            $cards[] = $this->tenderIntake($today);
             $alerts = $alerts->concat($rows);
         }
 
@@ -206,14 +207,24 @@ class DashboardData
      */
     private function quoteTrend(CarbonImmutable $today): array
     {
+        return $this->dailyTrend(Quote::query(), 'requested_at', $today);
+    }
+
+    /**
+     * Tendência diária de um model da empresa (coluna de data): sparkline de 14 dias e variação semanal.
+     *
+     * @return array{polyline: string, current: int, previous: int, change: ?int}
+     */
+    private function dailyTrend(Builder $query, string $column, CarbonImmutable $today): array
+    {
         $days = 14;
         $from = $today->subDays($days - 1)->toDateString();
 
-        $counts = Quote::query()
-            ->where('requested_at', '>=', $from)
-            ->where('requested_at', '<', $today->addDay()->toDateString())
-            ->selectRaw('requested_at as day, count(*) as total')
-            ->groupBy('requested_at')
+        $counts = $query
+            ->where($column, '>=', $from)
+            ->where($column, '<', $today->addDay()->toDateString())
+            ->selectRaw("DATE({$column}) as day, count(*) as total")
+            ->groupBy('day')
             ->get()
             ->mapWithKeys(fn ($row) => [substr((string) $row->day, 0, 10) => (int) $row->total]);
 
@@ -238,6 +249,21 @@ class DashboardData
             'current' => $current,
             'previous' => $previous,
             'change' => $previous > 0 ? (int) round(($current - $previous) / $previous * 100) : null,
+        ];
+    }
+
+    /**
+     * Editais cadastrados na última semana (contagem) com a tendência de 14 dias. Só contagem; empresa pelo escopo do model.
+     *
+     * @return array<string, mixed>
+     */
+    private function tenderIntake(CarbonImmutable $today): array
+    {
+        $trend = $this->dailyTrend(Tender::query(), 'created_at', $today);
+
+        return [
+            'key' => 'tenders_created', 'label' => __('dashboard.cards.tenders_created'), 'value' => $trend['current'], 'tone' => 'neutral',
+            'hint' => __('dashboard.cards.tenders_created_hint'), 'href' => route('tenders.index'), 'trend' => $trend,
         ];
     }
 

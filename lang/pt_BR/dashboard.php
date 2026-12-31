@@ -16,6 +16,8 @@ return [
         'new' => 'Sem solicitações na semana anterior',
     ],
     'cards' => [
+        'tenders_created' => 'Editais cadastrados (7 dias)',
+        'tenders_created_hint' => 'Comparado com os 7 dias anteriores, no gráfico de 14 dias.',
         'sessions' => 'Sessões nos próximos 7 dias',
         'sessions_next' => 'Próxima: :date às :time',
         'sessions_none' => 'Nenhuma sessão agendada',

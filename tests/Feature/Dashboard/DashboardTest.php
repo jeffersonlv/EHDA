@@ -197,7 +197,7 @@ it('never shows purchase values, freight or margins, for Operator, Manager or Ad
     expect($withoutSaleValues)->not->toMatch('/R\$\s*\d/');
 })->with(['operator', 'manager', 'admin']);
 
-it('keeps the number of queries constant between 1 and 60 records per source and under 19 (12 do painel + 4 das análises + 1 do menu de módulo adicional + 1 da tendência de orçamentos no sparkline, ADR-0024)', function () {
+it('keeps the number of queries constant between 1 and 60 records per source and under 20 (12 do painel + 4 das análises + 1 do menu de módulo adicional + 1 da tendência de orçamentos + 1 da tendência de editais cadastrados, ADR-0024)', function () {
     $small = Company::factory()->create();
     $large = Company::factory()->create();
     dashWorld($small, 1, 'S');
@@ -216,7 +216,7 @@ it('keeps the number of queries constant between 1 and 60 records per source and
     $one = $count($small);
     $many = $count($large);
 
-    expect($one)->toBeLessThanOrEqual(18)->and($many)->toBe($one);
+    expect($one)->toBeLessThanOrEqual(19)->and($many)->toBe($one);
 });
 
 it('shows the menu badges equal to the cards without repeating the counts', function () {
