@@ -120,6 +120,12 @@ return [
     ],
     'ux' => [
         'notifications' => 'Avisos',
+        'unread_count' => '{0} Nenhum aviso não lido|{1} :count aviso não lido|[2,*] :count avisos não lidos',
+        'mark_read' => 'Marcar como lido',
+        'mark_unread' => 'Marcar como não lido',
+        'read' => 'Lido',
+        'marked_read' => ':count aviso(s) marcado(s) como lido(s).',
+        'marked_unread' => ':count aviso(s) marcado(s) como não lido(s).',
         'notification_kind' => 'Tipo de aviso',
         'all_kinds' => 'Todos os tipos',
         'kinds' => [

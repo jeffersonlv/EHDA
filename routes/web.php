@@ -78,6 +78,7 @@ Route::middleware(['auth', 'company'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/busca', GlobalSearchController::class)->name('search.index');
     Route::get('/avisos', NotificationsController::class)->name('notifications.index');
+    Route::post('/avisos/lidos', [NotificationsController::class, 'mark'])->name('notifications.mark');
 
     // Próximos módulos (um arquivo de rotas por módulo, carregado em bootstrap/app.php):
     // Route::scopeBindings()->group(function () {

@@ -30,6 +30,7 @@ class EnforceImpersonation
         'search.index',
         // Central de avisos: lista de atenção dos módulos de negócio (leitura).
         'notifications.index',
+        // (a marcação de leitura é escrita e continua negada no acesso de suporte)
         'tenders.*',
         // Licitações abertas (ADR-0023): consulta, detalhe e fragmento de itens permitidos no acesso de suporte; importação e pedido de itens (escrita) não estão aqui.
         'public-notices.index',
