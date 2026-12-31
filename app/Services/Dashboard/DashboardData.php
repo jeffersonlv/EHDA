@@ -186,6 +186,7 @@ class DashboardData
             'key' => 'quotes', 'label' => __('dashboard.cards.quotes'), 'value' => $total, 'tone' => $staleTotal > 0 ? 'warning' : 'neutral',
             'hint' => $staleTotal > 0 ? trans_choice('dashboard.cards.quotes_stale', $staleTotal, ['count' => $staleTotal, 'days' => self::QUOTE_STALE_DAYS]) : __('dashboard.cards.quotes_ok'),
             'href' => route('quotes.index', ['tab' => 'awaiting']),
+            'trend' => $this->quoteTrend($today),
         ];
 
         $alerts = $rows->filter(fn (Quote $q) => $q->requested_at->toDateString() < $stale)->map(function (Quote $quote) use ($today) {
@@ -195,6 +196,49 @@ class DashboardData
         });
 
         return [$card, $alerts->values()];
+    }
+
+    /**
+     * Tendência das solicitações de orçamento nos últimos 14 dias: pontos do sparkline (SVG, viewBox 84x28)
+     * e variação da última semana (7 dias) contra a anterior. Só contagens; a empresa vem do escopo do model.
+     *
+     * @return array{polyline: string, current: int, previous: int, change: ?int}
+     */
+    private function quoteTrend(CarbonImmutable $today): array
+    {
+        $days = 14;
+        $from = $today->subDays($days - 1)->toDateString();
+
+        $counts = Quote::query()
+            ->where('requested_at', '>=', $from)
+            ->where('requested_at', '<', $today->addDay()->toDateString())
+            ->selectRaw('requested_at as day, count(*) as total')
+            ->groupBy('requested_at')
+            ->get()
+            ->mapWithKeys(fn ($row) => [substr((string) $row->day, 0, 10) => (int) $row->total]);
+
+        $values = [];
+        for ($i = 0; $i < $days; $i++) {
+            $values[] = $counts[$today->subDays($days - 1 - $i)->toDateString()] ?? 0;
+        }
+
+        $max = max(1, ...$values);
+        $points = [];
+        foreach ($values as $i => $value) {
+            $x = round($i * 84 / ($days - 1), 1);
+            $y = round(26 - ($value / $max) * 24, 1);
+            $points[] = $x.','.$y;
+        }
+
+        $previous = array_sum(array_slice($values, 0, 7));
+        $current = array_sum(array_slice($values, 7));
+
+        return [
+            'polyline' => implode(' ', $points),
+            'current' => $current,
+            'previous' => $previous,
+            'change' => $previous > 0 ? (int) round(($current - $previous) / $previous * 100) : null,
+        ];
     }
 
     /**

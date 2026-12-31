@@ -8,6 +8,13 @@ return [
     'month_filter' => 'Mês dos empenhos',
     'month_current' => 'Mês atual',
 
+    'trend' => [
+        'label' => 'Solicitações nos últimos 14 dias',
+        'up' => '+:percent% em 7 dias',
+        'down' => ':percent% em 7 dias',
+        'flat' => 'Sem mudança em 7 dias',
+        'new' => 'Sem solicitações na semana anterior',
+    ],
     'cards' => [
         'sessions' => 'Sessões nos próximos 7 dias',
         'sessions_next' => 'Próxima: :date às :time',

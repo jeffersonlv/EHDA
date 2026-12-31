@@ -197,7 +197,7 @@ it('never shows purchase values, freight or margins, for Operator, Manager or Ad
     expect($withoutSaleValues)->not->toMatch('/R\$\s*\d/');
 })->with(['operator', 'manager', 'admin']);
 
-it('keeps the number of queries constant between 1 and 60 records per source and under 17 (12 do painel + 4 das análises + 1 do menu de módulo adicional, ADR-0024)', function () {
+it('keeps the number of queries constant between 1 and 60 records per source and under 19 (12 do painel + 4 das análises + 1 do menu de módulo adicional + 1 da tendência de orçamentos no sparkline, ADR-0024)', function () {
     $small = Company::factory()->create();
     $large = Company::factory()->create();
     dashWorld($small, 1, 'S');
@@ -216,7 +216,7 @@ it('keeps the number of queries constant between 1 and 60 records per source and
     $one = $count($small);
     $many = $count($large);
 
-    expect($one)->toBeLessThanOrEqual(17)->and($many)->toBe($one);
+    expect($one)->toBeLessThanOrEqual(18)->and($many)->toBe($one);
 });
 
 it('shows the menu badges equal to the cards without repeating the counts', function () {
@@ -406,4 +406,13 @@ it('filters the commitments card by the chosen month and defaults to the current
         $html = $this->actingAs($admin)->get(route('dashboard', ['mes' => $bad]))->assertOk()->getContent();
         expect(cardValue($html, 'commitments'))->toBe(2);
     }
+});
+
+it('shows the quote trend sparkline on the quotes card, built from the own company only', function () {
+    $company = Company::factory()->create();
+    dashWorld($company, 2, 'T');
+    $html = test()->actingAs(companyAdminFor($company))->get(route('dashboard'))->assertOk()->getContent();
+
+    expect($html)->toContain('aria-label="Solicitações nos últimos 14 dias"')
+        ->and($html)->toMatch('/<polyline points="[0-9.]+,[0-9.]+ /');
 });
