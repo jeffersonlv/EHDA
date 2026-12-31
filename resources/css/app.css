@@ -201,6 +201,8 @@
         .rtable tr.rtable-row-grouped > td { grid-column: 1 / -1; }
         .rtable tr.rtable-row-grouped > td.cell-group { grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
     }
+    /* Desktop: o cabeçalho da tabela fica visível ao rolar a lista (sem fixar a barra da página). */
+    @media (min-width: 1024px) { .rtable thead th { @apply sticky top-0 z-[1]; } }
     /* Tabelas largas (fornecedores, documentações) viram cards também no tablet (Resp12/Resp20). */
     @media (min-width: 600px) and (max-width: 1023px) {
         .rtable-wide, .rtable-wide tbody, .rtable-wide tr, .rtable-wide td { display: block; width: 100%; }

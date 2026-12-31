@@ -115,11 +115,11 @@ it('renders a generic error page without inline styles or stack traces', functio
     [403, 'Acesso negado'],
     [419, 'Página expirada'],
     [429, 'Muitas tentativas'],
-    [500, 'Erro no servidor'],
+    [500, 'Não foi possível concluir agora'],
     [503, 'Em manutenção'],
     [405, 'Ação não permitida'],
     [410, 'Não foi possível concluir'],
-    [502, 'Erro no servidor'],
+    [502, 'Não foi possível concluir agora'],
 ]);
 
 it('answers 405 with the generic pt-BR error page (SEC-08)', function () {

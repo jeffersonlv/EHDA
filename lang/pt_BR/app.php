@@ -133,9 +133,9 @@ return [
         '419' => 'Página expirada. Sua sessão terminou por segurança: entre de novo para continuar.',
         '405' => 'Ação não permitida nesta página.',
         '4xx' => 'Não foi possível concluir a solicitação.',
-        '5xx' => 'Erro no servidor',
+        '5xx' => 'Não foi possível concluir agora. Tente de novo em instantes.',
         '429' => 'Muitas tentativas. Aguarde um pouco.',
-        '500' => 'Erro no servidor',
+        '500' => 'Não foi possível concluir agora. Tente de novo em instantes.',
         '503' => 'Em manutenção. Volte em instantes.',
     ],
 

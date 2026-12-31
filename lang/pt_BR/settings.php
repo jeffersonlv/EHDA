@@ -302,7 +302,7 @@ return [
             'auth_login' => 'Entrou no sistema',
             'auth_login_failed' => 'Tentativa de entrada recusada',
             'auth_logout' => 'Saiu do sistema',
-            'auth_password_change_failed' => 'Falha ao trocar a senha',
+            'auth_password_change_failed' => 'Não foi possível trocar a senha. Tente de novo.',
             'auth_password_reset' => 'Redefiniu a senha',
             'auth_remember_expired' => 'Sessão lembrada expirou',
             'auth_temporary_password_expired' => 'Senha provisória expirou',
