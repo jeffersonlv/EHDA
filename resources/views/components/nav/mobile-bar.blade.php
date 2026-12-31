@@ -5,6 +5,9 @@
         <button type="button" class="icon-btn" x-on:click="toggle" x-bind:aria-expanded="expanded" aria-expanded="false" aria-controls="gaveta" aria-label="{{ __('app.nav.open_menu') }}">
             <x-icon name="menu" :size="18" />
         </button>
+        <a href="{{ route('search.index') }}" class="icon-btn" aria-label="{{ __('search.title') }}">
+            <x-icon name="search" :size="18" />
+        </a>
         <a href="{{ $user->homeRoute() }}" class="mr-auto flex min-h-touch items-center rounded-md pl-1">
             <x-logo />
         </a>

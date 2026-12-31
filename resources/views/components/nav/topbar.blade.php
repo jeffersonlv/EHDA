@@ -9,7 +9,12 @@
         <strong class="min-w-0 break-words text-[0.84375rem] font-semibold leading-snug text-ink">{{ $contextName }}</strong>
     </div>
 
-    <div x-data="userMenu" x-on:keydown.escape.window="close" x-on:click.outside="close" class="relative ml-auto shrink-0">
+    <form method="get" action="{{ route('search.index') }}" role="search" class="ml-auto flex w-72 shrink-0 items-center gap-2 xl:w-96">
+        <label for="topbar-search" class="sr-only">{{ __('search.placeholder') }}</label>
+        <input id="topbar-search" type="search" name="q" class="input min-h-0 py-1.5 text-sm" placeholder="{{ __('search.placeholder') }}">
+    </form>
+
+    <div x-data="userMenu" x-on:keydown.escape.window="close" x-on:click.outside="close" class="relative shrink-0">
         <button type="button" x-ref="trigger" x-on:click="toggle" x-bind:aria-expanded="expanded" aria-expanded="false" aria-haspopup="true" aria-controls="menu-conta"
                 class="flex min-h-touch items-center gap-2.5 rounded-lg border border-line bg-surface py-1.5 pl-1.5 pr-2.5 hover:bg-surface-alt">
             <span class="avatar h-[1.875rem] w-[1.875rem]" aria-hidden="true">{{ $user->initials() }}</span>

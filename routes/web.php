@@ -7,6 +7,7 @@ use App\Http\Controllers\Account\PushSubscriptionController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Oauth\OauthAuthorizeController;
 use Illuminate\Support\Facades\Route;
@@ -74,6 +75,7 @@ Route::middleware(['signed', 'throttle:digest-unsubscribe'])->group(function () 
 
 Route::middleware(['auth', 'company'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/busca', GlobalSearchController::class)->name('search.index');
 
     // Próximos módulos (um arquivo de rotas por módulo, carregado em bootstrap/app.php):
     // Route::scopeBindings()->group(function () {

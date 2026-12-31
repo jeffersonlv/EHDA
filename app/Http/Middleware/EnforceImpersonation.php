@@ -26,6 +26,8 @@ class EnforceImpersonation
     public const ALLOWED = [
         'home',
         'dashboard',
+        // Busca global: só lê os módulos de negócio (cada um pela sua policy), por isso fica liberada no acesso de suporte.
+        'search.index',
         'tenders.*',
         // Licitações abertas (ADR-0023): consulta, detalhe e fragmento de itens permitidos no acesso de suporte; importação e pedido de itens (escrita) não estão aqui.
         'public-notices.index',
