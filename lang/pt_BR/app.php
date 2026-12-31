@@ -119,6 +119,16 @@ return [
         'not_trashed' => 'Este cadastro já não está apagado.',
     ],
     'ux' => [
+        'notifications' => 'Avisos',
+        'notification_kind' => 'Tipo de aviso',
+        'all_kinds' => 'Todos os tipos',
+        'kinds' => [
+            'pending' => 'Editais pendentes de resultado',
+            'session' => 'Sessões de editais',
+            'quote' => 'Orçamentos sem resposta',
+            'document' => 'Documentos',
+            'purchase' => 'Entregas atrasadas ou próximas',
+        ],
         'breadcrumbs' => 'Você está em',
         'busy' => 'Salvando…',
         'inline_error' => 'Não foi possível enviar agora. Confira a conexão e tente de novo; o que você digitou foi mantido.',

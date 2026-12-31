@@ -48,7 +48,7 @@ class DashboardData
      * @param  CarbonImmutable|null  $commitmentsMonth  qualquer dia do mês dos empenhos (null = mês corrente da empresa)
      * @return array{today: CarbonImmutable, cards: list<array<string, mixed>>, alerts: list<array<string, mixed>>}
      */
-    public function for(User $user, ?array $onlyKinds = null, ?CarbonImmutable $commitmentsMonth = null): array
+    public function for(User $user, ?array $onlyKinds = null, ?CarbonImmutable $commitmentsMonth = null, bool $limitPerKind = true): array
     {
         $company = $user->company;
         $today = $company->today();
@@ -90,7 +90,7 @@ class DashboardData
             $alerts = $alerts->filter(fn (array $alert) => in_array($alert['kind'], $onlyKinds, true));
         }
 
-        $alerts = $alerts->sortBy([['rank', 'asc'], ['date', 'asc']])->groupBy('kind')->flatMap(fn ($group) => $group->take(self::PER_KIND))
+        $alerts = $alerts->sortBy([['rank', 'asc'], ['date', 'asc']])->groupBy('kind')->flatMap(fn ($group) => $limitPerKind ? $group->take(self::PER_KIND) : $group)
             ->sortBy([['rank', 'asc'], ['date', 'asc']])->take(self::ALERT_LIMIT)->values()->all();
 
         return ['today' => $today, 'cards' => $cards, 'alerts' => $alerts];

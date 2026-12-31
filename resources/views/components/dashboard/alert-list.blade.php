@@ -28,5 +28,8 @@
                 @endforeach
             </tbody>
         </table>
+        <div class="border-t border-line-soft px-4 py-2 sm:px-5">
+            <a href="{{ route('notifications.index') }}" class="link link-touch">{{ __('app.ux.notifications') }}<span class="sr-only"> {{ __('dashboard.attention.title') }}</span></a>
+        </div>
     @endif
 </section>
