@@ -28,6 +28,33 @@ export const undoToast = () => ({
     },
 });
 
+// Ordenação de tabela por coluna (desktop). Cada célula ordenável traz data-sort-value quando o texto
+// não serve (valor, data ISO); senão usa o texto visível. Ordena só as linhas no navegador.
+const sortCellValue = (row, index) => {
+    const cell = row.cells[index];
+    return cell ? (cell.dataset.sortValue ?? cell.textContent.trim()) : '';
+};
+
+export const sortableTable = () => ({
+    sortKey: null,
+    sortDir: 'asc',
+    sort(th) {
+        const index = [...th.parentElement.children].indexOf(th);
+        const dir = this.sortKey === index && this.sortDir === 'asc' ? 'desc' : 'asc';
+        const body = this.$root.tBodies[0];
+        const rows = [...body.rows];
+        rows.sort((a, b) => {
+            const result = sortCellValue(a, index).localeCompare(sortCellValue(b, index), 'pt-BR', { numeric: true, sensitivity: 'base' });
+            return dir === 'asc' ? result : -result;
+        });
+        rows.forEach((row) => body.appendChild(row));
+        this.sortKey = index;
+        this.sortDir = dir;
+        [...th.parentElement.children].forEach((header) => header.removeAttribute('aria-sort'));
+        th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+    },
+});
+
 // Confirmação antes de enviar formulários destrutivos (texto em data-confirm).
 // Abre um diálogo na própria página (no lugar do window.confirm): o envio só segue se o usuário confirmar.
 export const confirmSubmit = () => ({

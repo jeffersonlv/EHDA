@@ -99,15 +99,15 @@
                 </x-empty-state>
             @endif
         @else
-            <table class="rtable rtable-wide rtable-tight" data-list>
+            <table class="rtable rtable-wide rtable-tight" data-list x-data="sortableTable">
                 <thead>
                     <tr>
-                        <th scope="col">{{ __('quotes.columns.product') }}</th>
-                        <th scope="col">{{ __('quotes.columns.supplier') }}</th>
-                        <th scope="col">{{ __('quotes.columns.requested') }}</th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('quotes.columns.product') }}</button></th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('quotes.columns.supplier') }}</button></th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('quotes.columns.requested') }}</button></th>
                         <th scope="col">{{ __('quotes.columns.status') }}</th>
-                        <th scope="col">{{ __('quotes.columns.price') }}</th>
-                        <th scope="col">{{ __('quotes.columns.lead_time') }}</th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('quotes.columns.price') }}</button></th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('quotes.columns.lead_time') }}</button></th>
                         <th scope="col">{{ __('quotes.columns.freight') }}</th>
                         <th scope="col">{{ __('quotes.columns.answered') }}</th>
                         <th scope="col"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
@@ -131,7 +131,7 @@
                                     @endif
                                 </span>
                             </td>
-                            <td data-label="{{ __('quotes.columns.requested') }}" class="whitespace-nowrap tabular-nums">{{ $quote->requested_at->format(__('app.formats.date')) }}</td>
+                            <td data-label="{{ __('quotes.columns.requested') }}" data-sort-value="{{ $quote->requested_at->format('Y-m-d') }}" class="whitespace-nowrap tabular-nums">{{ $quote->requested_at->format(__('app.formats.date')) }}</td>
                             <td data-label="{{ __('quotes.columns.status') }}">
                                 <span class="flex min-w-0 flex-col items-start gap-1">
                                     <x-quotes.status-badge :quote="$quote" />
@@ -140,8 +140,8 @@
                                     @endif
                                 </span>
                             </td>
-                            <td data-label="{{ __('quotes.columns.price') }}" class="cell-group"><x-quotes.money :value="$quote->price" /></td>
-                            <td data-label="{{ __('quotes.columns.lead_time') }}" class="cell-group whitespace-nowrap tabular-nums">{{ $quote->lead_time_days === null ? __('app.common.none') : trans_choice('quotes.days', $quote->lead_time_days, ['count' => $quote->lead_time_days]) }}</td>
+                            <td data-label="{{ __('quotes.columns.price') }}" data-sort-value="{{ $quote->price ?? '' }}" class="cell-group"><x-quotes.money :value="$quote->price" /></td>
+                            <td data-label="{{ __('quotes.columns.lead_time') }}" data-sort-value="{{ $quote->lead_time_days ?? '' }}" class="cell-group whitespace-nowrap tabular-nums">{{ $quote->lead_time_days === null ? __('app.common.none') : trans_choice('quotes.days', $quote->lead_time_days, ['count' => $quote->lead_time_days]) }}</td>
                             <td data-label="{{ __('quotes.columns.freight') }}" class="cell-group"><x-quotes.freight :quote="$quote" /></td>
                             <td data-label="{{ __('quotes.columns.answered') }}">
                                 @if ($quote->answered_at)
