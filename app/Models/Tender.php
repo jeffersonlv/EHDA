@@ -136,6 +136,23 @@ class Tender extends Model implements GuardsDeletion
     }
 
     /**
+     * Prazo até a sessão (ou há quanto tempo ela terminou): em dias, ou em horas abaixo de 1 dia.
+     *
+     * @return array{passed: bool, unit: 'days'|'hours', amount: int}
+     */
+    public function sessionCountdown(?CarbonImmutable $now = null): array
+    {
+        $seconds = $this->session_at->getTimestamp() - ($now ?? CarbonImmutable::now('UTC'))->getTimestamp();
+        $elapsed = abs($seconds);
+
+        return [
+            'passed' => $seconds <= 0,
+            'unit' => $elapsed >= 86400 ? 'days' : 'hours',
+            'amount' => $elapsed >= 86400 ? intdiv($elapsed, 86400) : intdiv($elapsed, 3600),
+        ];
+    }
+
+    /**
      * Selo "Impugnado" (P3): lost e todos os itens challenged. Usa as contagens de
      * withResultCounts() quando carregadas.
      */

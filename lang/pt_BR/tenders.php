@@ -99,6 +99,16 @@ return [
         'without_result' => '{1} 1 item sem resultado|[2,*] :count itens sem resultado',
         'no_items' => 'Sem itens',
         'session_on' => 'Sessão em :date',
+        'countdown' => [
+            'ended' => [
+                'days' => '{1} terminou há 1 dia|[2,*] terminou há :count dias',
+                'hours' => '{0} terminou há menos de 1 hora|{1} terminou há 1 hora|[2,*] terminou há :count horas',
+            ],
+            'ending' => [
+                'days' => '{1} encerra em 1 dia|[2,*] encerra em :count dias',
+                'hours' => '{0} encerra em menos de 1 hora|{1} encerra em 1 hora|[2,*] encerra em :count horas',
+            ],
+        ],
         'won_of' => 'Venceu :won de :total itens',
         'all_challenged' => '{1} 1 item impugnado|[2,*] :count itens impugnados',
         'informed_of' => ':informed de :total itens com resultado',
