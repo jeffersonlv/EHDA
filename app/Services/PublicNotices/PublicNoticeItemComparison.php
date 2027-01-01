@@ -17,7 +17,7 @@ class PublicNoticeItemComparison
 
     /** Campos do edital comparados com o PNCP (ADR-0025). Valores são comparados já formatados para a tela. */
     private const NOTICE_FIELDS = [
-        'object', 'org_name', 'unit_code', 'unit_name', 'uf', 'municipality', 'modality_name', 'dispute_mode_name',
+        'object', 'additional_information', 'org_name', 'unit_code', 'unit_name', 'uf', 'municipality', 'modality_name', 'dispute_mode_name',
         'number', 'estimated_value', 'proposals_open_at', 'proposals_close_at', 'situation', 'source_system', 'source_url',
     ];
 

@@ -4,6 +4,7 @@ use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
 use App\Models\Pncp\PublicNoticeItem;
 use App\Services\Addons\ModuleActivation;
+use App\Services\Pncp\PncpRecordMapper;
 use App\Services\Pncp\PncpSyncRunner;
 use App\Services\PublicNotices\PublicNoticeItemComparison;
 use Carbon\CarbonImmutable;
@@ -270,6 +271,25 @@ it('offers the compare button on the notice screen, not on the item choice scree
         ->assertDontSee($compareUrl);
 });
 
+it('does not wait between PNCP calls when the user asks for the comparison', function () {
+    config(['pncp.http.min_interval_seconds' => 5]);
+    $notice = comparableNotice();
+    Http::swap(new Factory);
+    Http::fake(function (Request $request) {
+        if (str_contains($request->url(), '/consulta/v1/orgaos/')) {
+            return Http::response(liveCompra(1));
+        }
+
+        return Http::response([['numeroItem' => 1, 'descricao' => 'Papel A4', 'quantidade' => 12, 'unidadeMedida' => 'RESMA', 'valorUnitarioEstimado' => 26]]);
+    });
+
+    $started = microtime(true);
+    $live = app(PncpSyncRunner::class)->liveSnapshot($notice->fresh(), CarbonImmutable::now()->addSeconds(25));
+
+    expect($live)->not->toBeNull()
+        ->and(microtime(true) - $started)->toBeLessThan(3.0);
+});
+
 it('reads the edital and the items from the PNCP without saving anything', function () {
     config(['pncp.http.min_interval_seconds' => 0]);
     $notice = comparableNotice();
@@ -309,4 +329,23 @@ it('saves the edital and the items from the PNCP when refreshed', function () {
         ->and((float) $fresh->estimated_value)->toBe(2000.0)
         ->and($fresh->items)->toHaveCount(1)
         ->and((float) $fresh->items->first()->quantity)->toBe(12.0);
+});
+
+it('shows the PNCP complementary information with the edital data', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = comparableNotice();
+    $notice->forceFill(['additional_information' => 'Entrega em 30 dias. Amostra obrigatória.'])->save();
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.show', $notice->uuid))
+        ->assertOk()
+        ->assertSee('Informação complementar')
+        ->assertSee('Entrega em 30 dias. Amostra obrigatória.', false);
+});
+
+it('reads the complementary information from the PNCP record', function () {
+    $fields = app(PncpRecordMapper::class)->fields(liveCompra(1, ['informacaoComplementar' => '  Prazo de entrega: 30 dias.  ']));
+
+    expect($fields['additional_information'])->toBe('Prazo de entrega: 30 dias.');
 });

@@ -24,6 +24,12 @@
     <section class="card card-body form-grid" aria-labelledby="pn-detail-title">
         <h2 id="pn-detail-title" class="section-title span-full">{{ __('public_notices.show.details') }}</h2>
         <p class="span-full">{{ $notice->object }}</p>
+        @if ($notice->additional_information)
+            <div class="span-full">
+                <h3 class="font-semibold">{{ __('public_notices.show.additional_information') }}</h3>
+                <p class="whitespace-pre-line break-words mt-1">{{ $notice->additional_information }}</p>
+            </div>
+        @endif
         <p><strong>{{ __('public_notices.show.org') }}:</strong> {{ $notice->org_name }}</p>
         <p><strong>{{ __('public_notices.show.unit') }}:</strong> {{ $notice->unit_name ?? '—' }}</p>
         <p><strong>{{ __('public_notices.show.place') }}:</strong> {{ $notice->municipality ? $notice->municipality.' / ' : '' }}{{ $notice->uf }}</p>

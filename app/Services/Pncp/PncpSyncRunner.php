@@ -10,6 +10,7 @@ use App\Models\Pncp\PublicNoticeItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -26,6 +27,9 @@ class PncpSyncRunner
     private array $stats = [];
 
     private ?float $lastCallAt = null;
+
+    /** Comparação feita pelo usuário (ADR-0025): sem a pausa entre chamadas do cron, que cabe no orçamento de 25 s. */
+    private bool $interactive = false;
 
     public function __construct(
         private readonly PncpClient $client,
@@ -356,6 +360,7 @@ class PncpSyncRunner
     public function liveSnapshot(PublicNotice $notice, CarbonImmutable $deadline): ?array
     {
         $this->stats = ['calls' => 0, 'stored' => 0, 'changed' => 0, 'errors' => 0, 'rate_limited' => 0, 'messages' => []];
+        $this->interactive = true;
 
         try {
             $fields = $this->fetchNotice($notice, $deadline);
@@ -364,8 +369,19 @@ class PncpSyncRunner
                 $deadline,
                 (int) config('pncp.items_page_size', 500),
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('Comparação com o PNCP falhou.', [
+                'notice_id' => $notice->id,
+                'error' => $e instanceof PncpException ? $e->kind : $e::class,
+            ]);
+
             return null;
+        } finally {
+            $this->interactive = false;
+        }
+
+        if ($fields === null) {
+            Log::info('Comparação com o PNCP sem resposta no prazo ou com registro inválido.', ['notice_id' => $notice->id, 'items_read' => $rows !== null]);
         }
 
         if ($fields === null || $rows === null) {
@@ -579,7 +595,7 @@ class PncpSyncRunner
     {
         $interval = (float) config('pncp.http.min_interval_seconds', 5);
 
-        if ($this->lastCallAt !== null && $interval > 0) {
+        if (! $this->interactive && $this->lastCallAt !== null && $interval > 0) {
             $wait = $interval - (microtime(true) - $this->lastCallAt);
 
             if ($wait > 0) {

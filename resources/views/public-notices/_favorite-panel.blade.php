@@ -13,7 +13,7 @@
             <div class="mt-1.5 grid grid-cols-1 gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($audience as $member)
                     <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
-                        <input type="checkbox" name="audience[]" value="{{ $member->id }}" class="checkbox" @checked($favorite?->users->contains('id', $member->id))>
+                        <input type="checkbox" name="audience[]" value="{{ $member->id }}" class="checkbox" @checked($favorite && ($favorite->users->isEmpty() || $favorite->users->contains('id', $member->id)))>
                         {{ $member->name }}
                     </label>
                 @endforeach
@@ -21,6 +21,8 @@
         </fieldset>
         <div class="mt-3 flex flex-wrap gap-3">
             <button type="submit" class="btn btn-primary">{{ $favorite ? __('public_notices.favorites.save_audience') : __('public_notices.favorites.add') }}</button>
+            <button type="submit" name="scope" value="all" class="btn btn-secondary">{{ __('public_notices.favorites.scope_all') }}</button>
+            <button type="submit" name="scope" value="me" class="btn btn-secondary">{{ __('public_notices.favorites.scope_me') }}</button>
         </div>
     </form>
 
@@ -28,7 +30,7 @@
         <form method="post" action="{{ route('public-notices.unfavorite', $notice->uuid) }}" class="mt-3">
             @csrf
             @method('DELETE')
-            <button type="submit" class="btn btn-secondary">{{ __('public_notices.favorites.remove') }}</button>
+            <button type="submit" class="btn btn-secondary">{{ __('public_notices.favorites.remove_all') }}</button>
         </form>
     @endif
 </section>
