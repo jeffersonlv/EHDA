@@ -22,7 +22,7 @@
 
         <fieldset class="span-full min-w-0">
             <legend class="text-base">{{ __('public_notices.index.modality') }}</legend>
-            <div class="mt-1.5 grid grid-cols-1 gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-3 lg:grid-cols-4">
                 @foreach ($modalities as $code)
                     <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
                         <input type="checkbox" name="modality[]" value="{{ $code }}" class="checkbox" @checked(in_array($code, array_map('intval', $filters['modality'] ?? []), true))>
@@ -47,23 +47,20 @@
             <input class="input" id="pn-max" name="max_value" data-filter-group="value" type="number" min="0" step="0.01" value="{{ $filters['max_value'] ?? '' }}">
         </div>
 
-        <label class="span-full inline-flex items-center gap-2">
-            <input type="checkbox" name="include_unknown" value="1" @checked(! empty($filters['include_unknown']))>
-            {{ __('public_notices.index.include_unknown') }}
-        </label>
-
-        <fieldset class="span-full min-w-0">
+        <fieldset class="span-full min-w-0 flex flex-wrap items-center gap-x-6 gap-y-1">
             <legend class="text-base">{{ __('public_notices.index.origin') }}</legend>
-            <div class="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
-                <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
-                    <input type="checkbox" name="origin[]" value="pncp" class="checkbox" @checked(in_array('pncp', $filters['origin'] ?? [], true))>
-                    {{ __('public_notices.index.origin_pncp') }}
-                </label>
-                <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
-                    <input type="checkbox" name="origin[]" value="ehda" class="checkbox" @checked(in_array('ehda', $filters['origin'] ?? [], true))>
-                    {{ __('public_notices.index.origin_ehda') }}
-                </label>
-            </div>
+            <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
+                <input type="checkbox" name="origin[]" value="pncp" class="checkbox" @checked(in_array('pncp', $filters['origin'] ?? [], true))>
+                {{ __('public_notices.index.origin_pncp') }}
+            </label>
+            <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
+                <input type="checkbox" name="origin[]" value="ehda" class="checkbox" @checked(in_array('ehda', $filters['origin'] ?? [], true))>
+                {{ __('public_notices.index.origin_ehda') }}
+            </label>
+            <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">
+                <input type="checkbox" name="include_unknown" value="1" @checked(! empty($filters['include_unknown']))>
+                {{ __('public_notices.index.include_unknown') }}
+            </label>
         </fieldset>
 
         <div class="flex flex-col gap-1.5">
