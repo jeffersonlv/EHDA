@@ -112,13 +112,14 @@ it('marks actions taken during support access', function () {
         'user_id' => $target->getKey(),
         'company_id' => $adminA->company_id,
         'action' => 'quotes.exported',
-        'meta' => ['impersonated_by' => 999],
+        'meta' => ['impersonated_by' => 4815162342],
     ]);
 
+    // Id sentinela improvável no HTML: '999' colidia com dígitos de assets/URLs e quebrava o teste sem vazamento.
     $this->actingAs($adminA)->get(route('settings.logs.index'))
         ->assertOk()
         ->assertSee('Dora Usuária (acesso de suporte)')
-        ->assertDontSee('999');
+        ->assertDontSee('4815162342');
 });
 
 it('lists the changed field names of an update without the values', function () {
