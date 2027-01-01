@@ -40,7 +40,8 @@ it('uses no inline styles or scripts (CSP)', function () {
         }
 
         expect($content)->not->toMatch('/<style\b/', $name)
-            ->and($content)->not->toMatch('/<script\b/', $name)
+            // Script externo (src) é permitido: a CSP do EHDA aceita 'self'; script inline não.
+            ->and($content)->not->toMatch('/<script\b(?![^>]*\bsrc=)/', $name)
             ->and($content)->not->toMatch('/\son[a-z]+=/', $name);
     }
 });

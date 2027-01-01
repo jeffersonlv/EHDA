@@ -8,7 +8,7 @@
         <input type="hidden" name="contacts[{{ $index }}][uuid]" value="{{ $contact['uuid'] }}">
     @endif
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <label class="inline-flex min-h-touch items-center gap-2 text-sm font-semibold text-brand-700 lg:min-h-[2.5rem]">
+        <label class="inline-flex min-h-touch items-center gap-2 text-sm font-semibold text-brand-link lg:min-h-[2.5rem]">
             <input type="radio" name="primary_contact" value="{{ $index }}" class="checkbox rounded-full" @checked($primary) @disabled(! $canSave)>
             <span>{{ __('suppliers.contacts.primary') }}</span>
         </label>

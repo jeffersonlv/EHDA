@@ -18,7 +18,7 @@
     @if ($cards === [])
         {{-- Sem "Ver" em nenhum módulo de origem não há cartão (nem número): o estado vazio do M0. --}}
         <section class="card flex flex-col items-center gap-3 px-4 py-12 text-center sm:px-6">
-            <span class="grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-brand-700" aria-hidden="true">
+            <span class="grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-brand-link" aria-hidden="true">
                 <x-icon name="inbox" :size="22" />
             </span>
             <h2 class="section-title">{{ __('app.dashboard.empty_title') }}</h2>

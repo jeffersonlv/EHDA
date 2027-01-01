@@ -2,7 +2,7 @@
 @props(['text', 'label'])
 <span class="relative inline-flex shrink-0 align-middle" x-data="infoTip" x-on:keydown.escape.window="close()">
     <button type="button"
-        class="grid h-8 w-8 place-items-center rounded-full border border-line text-sm font-semibold text-ink-muted hover:border-brand-600 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+        class="grid h-8 w-8 place-items-center rounded-full border border-line text-sm font-semibold text-ink-muted hover:border-brand-600 hover:text-brand-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
         x-on:click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="true"
         aria-label="{{ $label }}">i</button>
     <span x-show="open" x-cloak x-on:click.outside="close()" role="tooltip"

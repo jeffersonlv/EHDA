@@ -32,7 +32,7 @@
                 };
             @endphp
             <div class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <svg viewBox="0 0 84 28" class="h-7 w-24 text-brand-600" role="img" aria-label="{{ __('dashboard.trend.label') }}" preserveAspectRatio="none">
+                <svg viewBox="0 0 84 28" class="h-7 w-24 text-brand-link" role="img" aria-label="{{ __('dashboard.trend.label') }}" preserveAspectRatio="none">
                     <polyline points="{{ $trend['polyline'] }}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
                 </svg>
                 <span class="text-xs text-ink-muted">{{ $trendText }}</span>

@@ -28,6 +28,13 @@ return [
         'account_menu' => 'Menu da conta',
     ],
 
+    'theme' => [
+        'label' => 'Tema',
+        'system' => 'Sistema',
+        'light' => 'Claro',
+        'dark' => 'Escuro',
+    ],
+
     'layout' => [
         'company' => 'Empresa',
         'copyright' => '© :year EHDA',

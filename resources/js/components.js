@@ -54,6 +54,66 @@ export const densityToggle = () => ({
     },
 });
 
+// Tema claro/escuro: "system" segue o sistema; "light"/"dark" ficam salvos neste navegador.
+// A classe .dark no <html> é posta pelo public/js/theme-init.js antes do CSS; aqui só trocamos.
+const THEME_KEY = 'ehda.theme';
+const systemQuery = () => window.matchMedia('(prefers-color-scheme: dark)');
+const storedTheme = () => {
+    try {
+        const value = localStorage.getItem(THEME_KEY);
+        return value === 'light' || value === 'dark' ? value : 'system';
+    } catch {
+        return 'system';
+    }
+};
+const applyTheme = (mode) => {
+    const dark = mode === 'dark' || (mode === 'system' && systemQuery().matches);
+    document.documentElement.classList.toggle('dark', dark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0E1217' : '#151A23');
+};
+
+export const initTheme = () => {
+    // Sem escolha salva, acompanha a troca de tema do sistema (ex.: entardecer no celular).
+    systemQuery().addEventListener?.('change', () => {
+        if (storedTheme() === 'system') applyTheme('system');
+    });
+};
+
+export const themeMode = () => ({
+    mode: 'system',
+    init() {
+        this.mode = storedTheme();
+    },
+    choose(mode) {
+        this.mode = mode;
+        try {
+            if (mode === 'system') localStorage.removeItem(THEME_KEY);
+            else localStorage.setItem(THEME_KEY, mode);
+        } catch {
+            // Sem armazenamento (navegação privada): vale só nesta página.
+        }
+        applyTheme(mode);
+    },
+    chooseSystem() {
+        this.choose('system');
+    },
+    chooseLight() {
+        this.choose('light');
+    },
+    chooseDark() {
+        this.choose('dark');
+    },
+    get systemPressed() {
+        return this.mode === 'system' ? 'true' : 'false';
+    },
+    get lightPressed() {
+        return this.mode === 'light' ? 'true' : 'false';
+    },
+    get darkPressed() {
+        return this.mode === 'dark' ? 'true' : 'false';
+    },
+});
+
 // Ordenação de tabela por coluna (desktop). Cada célula ordenável traz data-sort-value quando o texto
 // não serve (valor, data ISO); senão usa o texto visível. Ordena só as linhas no navegador.
 const sortCellValue = (row, index) => {

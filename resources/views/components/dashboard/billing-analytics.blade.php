@@ -31,7 +31,7 @@
     <nav aria-label="{{ __('dashboard.analytics.presets') }}" class="mb-4 flex flex-wrap gap-2">
         @foreach ($presets as $preset)
             <a href="{{ route('dashboard', ['de' => $preset['de'], 'ate' => $preset['ate']]) }}"
-                class="link-touch inline-flex min-h-touch items-center rounded-full border border-line px-4 text-sm font-medium text-ink-soft hover:border-brand-600 hover:text-brand-700 {{ $from === $preset['de'] && $to === $preset['ate'] ? 'border-brand-600 bg-brand-50 text-brand-700' : '' }}"
+                class="link-touch inline-flex min-h-touch items-center rounded-full border border-line px-4 text-sm font-medium text-ink-soft hover:border-brand-600 hover:text-brand-link {{ $from === $preset['de'] && $to === $preset['ate'] ? 'border-brand-600 bg-brand-50 text-brand-link' : '' }}"
                 @if ($from === $preset['de'] && $to === $preset['ate']) aria-current="true" @endif>
                 {{ __('dashboard.analytics.last_months', ['count' => $preset['n']]) }}
             </a>
@@ -72,7 +72,7 @@
                         @foreach ($analytics['months'] as $bar)
                             <g>
                                 <title>{{ $bar['label'] }}: {{ $bar['value'] }}</title>
-                                <rect x="{{ $bar['x'] }}" y="{{ $bar['y'] }}" width="{{ $bar['w'] }}" height="{{ max($bar['h'], 1) }}" rx="4" class="fill-brand-600"></rect>
+                                <rect x="{{ $bar['x'] }}" y="{{ $bar['y'] }}" width="{{ $bar['w'] }}" height="{{ max($bar['h'], 1) }}" rx="4" class="fill-brand-link"></rect>
                                 <text x="{{ $bar['x'] + $bar['w'] / 2 }}" y="170" dy="18" text-anchor="middle" class="fill-ink-muted text-[12px]">{{ $bar['label'] }}</text>
                             </g>
                         @endforeach

@@ -111,7 +111,7 @@
                 <div class="card-body flex flex-col gap-5">
                     <div>
                         <p class="field-label">{{ __('price_simulations.final_price_unit') }}</p>
-                        <p class="mt-1 font-display text-4xl font-semibold tabular-nums text-brand-800" x-text="finalText">{{ $money($r?->finalCents) }}</p>
+                        <p class="mt-1 font-display text-4xl font-semibold tabular-nums text-brand-link" x-text="finalText">{{ $money($r?->finalCents) }}</p>
                         <p class="field-hint">{{ __('price_simulations.final_price_help') }}</p>
                         <p class="mt-2 text-sm text-ink-soft"><span x-text="totalLabel">{{ trim($totalLabel) }}</span>: <strong class="tabular-nums text-ink" x-text="totalText">{{ $money($r?->finalTotalCents) }}</strong></p>
                     </div>
@@ -120,7 +120,7 @@
                         <p class="field-label">{{ __('price_simulations.composition') }}</p>
                         <x-pricing.composition-bar :result="$r" />
                         <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-800" aria-hidden="true"></span>{{ __('price_simulations.cost_short') }}</dt><dd class="font-medium tabular-nums" x-text="costLegend">{{ $r ? $money($composition['cost'] ?? null) : '' }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-link" aria-hidden="true"></span>{{ __('price_simulations.cost_short') }}</dt><dd class="font-medium tabular-nums" x-text="costLegend">{{ $r ? $money($composition['cost'] ?? null) : '' }}</dd></div>
                             <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-brand-500" aria-hidden="true"></span>{{ __('price_simulations.freight_short') }}</dt><dd class="font-medium tabular-nums" x-text="freightLegend">{{ $r ? $money($composition['freight'] ?? null) : '' }}</dd></div>
                             <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-warning-border" aria-hidden="true"></span>{{ __('price_simulations.tax_short') }}</dt><dd class="font-medium tabular-nums" x-text="taxLegend">{{ $r ? $money($composition['tax'] ?? null).' · '.$pct($i->taxBp) : '' }}</dd></div>
                             <div class="flex items-center justify-between gap-3"><dt class="text-ink-soft"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-success-border" aria-hidden="true"></span>{{ __('price_simulations.margin_short') }}</dt><dd class="font-medium tabular-nums" x-text="marginLegend">{{ $r ? ($margins ? $money($composition['margin'] ?? null).' · ' : '').$pct($i->marginBp) : '' }}</dd></div>

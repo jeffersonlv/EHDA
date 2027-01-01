@@ -4,7 +4,7 @@ import './push.js';
 import { initPublicNoticeItems } from './public-notice-items.js';
 // Build CSP do Alpine: não usa eval/new Function, compatível com "script-src 'self'".
 import Alpine from '@alpinejs/csp';
-import { densityToggle, selectionCounter, sortableTable, collapsible, filterBar, infoTip, postSaleStepper, undoToast, autoSubmit, catalogKind, confirmSubmit, contactList, credentialCopy, documentPicker, invoiceForm, linkPicker, navDrawer, overrideSelect, pageHelp, passwordToggle, permissionMatrix, priceCalculator, promptCopy, quoteSuppliers, resultForm, commitmentItems, cnpjMaskDirective, initDecimalMask, pickerDirective, quickCreate, sessionWarning, tenderItems, userMenu } from './components.js';
+import { densityToggle, selectionCounter, sortableTable, collapsible, filterBar, infoTip, postSaleStepper, undoToast, autoSubmit, catalogKind, confirmSubmit, contactList, credentialCopy, documentPicker, invoiceForm, linkPicker, navDrawer, overrideSelect, pageHelp, passwordToggle, permissionMatrix, priceCalculator, promptCopy, quoteSuppliers, resultForm, commitmentItems, cnpjMaskDirective, initDecimalMask, pickerDirective, quickCreate, sessionWarning, tenderItems, themeMode, initTheme, userMenu } from './components.js';
 
 Alpine.data('passwordToggle', passwordToggle);
 Alpine.data('confirmSubmit', confirmSubmit);
@@ -19,6 +19,7 @@ try {
 }
 Alpine.data('navDrawer', navDrawer);
 Alpine.data('userMenu', userMenu);
+Alpine.data('themeMode', themeMode);
 Alpine.data('linkPicker', linkPicker);
 Alpine.data('contactList', contactList);
 Alpine.data('catalogKind', catalogKind);
@@ -50,3 +51,4 @@ Alpine.start();
 initFormGuards();
 initPublicNoticeItems();
 initDecimalMask();
+initTheme();
