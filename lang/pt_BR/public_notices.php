@@ -168,6 +168,8 @@ return [
         'closed' => 'Propostas encerradas',
         'time_left_days' => 'Faltam :days dias e :hours h para o fim das propostas',
         'time_left_hours' => 'Faltam :hours h :minutes min para o fim das propostas',
+        'time_left_days_html' => 'Faltam :days dias e <strong>:hours h</strong> para o fim das propostas',
+        'time_left_hours_html' => 'Faltam <strong>:hours h :minutes min</strong> para o fim das propostas',
     ],
     'show' => [
         'title' => 'Licitação do PNCP',

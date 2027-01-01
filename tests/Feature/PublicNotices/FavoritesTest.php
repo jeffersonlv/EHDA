@@ -163,8 +163,8 @@ it('shows how much time is left until the proposals close', function () {
     favNotice(['object' => 'Prazo curto', 'proposals_close_at' => CarbonImmutable::now()->addHours(5)->addMinutes(20)]);
 
     $this->actingAs($admin)->get(route('public-notices.index'))
-        ->assertSee('Faltam 2 dias e 3 h para o fim das propostas', false)
-        ->assertSee('Faltam 5 h 20 min para o fim das propostas', false);
+        ->assertSee('Faltam 2 dias e <strong>3 h</strong> para o fim das propostas', false)
+        ->assertSee('Faltam <strong>5 h 20 min</strong> para o fim das propostas', false);
 
     Carbon\Carbon::setTestNow();
 });

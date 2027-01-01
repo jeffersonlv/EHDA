@@ -91,7 +91,7 @@
 
         @forelse ($notices as $notice)
             @php($item = $matched[$notice->id] ?? null)
-            <article class="card card-body mb-3">
+            <article class="card card-body mb-3 relative pr-16">
                 @if ($notice->source_system)
                     <p class="mb-2"><span class="badge badge-brand">{{ __('public_notices.index.source_system') }} {{ $notice->source_system }}</span></p>
                 @else
@@ -101,13 +101,7 @@
                 <h3 class="font-semibold mt-1">
                     <a href="{{ route('public-notices.show', ['notice' => $notice->uuid] + request()->query()) }}">{{ \Illuminate\Support\Str::limit($notice->object, 220) }}</a>
                 </h3>
-                <div class="mt-2">
-                    @include('public-notices._favorite-button', ['uuid' => $notice->uuid, 'favorite' => in_array($notice->uuid, $favorites, true)])
-                </div>
-                @php($left = $notice->timeUntilClose(now()))
-                <p class="text-sm mt-1 font-semibold">
-                    {{ $left === null ? __('public_notices.index.closed') : ($left['days'] > 0 ? __('public_notices.index.time_left_days', $left) : __('public_notices.index.time_left_hours', $left)) }}
-                </p>
+                @include('public-notices._favorite-heart', ['uuid' => $notice->uuid, 'favorite' => in_array($notice->uuid, $favorites, true)])
                 <p class="text-sm mt-1">
                     {{ $notice->modality_name }} · {{ __('public_notices.index.closes_at') }}
                     {{ $notice->proposals_close_at->setTimezone($tz)->format('d/m/Y H:i') }} ·
@@ -117,6 +111,15 @@
                     <p class="text-sm mt-2 rounded p-2 bg-surface-alt">
                         {{ __('public_notices.index.matched_item', ['number' => $item->number]) }}: {{ \Illuminate\Support\Str::limit($item->description, 200) }}
                     </p>
+                @endif
+                @php($left = $notice->timeUntilClose(now()))
+                @if ($left === null)
+                    <p class="text-sm mt-2 font-semibold">{{ __('public_notices.index.closed') }}</p>
+                @elseif ($left['days'] > 0)
+                    {{-- Valores são inteiros calculados no servidor; o HTML vem só da tradução. --}}
+                    <p class="text-sm mt-2">{!! __('public_notices.index.time_left_days_html', ['days' => (int) $left['days'], 'hours' => (int) $left['hours']]) !!}</p>
+                @else
+                    <p class="text-sm mt-2">{!! __('public_notices.index.time_left_hours_html', ['hours' => (int) $left['hours'], 'minutes' => (int) $left['minutes']]) !!}</p>
                 @endif
             </article>
         @empty
