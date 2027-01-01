@@ -18,19 +18,19 @@ const showError = (region) => {
 
 const send = async (form, submitter) => {
     const region = regionOf(form);
+    // Monta o envio antes de desativar os botões: um botão desativado não entra como "submitter" (ex.: "Favoritar para todos").
+    let body;
+    try {
+        body = new FormData(form, submitter || undefined);
+    } catch {
+        body = new FormData(form);
+    }
     const buttons = Array.from(form.querySelectorAll('button'));
     buttons.forEach((button) => {
         button.disabled = true;
     });
 
     try {
-        let body;
-        try {
-            body = new FormData(form, submitter || undefined);
-        } catch {
-            body = new FormData(form);
-        }
-
         const response = await fetch(form.action, {
             method: 'POST',
             body,
