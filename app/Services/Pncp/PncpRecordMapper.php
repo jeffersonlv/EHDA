@@ -91,6 +91,7 @@ class PncpRecordMapper
             'year' => $year,
             'sequence' => $sequence,
             'object' => $object,
+            'additional_information' => $this->text($row['informacaoComplementar'] ?? null, 10000),
             // Valor zero ou ausente vira "não informado" (nulo), nunca zero.
             'estimated_value' => is_numeric($value) && (float) $value > 0 ? round((float) $value, 2) : null,
             // A lista não traz indicador de sigilo: fica falso até confirmar com a API completa.

@@ -4,6 +4,7 @@ use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
 use App\Models\Pncp\PublicNoticeItem;
 use App\Services\Addons\ModuleActivation;
+use App\Services\Pncp\PncpRecordMapper;
 use App\Services\Pncp\PncpSyncRunner;
 use App\Services\PublicNotices\PublicNoticeItemComparison;
 use Carbon\CarbonImmutable;
@@ -328,4 +329,23 @@ it('saves the edital and the items from the PNCP when refreshed', function () {
         ->and((float) $fresh->estimated_value)->toBe(2000.0)
         ->and($fresh->items)->toHaveCount(1)
         ->and((float) $fresh->items->first()->quantity)->toBe(12.0);
+});
+
+it('shows the PNCP complementary information with the edital data', function () {
+    $company = Company::factory()->create();
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+    $notice = comparableNotice();
+    $notice->forceFill(['additional_information' => 'Entrega em 30 dias. Amostra obrigatória.'])->save();
+
+    $this->actingAs(companyAdminFor($company))
+        ->get(route('public-notices.show', $notice->uuid))
+        ->assertOk()
+        ->assertSee('Informação complementar')
+        ->assertSee('Entrega em 30 dias. Amostra obrigatória.', false);
+});
+
+it('reads the complementary information from the PNCP record', function () {
+    $fields = app(PncpRecordMapper::class)->fields(liveCompra(1, ['informacaoComplementar' => '  Prazo de entrega: 30 dias.  ']));
+
+    expect($fields['additional_information'])->toBe('Prazo de entrega: 30 dias.');
 });
