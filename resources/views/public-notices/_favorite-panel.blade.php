@@ -1,11 +1,15 @@
-<section class="card card-body mb-4" aria-labelledby="pn-fav-panel-title">
+<section class="card card-body mb-4" aria-labelledby="pn-fav-panel-title" data-favorite-region="panel" data-favorite-error="{{ __('public_notices.favorites.error') }}">
     <h2 id="pn-fav-panel-title" class="section-title">{{ __('public_notices.favorites.panel_title') }}</h2>
+    @if (! empty($message))
+        <p class="alert alert-ok mt-2" role="status">{{ $message }}</p>
+    @endif
     <p class="text-sm mt-1">
         {{ $favorite ? __('public_notices.favorites.is_favorite') : __('public_notices.favorites.not_favorite') }}
     </p>
 
-    <form method="post" action="{{ route('public-notices.favorite', $notice->uuid) }}" class="mt-3">
+    <form method="post" action="{{ route('public-notices.favorite', $notice->uuid) }}" class="mt-3" data-favorite-form>
         @csrf
+        <input type="hidden" name="region" value="panel">
         <input type="hidden" name="audience_set" value="1">
         <fieldset class="min-w-0">
             <legend class="text-base">{{ __('public_notices.favorites.audience') }}</legend>
@@ -27,8 +31,9 @@
     </form>
 
     @if ($favorite)
-        <form method="post" action="{{ route('public-notices.unfavorite', $notice->uuid) }}" class="mt-3">
+        <form method="post" action="{{ route('public-notices.unfavorite', $notice->uuid) }}" class="mt-3" data-favorite-form>
             @csrf
+            <input type="hidden" name="region" value="panel">
             @method('DELETE')
             <button type="submit" class="btn btn-secondary">{{ __('public_notices.favorites.remove_all') }}</button>
         </form>

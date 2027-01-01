@@ -238,3 +238,45 @@ it('shortcuts the favorite to the whole company or only to the user who clicked'
     $this->actingAs($member)->post(route('public-notices.favorite', $notice->uuid), ['scope' => 'all']);
     expect(PublicNoticeFavorite::query()->firstOrFail()->users()->count())->toBe(0);
 });
+
+it('answers with only the panel fragment, with the names checked, when saved without reloading', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $member = memberFor($company, 'operator');
+    $notice = favNotice(['object' => 'Resposta parcial']);
+
+    $response = $this->actingAs($admin)
+        ->withHeaders(['X-Partial' => '1', 'Accept' => 'text/html'])
+        ->post(route('public-notices.favorite', $notice->uuid), [
+            'region' => 'panel',
+            'audience_set' => 1,
+            'audience' => [$member->id],
+        ]);
+
+    $response->assertOk()
+        ->assertSee('data-favorite-region="panel"', false)
+        ->assertSee('value="'.$member->id.'" class="checkbox" checked', false)
+        ->assertDontSee('<html', false);
+});
+
+it('answers with only the heart fragment when the heart is toggled without reloading', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $notice = favNotice();
+
+    $this->actingAs($admin)
+        ->withHeaders(['X-Partial' => '1', 'Accept' => 'text/html'])
+        ->post(route('public-notices.favorite', $notice->uuid), ['region' => 'heart'])
+        ->assertOk()
+        ->assertSee('aria-pressed="true"', false)
+        ->assertSee('data-favorite-region="heart"', false)
+        ->assertDontSee('<html', false);
+
+    $this->actingAs($admin)
+        ->withHeaders(['X-Partial' => '1', 'Accept' => 'text/html'])
+        ->delete(route('public-notices.unfavorite', $notice->uuid), ['region' => 'heart'])
+        ->assertOk()
+        ->assertSee('aria-pressed="false"', false);
+});

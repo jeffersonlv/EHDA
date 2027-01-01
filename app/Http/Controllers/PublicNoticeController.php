@@ -239,7 +239,7 @@ class PublicNoticeController extends Controller
      * Favorita a licitação para a empresa. "audience" (opcional) são os usuários que veem; vazio = a empresa toda.
      * Sem "audience_set" no pedido, os destinatários atuais ficam como estão.
      */
-    public function favorite(Request $request, string $notice): RedirectResponse
+    public function favorite(Request $request, string $notice): View|RedirectResponse
     {
         $company = $this->ensureAccess($request);
 
@@ -272,19 +272,47 @@ class PublicNoticeController extends Controller
             $favorite->users()->sync($chosen->count() >= $companyUsers ? [] : $chosen->all());
         }
 
-        return back()->with('status', __('public_notices.favorites.added'));
+        return $this->favoriteAnswer($request, $record, __('public_notices.favorites.saved'));
     }
 
     /**
      * Tira a licitação dos favoritos da empresa. Se já não estiver lá, não faz nada.
      */
-    public function unfavorite(Request $request, string $notice): RedirectResponse
+    public function unfavorite(Request $request, string $notice): View|RedirectResponse
     {
         $this->ensureAccess($request);
 
-        PublicNoticeFavorite::query()->where('public_notice_uuid', $notice)->delete();
+        $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
 
-        return back()->with('status', __('public_notices.favorites.removed'));
+        PublicNoticeFavorite::query()->where('public_notice_uuid', $record->uuid)->delete();
+
+        return $this->favoriteAnswer($request, $record, __('public_notices.favorites.removed'));
+    }
+
+    /**
+     * Com JavaScript (X-Partial), devolve só o trecho que mudou: o painel ou o coração. Sem JavaScript, volta para a tela.
+     */
+    private function favoriteAnswer(Request $request, PublicNotice $record, string $message): View|RedirectResponse
+    {
+        if ($request->header('X-Partial') !== '1') {
+            return back()->with('status', $message);
+        }
+
+        if ($request->input('region') === 'heart') {
+            return view('public-notices._favorite-heart', [
+                'uuid' => $record->uuid,
+                'favorite' => PublicNoticeFavorite::query()->where('public_notice_uuid', $record->uuid)->exists(),
+            ]);
+        }
+
+        $company = $request->user()->company;
+
+        return view('public-notices._favorite-panel', [
+            'notice' => $record,
+            'favorite' => PublicNoticeFavorite::query()->with('users:id')->where('public_notice_uuid', $record->uuid)->first(),
+            'audience' => User::query()->where('company_id', $company->getKey())->orderBy('name')->get(['id', 'name']),
+            'message' => $message,
+        ]);
     }
 
     /** @return list<string> uuids das licitações favoritadas que este usuário pode ver */
