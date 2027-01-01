@@ -291,3 +291,66 @@ it('places the company favorites panel after the files section on the detail pag
 
     expect(strpos($html, 'id="pn-fav-panel-title"'))->toBeGreaterThan(strpos($html, 'id="pn-files-title"'));
 });
+
+it('removes the favorite when no name is checked, instead of making it company-wide', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $member = memberFor($company, 'operator');
+    $notice = favNotice();
+
+    $this->actingAs($admin)->withHeaders(['X-Partial' => '1'])->post(route('public-notices.favorite', $notice->uuid), [
+        'region' => 'panel',
+        'audience_set' => 1,
+        'audience' => [$member->id],
+    ]);
+    $this->actingAs($admin)->withHeaders(['X-Partial' => '1'])->post(route('public-notices.favorite', $notice->uuid), [
+        'region' => 'panel',
+        'audience_set' => 1,
+    ])->assertSee('data-favorite-region="panel"', false);
+
+    expect(PublicNoticeFavorite::query()->withoutGlobalScope('company')->count())->toBe(0);
+});
+
+it('does not create a favorite when unchecking everyone on a notice that is not favorited', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $notice = favNotice();
+
+    $this->actingAs($admin)->withHeaders(['X-Partial' => '1'])->post(route('public-notices.favorite', $notice->uuid), [
+        'region' => 'panel',
+        'audience_set' => 1,
+    ]);
+
+    expect(PublicNoticeFavorite::query()->withoutGlobalScope('company')->count())->toBe(0);
+});
+
+it('offers only "favorite for everyone" while the notice is not favorited', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $notice = favNotice(['object' => 'Sem favorito ainda']);
+
+    $this->actingAs($admin)->get(route('public-notices.show', $notice->uuid))
+        ->assertSee('name="scope" value="all"', false)
+        ->assertDontSee('name="scope" value="me"', false)
+        ->assertDontSee('Desfavoritar para todos');
+});
+
+it('leaves only the clicking user checked on "only for me" and unchecks the others', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $other = memberFor($company, 'operator');
+    $notice = favNotice(['object' => 'Só para mim']);
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid));
+
+    $html = $this->actingAs($admin)->withHeaders(['X-Partial' => '1'])
+        ->post(route('public-notices.favorite', $notice->uuid), ['region' => 'panel', 'scope' => 'me', 'audience_set' => 1, 'audience' => [$other->id]])
+        ->assertOk()->getContent();
+
+    expect($html)->toContain('value="'.$admin->id.'" class="checkbox" checked')
+        ->and($html)->not->toContain('value="'.$other->id.'" class="checkbox" checked');
+});

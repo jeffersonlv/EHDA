@@ -229,7 +229,7 @@ return [
         'is_favorite' => 'Esta licitação está nos favoritos da empresa.',
         'not_favorite' => 'Esta licitação ainda não está nos favoritos.',
         'audience' => 'Quem vê este favorito',
-        'audience_hint' => 'Sem ninguém marcado, todos da empresa veem. Marque usuários para restringir.',
+        'audience_hint' => 'Marque quem vê: marcar todos vale para a empresa toda; desmarcar todos tira o favorito.',
         'save_audience' => 'Salvar quem vê',
         'scope_all' => 'Favoritar para todos',
         'scope_me' => 'Favoritar só para mim',

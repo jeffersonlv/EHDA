@@ -57,6 +57,15 @@ const send = async (form, submitter) => {
 };
 
 export const initPublicNoticeFavorites = () => {
+    // Marcar ou desmarcar um nome já salva: não precisa de botão.
+    document.addEventListener('change', (event) => {
+        const box = event.target instanceof HTMLInputElement ? event.target : null;
+        const form = box?.form;
+        if (box?.type === 'checkbox' && box.name === 'audience[]' && form?.hasAttribute('data-favorite-form')) {
+            send(form, null);
+        }
+    });
+
     // Captura: roda antes do envio inline de forms.js, que trocaria o <body> inteiro pela resposta.
     document.addEventListener('submit', (event) => {
         const form = event.target instanceof HTMLFormElement ? event.target : null;

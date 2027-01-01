@@ -252,6 +252,25 @@ class PublicNoticeController extends Controller
             'audience.*' => ['integer', Rule::exists('users', 'id')->where('company_id', $company->getKey())],
         ]);
 
+        $scope = $data['scope'] ?? null;
+
+        // Nenhum nome marcado = ninguém vê: a licitação sai dos favoritos (não vira "toda a empresa").
+        if ($scope === null && $request->boolean('audience_set')) {
+            $chosen = collect($data['audience'] ?? [])->map(fn ($id) => (int) $id)->unique()->values();
+
+            if ($chosen->isEmpty()) {
+                PublicNoticeFavorite::query()->where('public_notice_uuid', $record->uuid)->delete();
+
+                return $this->favoriteAnswer($request, $record, __('public_notices.favorites.removed'));
+            }
+
+            $companyUsers = User::query()->where('company_id', $company->getKey())->count();
+            // Marcar todo mundo equivale a "toda a empresa": assim entram também os próximos usuários.
+            $audience = $chosen->count() >= $companyUsers ? [] : $chosen->all();
+        } else {
+            $audience = null;
+        }
+
         $favorite = PublicNoticeFavorite::query()->firstOrNew(['public_notice_uuid' => $record->uuid]);
 
         if (! $favorite->exists) {
@@ -260,16 +279,12 @@ class PublicNoticeController extends Controller
         }
 
         // Atalhos do painel: a empresa toda (sem destinatários) ou só quem clicou.
-        if (($data['scope'] ?? null) === 'all') {
+        if ($scope === 'all') {
             $favorite->users()->sync([]);
-        } elseif (($data['scope'] ?? null) === 'me') {
+        } elseif ($scope === 'me') {
             $favorite->users()->sync([$request->user()->id]);
-        } elseif ($request->boolean('audience_set')) {
-            $chosen = collect($data['audience'] ?? [])->map(fn ($id) => (int) $id)->unique()->values();
-            $companyUsers = User::query()->where('company_id', $company->getKey())->count();
-
-            // Marcar todo mundo equivale a "toda a empresa": assim entram também os próximos usuários.
-            $favorite->users()->sync($chosen->count() >= $companyUsers ? [] : $chosen->all());
+        } elseif ($audience !== null) {
+            $favorite->users()->sync($audience);
         }
 
         return $this->favoriteAnswer($request, $record, __('public_notices.favorites.saved'));

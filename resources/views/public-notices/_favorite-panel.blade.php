@@ -24,17 +24,22 @@
             </div>
         </fieldset>
         <div class="mt-3 flex flex-wrap gap-3">
-            <button type="submit" class="btn btn-primary">{{ $favorite ? __('public_notices.favorites.save_audience') : __('public_notices.favorites.add') }}</button>
-            <button type="submit" name="scope" value="all" class="btn btn-secondary">{{ __('public_notices.favorites.scope_all') }}</button>
-            <button type="submit" name="scope" value="me" class="btn btn-secondary">{{ __('public_notices.favorites.scope_me') }}</button>
+            <button type="submit" name="scope" value="all" class="btn btn-primary">{{ __('public_notices.favorites.scope_all') }}</button>
+            @if ($favorite)
+                <button type="submit" name="scope" value="me" class="btn btn-secondary">{{ __('public_notices.favorites.scope_me') }}</button>
+            @endif
         </div>
+        {{-- Sem JavaScript, marcar um nome não salva sozinho: este botão salva. Com JavaScript ele fica escondido. --}}
+        <noscript>
+            <button type="submit" class="btn btn-secondary mt-3">{{ __('public_notices.favorites.save_audience') }}</button>
+        </noscript>
     </form>
 
     @if ($favorite)
         <form method="post" action="{{ route('public-notices.unfavorite', $notice->uuid) }}" class="mt-3" data-favorite-form>
             @csrf
-            <input type="hidden" name="region" value="panel">
             @method('DELETE')
+            <input type="hidden" name="region" value="panel">
             <button type="submit" class="btn btn-secondary">{{ __('public_notices.favorites.remove_all') }}</button>
         </form>
     @endif
