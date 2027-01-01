@@ -102,14 +102,14 @@
                     </x-empty-state>
                 @endif
             @else
-                <table class="rtable">
+                <table class="rtable" x-data="sortableTable">
                     <thead>
                         <tr>
-                            <th scope="col">{{ __('products.fields.name') }}</th>
+                            <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('products.fields.name') }}</button></th>
                             <th scope="col">{{ __('products.fields.type') }}</th>
-                            <th scope="col">{{ __('products.fields.unit') }}</th>
+                            <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('products.fields.unit') }}</button></th>
                             @if ($canSeeSuppliers)
-                                <th scope="col">{{ __('products.fields.suppliers_count') }}</th>
+                                <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('products.fields.suppliers_count') }}</button></th>
                                 <th scope="col">{{ __('products.fields.suppliers') }}</th>
                             @endif
                             <th scope="col" class="cell-actions"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
@@ -118,7 +118,7 @@
                     <tbody>
                         @foreach ($products as $product)
                             <tr>
-                                <td data-label="{{ __('products.fields.name') }}" class="cell-main">
+                                <td data-label="{{ __('products.fields.name') }}" data-sort-value="{{ $product->name }}" class="cell-main">
                                     <a href="{{ route('products.edit', $product) }}" class="link link-touch">{{ $product->name }}</a>
                                     @if (! $currentSegment)
                                         <span class="block text-xs text-ink-muted">{{ $product->segment->name }}</span>
@@ -127,7 +127,7 @@
                                 <td data-label="{{ __('products.fields.type') }}">
                                     <span @class(['badge justify-self-start', 'badge-neutral' => $product->type === \App\Enums\ProductType::Product, 'badge-brand' => $product->type === \App\Enums\ProductType::Service])>{{ $product->type->label() }}</span>
                                 </td>
-                                <td data-label="{{ __('products.fields.unit') }}">{{ $product->unit ?? __('app.common.none') }}</td>
+                                <td data-label="{{ __('products.fields.unit') }}" data-sort-value="{{ $product->unit ?? '' }}">{{ $product->unit ?? __('app.common.none') }}</td>
                                 @if ($canSeeSuppliers)
                                     <td data-label="{{ __('products.fields.suppliers_count') }}" class="tabular-nums">{{ $product->suppliers_count }}</td>
                                     @php $names = $product->suppliers->pluck('name'); @endphp

@@ -60,11 +60,11 @@
                 </x-empty-state>
             @endif
         @else
-            <table class="rtable rtable-wide">
+            <table class="rtable rtable-wide" x-data="sortableTable">
                 <thead>
                     <tr>
-                        <th scope="col">{{ __('suppliers.fields.supplier') }}</th>
-                        <th scope="col">{{ __('suppliers.fields.cnpj') }}</th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('suppliers.fields.supplier') }}</button></th>
+                        <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('suppliers.fields.cnpj') }}</button></th>
                         <th scope="col">{{ __('suppliers.fields.segments') }}</th>
                         <th scope="col">{{ __('suppliers.fields.primary_contact') }}</th>
                         <th scope="col" class="cell-actions"><span class="sr-only">{{ __('app.actions.row_actions') }}</span></th>
@@ -74,7 +74,7 @@
                     @foreach ($suppliers as $supplier)
                         @php $contact = $supplier->primaryContact; @endphp
                         <tr>
-                            <td data-label="{{ __('suppliers.fields.supplier') }}" class="cell-main">
+                            <td data-label="{{ __('suppliers.fields.supplier') }}" data-sort-value="{{ $supplier->name }}" class="cell-main">
                                 <span class="flex min-w-0 flex-col">
                                     <span class="flex flex-wrap items-center gap-2">
                                         <a href="{{ route('suppliers.show', $supplier) }}" class="link link-touch">{{ $supplier->name }}</a>
@@ -91,7 +91,7 @@
                                     <span class="text-xs text-ink-muted">{{ $supplier->legal_name }}</span>
                                 </span>
                             </td>
-                            <td data-label="{{ __('suppliers.fields.cnpj') }}" class="whitespace-nowrap tabular-nums">{{ $supplier->formattedCnpj() }}</td>
+                            <td data-label="{{ __('suppliers.fields.cnpj') }}" data-sort-value="{{ $supplier->cnpj ?? '' }}" class="whitespace-nowrap tabular-nums">{{ $supplier->formattedCnpj() }}</td>
                             <td data-label="{{ __('suppliers.fields.segments') }}">
                                 @php $segmentNames = $supplier->segments()->pluck('name'); @endphp
                                 @if ($segmentNames->isEmpty())

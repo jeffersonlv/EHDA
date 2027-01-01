@@ -36,7 +36,7 @@ it('hides the tender counts of public bodies and documents without View in Tende
     $documents = $this->actingAs($blind)->get(route('documents.index'))->assertOk()->getContent();
     expect($documents)->not->toContain('Usado em')->not->toContain('Em 1 edital');
 
-    expect($this->actingAs($sighted)->get(route('public-bodies.index'))->getContent())->toContain('Editais</th>')->toContain('>7</td>');
+    expect($this->actingAs($sighted)->get(route('public-bodies.index'))->getContent())->toContain('Editais</button></th>')->toContain('>7</td>');
     expect($this->actingAs($sighted)->get(route('documents.index'))->getContent())->toContain('Usado em');
 });
 
