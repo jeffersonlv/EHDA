@@ -225,15 +225,11 @@ it('checks every name of a company-wide favorite and keeps it company-wide when 
     expect(PublicNoticeFavorite::query()->firstOrFail()->users()->count())->toBe(0);
 });
 
-it('shortcuts the favorite to the whole company or only to the user who clicked', function () {
+it('makes the favorite company-wide through the shortcut', function () {
     $company = Company::factory()->create();
     enableNotices($company);
-    $admin = companyAdminFor($company);
     $member = memberFor($company, 'operator');
     $notice = favNotice();
-
-    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid), ['scope' => 'me']);
-    expect(PublicNoticeFavorite::query()->firstOrFail()->users()->pluck('users.id')->all())->toBe([$admin->id]);
 
     $this->actingAs($member)->post(route('public-notices.favorite', $notice->uuid), ['scope' => 'all']);
     expect(PublicNoticeFavorite::query()->firstOrFail()->users()->count())->toBe(0);
@@ -334,23 +330,23 @@ it('offers only "favorite for everyone" while the notice is not favorited', func
 
     $this->actingAs($admin)->get(route('public-notices.show', $notice->uuid))
         ->assertSee('name="scope" value="all"', false)
-        ->assertDontSee('name="scope" value="me"', false)
         ->assertDontSee('Desfavoritar para todos');
 });
 
-it('leaves only the clicking user checked on "only for me" and unchecks the others', function () {
+it('shows "remove for everyone" only when every name is checked, otherwise "favorite for everyone"', function () {
     $company = Company::factory()->create();
     enableNotices($company);
     $admin = companyAdminFor($company);
     $other = memberFor($company, 'operator');
-    $notice = favNotice(['object' => 'Só para mim']);
+    $notice = favNotice(['object' => 'Um botão só']);
 
-    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid));
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid), ['audience_set' => 1, 'audience' => [$admin->id]]);
+    $this->actingAs($admin)->get(route('public-notices.show', $notice->uuid))
+        ->assertSee('name="scope" value="all"', false)
+        ->assertDontSee('Desfavoritar para todos');
 
-    $html = $this->actingAs($admin)->withHeaders(['X-Partial' => '1'])
-        ->post(route('public-notices.favorite', $notice->uuid), ['region' => 'panel', 'scope' => 'me', 'audience_set' => 1, 'audience' => [$other->id]])
-        ->assertOk()->getContent();
-
-    expect($html)->toContain('value="'.$admin->id.'" class="checkbox" checked')
-        ->and($html)->not->toContain('value="'.$other->id.'" class="checkbox" checked');
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid), ['audience_set' => 1, 'audience' => [$admin->id, $other->id]]);
+    $this->actingAs($admin)->get(route('public-notices.show', $notice->uuid))
+        ->assertDontSee('name="scope" value="all"', false)
+        ->assertSee('Desfavoritar para todos');
 });

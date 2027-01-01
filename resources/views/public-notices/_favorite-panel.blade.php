@@ -3,6 +3,7 @@
     @if (! empty($message))
         <p class="alert alert-ok mt-2" role="status">{{ $message }}</p>
     @endif
+    @php($everyone = $favorite && $audience->every(fn ($member) => $favorite->users->isEmpty() || $favorite->users->contains('id', $member->id)))
     <p class="text-sm mt-1">
         {{ $favorite ? __('public_notices.favorites.is_favorite') : __('public_notices.favorites.not_favorite') }}
     </p>
@@ -23,19 +24,18 @@
                 @endforeach
             </div>
         </fieldset>
-        <div class="mt-3 flex flex-wrap gap-3">
-            <button type="submit" name="scope" value="all" class="btn btn-primary">{{ __('public_notices.favorites.scope_all') }}</button>
-            @if ($favorite)
-                <button type="submit" name="scope" value="me" class="btn btn-secondary">{{ __('public_notices.favorites.scope_me') }}</button>
-            @endif
-        </div>
+        @unless ($everyone)
+            <div class="mt-3 flex flex-wrap gap-3">
+                <button type="submit" name="scope" value="all" class="btn btn-primary">{{ __('public_notices.favorites.scope_all') }}</button>
+            </div>
+        @endunless
         {{-- Sem JavaScript, marcar um nome não salva sozinho: este botão salva. Com JavaScript ele fica escondido. --}}
         <noscript>
             <button type="submit" class="btn btn-secondary mt-3">{{ __('public_notices.favorites.save_audience') }}</button>
         </noscript>
     </form>
 
-    @if ($favorite)
+    @if ($everyone)
         <form method="post" action="{{ route('public-notices.unfavorite', $notice->uuid) }}" class="mt-3" data-favorite-form>
             @csrf
             @method('DELETE')

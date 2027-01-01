@@ -246,7 +246,7 @@ class PublicNoticeController extends Controller
         $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
 
         $data = $request->validate([
-            'scope' => ['nullable', 'string', 'in:all,me'],
+            'scope' => ['nullable', 'string', 'in:all'],
             'audience_set' => ['nullable', 'boolean'],
             'audience' => ['nullable', 'array', 'max:200'],
             'audience.*' => ['integer', Rule::exists('users', 'id')->where('company_id', $company->getKey())],
@@ -281,8 +281,6 @@ class PublicNoticeController extends Controller
         // Atalhos do painel: a empresa toda (sem destinatários) ou só quem clicou.
         if ($scope === 'all') {
             $favorite->users()->sync([]);
-        } elseif ($scope === 'me') {
-            $favorite->users()->sync([$request->user()->id]);
         } elseif ($audience !== null) {
             $favorite->users()->sync($audience);
         }
