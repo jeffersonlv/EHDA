@@ -227,5 +227,9 @@ return [
         'audience' => 'Quem vê este favorito',
         'audience_hint' => 'Sem ninguém marcado, todos da empresa veem. Marque usuários para restringir.',
         'save_audience' => 'Salvar quem vê',
+        'status' => 'Situação',
+        'status_all' => 'Todas',
+        'status_open' => 'Propostas abertas',
+        'status_closed' => 'Propostas encerradas',
     ],
 ];

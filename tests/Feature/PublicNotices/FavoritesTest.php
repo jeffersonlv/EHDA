@@ -173,3 +173,26 @@ it('returns null for time left once the proposals are closed', function () {
 
     expect($notice->timeUntilClose(CarbonImmutable::now()))->toBeNull();
 });
+
+it('filters favorites by open or closed proposals', function () {
+    Carbon\Carbon::setTestNow('2027-01-01 12:00:00');
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $open = favNotice(['object' => 'Edital aberto', 'proposals_close_at' => CarbonImmutable::now()->addDays(2)]);
+    $closed = favNotice(['object' => 'Edital encerrado', 'proposals_close_at' => CarbonImmutable::now()->subDay()]);
+    $this->actingAs($admin)->post(route('public-notices.favorite', $open->uuid));
+    $this->actingAs($admin)->post(route('public-notices.favorite', $closed->uuid));
+
+    $this->actingAs($admin)->get(route('public-notices.favorites', ['status' => 'open']))
+        ->assertSee('Edital aberto')
+        ->assertDontSee('Edital encerrado');
+    $this->actingAs($admin)->get(route('public-notices.favorites', ['status' => 'closed']))
+        ->assertSee('Edital encerrado')
+        ->assertDontSee('Edital aberto');
+    $this->actingAs($admin)->get(route('public-notices.favorites'))
+        ->assertSee('Edital aberto')
+        ->assertSee('Edital encerrado');
+
+    Carbon\Carbon::setTestNow();
+});

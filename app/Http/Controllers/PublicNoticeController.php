@@ -210,16 +210,28 @@ class PublicNoticeController extends Controller
     {
         $company = $this->ensureAccess($request);
 
-        $notices = PublicNotice::query()
-            ->whereIn('uuid', $this->favoriteUuids($request))
-            ->orderBy('proposals_close_at')
-            ->orderBy('id')
-            ->get();
+        $filters = $request->validate([
+            'status' => ['nullable', 'string', 'in:open,closed'],
+        ]);
+
+        $now = CarbonImmutable::now();
+
+        $query = PublicNotice::query()
+            ->whereIn('uuid', $this->favoriteUuids($request));
+
+        if (($filters['status'] ?? null) === 'open') {
+            $query->where('proposals_close_at', '>', $now->utc());
+        } elseif (($filters['status'] ?? null) === 'closed') {
+            $query->where('proposals_close_at', '<=', $now->utc());
+        }
+
+        $notices = $query->orderBy('proposals_close_at')->orderBy('id')->get();
 
         return view('public-notices.favorites', [
             'notices' => $notices,
+            'filters' => $filters,
             'tz' => $company->timezone(),
-            'now' => CarbonImmutable::now(),
+            'now' => $now,
         ]);
     }
 

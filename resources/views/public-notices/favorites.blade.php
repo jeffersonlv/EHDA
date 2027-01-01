@@ -5,6 +5,25 @@
         <a href="{{ route('public-notices.index') }}">&larr; {{ __('public_notices.favorites.back') }}</a>
     </p>
 
+    <form method="get" action="{{ route('public-notices.favorites') }}" class="card card-body form-grid filter-panel mb-4" aria-labelledby="pn-fav-filter-title" x-data="filterBar" :data-collapsed="isCollapsed()">
+        <x-filter-toggle />
+        <h2 id="pn-fav-filter-title" class="section-title span-full">{{ __('public_notices.index.filters') }}</h2>
+
+        <div class="flex flex-col gap-1.5">
+            <label for="pn-fav-status">{{ __('public_notices.favorites.status') }}</label>
+            <select x-picker class="input" id="pn-fav-status" name="status">
+                <option value="">{{ __('public_notices.favorites.status_all') }}</option>
+                <option value="open" @selected(($filters['status'] ?? '') === 'open')>{{ __('public_notices.favorites.status_open') }}</option>
+                <option value="closed" @selected(($filters['status'] ?? '') === 'closed')>{{ __('public_notices.favorites.status_closed') }}</option>
+            </select>
+        </div>
+
+        <div class="span-full flex gap-3">
+            <button type="submit" class="btn btn-primary">{{ __('public_notices.index.apply') }}</button>
+            <a href="{{ route('public-notices.favorites') }}" class="btn btn-secondary">{{ __('public_notices.index.clear') }}</a>
+        </div>
+    </form>
+
     <section aria-labelledby="pn-fav-title">
         <h2 id="pn-fav-title" class="section-title">{{ __('public_notices.favorites.results', ['count' => $notices->count()]) }}</h2>
 
