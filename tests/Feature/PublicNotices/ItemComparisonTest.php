@@ -270,6 +270,25 @@ it('offers the compare button on the notice screen, not on the item choice scree
         ->assertDontSee($compareUrl);
 });
 
+it('does not wait between PNCP calls when the user asks for the comparison', function () {
+    config(['pncp.http.min_interval_seconds' => 5]);
+    $notice = comparableNotice();
+    Http::swap(new Factory);
+    Http::fake(function (Request $request) {
+        if (str_contains($request->url(), '/consulta/v1/orgaos/')) {
+            return Http::response(liveCompra(1));
+        }
+
+        return Http::response([['numeroItem' => 1, 'descricao' => 'Papel A4', 'quantidade' => 12, 'unidadeMedida' => 'RESMA', 'valorUnitarioEstimado' => 26]]);
+    });
+
+    $started = microtime(true);
+    $live = app(PncpSyncRunner::class)->liveSnapshot($notice->fresh(), CarbonImmutable::now()->addSeconds(25));
+
+    expect($live)->not->toBeNull()
+        ->and(microtime(true) - $started)->toBeLessThan(3.0);
+});
+
 it('reads the edital and the items from the PNCP without saving anything', function () {
     config(['pncp.http.min_interval_seconds' => 0]);
     $notice = comparableNotice();
