@@ -6,6 +6,7 @@ use App\Models\PublicNoticeFavorite;
 use App\Services\Addons\ModuleActivation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /*
@@ -195,4 +196,13 @@ it('filters favorites by open or closed proposals', function () {
         ->assertSee('Edital encerrado');
 
     Carbon\Carbon::setTestNow();
+});
+
+it('runs the favorites migration again without failing when its tables already exist', function () {
+    $migration = require database_path('migrations/2027_01_01_100000_create_public_notice_favorites_table.php');
+
+    $migration->up();
+
+    expect(Schema::hasTable('public_notice_favorites'))->toBeTrue()
+        ->and(Schema::hasTable('public_notice_favorite_users'))->toBeTrue();
 });

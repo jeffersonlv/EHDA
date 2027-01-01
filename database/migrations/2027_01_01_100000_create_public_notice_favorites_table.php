@@ -13,22 +13,27 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('public_notice_favorites', function (Blueprint $table) {
-            $table->id();
-            $table->uuid('uuid')->unique();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->uuid('public_notice_uuid');
-            $table->timestamps();
-            $table->unique(['company_id', 'public_notice_uuid']);
-        });
+        // Idempotente: um deploy que caiu no meio pode já ter criado a tabela sem registrar a migration.
+        if (! Schema::hasTable('public_notice_favorites')) {
+            Schema::create('public_notice_favorites', function (Blueprint $table) {
+                $table->id();
+                $table->uuid('uuid')->unique();
+                $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
+                $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->uuid('public_notice_uuid');
+                $table->timestamps();
+                $table->unique(['company_id', 'public_notice_uuid']);
+            });
+        }
 
-        Schema::create('public_notice_favorite_users', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('public_notice_favorite_id')->constrained('public_notice_favorites')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->unique(['public_notice_favorite_id', 'user_id']);
-        });
+        if (! Schema::hasTable('public_notice_favorite_users')) {
+            Schema::create('public_notice_favorite_users', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('public_notice_favorite_id')->constrained('public_notice_favorites')->cascadeOnDelete();
+                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+                $table->unique(['public_notice_favorite_id', 'user_id']);
+            });
+        }
     }
 
     public function down(): void
