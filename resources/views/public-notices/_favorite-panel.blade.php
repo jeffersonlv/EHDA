@@ -29,10 +29,6 @@
                 <button type="submit" name="scope" value="all" class="btn btn-primary">{{ __('public_notices.favorites.scope_all') }}</button>
             </div>
         @endunless
-        {{-- Sem JavaScript, marcar um nome não salva sozinho: este botão salva. Com JavaScript ele fica escondido. --}}
-        <noscript>
-            <button type="submit" class="btn btn-secondary mt-3">{{ __('public_notices.favorites.save_audience') }}</button>
-        </noscript>
     </form>
 
     @if ($everyone)

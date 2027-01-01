@@ -350,3 +350,17 @@ it('shows "remove for everyone" only when every name is checked, otherwise "favo
         ->assertDontSee('name="scope" value="all"', false)
         ->assertSee('Desfavoritar para todos');
 });
+
+it('does not offer a save button in the company favorites panel', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $notice = favNotice(['object' => 'Sem botão salvar']);
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid));
+
+    $this->actingAs($admin)->withHeaders(['X-Partial' => '1'])
+        ->post(route('public-notices.favorite', $notice->uuid), ['region' => 'panel', 'audience_set' => 1, 'audience' => [$admin->id]])
+        ->assertOk()
+        ->assertDontSee('Salvar quem vê')
+        ->assertDontSee('<noscript', false);
+});
