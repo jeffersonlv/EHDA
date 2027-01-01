@@ -234,6 +234,8 @@ return [
         'scope_all' => 'Favoritar para todos',
         'scope_me' => 'Favoritar só para mim',
         'remove_all' => 'Desfavoritar para todos',
+        'saved' => 'Favoritos atualizados.',
+        'error' => 'Não foi possível salvar agora. Tente de novo.',
         'status' => 'Situação',
         'status_all' => 'Todas',
         'status_open' => 'Propostas abertas',

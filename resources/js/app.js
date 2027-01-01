@@ -2,6 +2,7 @@ import './bootstrap';
 import { initFormGuards } from './forms.js';
 import './push.js';
 import { initPublicNoticeItems } from './public-notice-items.js';
+import { initPublicNoticeFavorites } from './public-notice-favorites.js';
 // Build CSP do Alpine: não usa eval/new Function, compatível com "script-src 'self'".
 import Alpine from '@alpinejs/csp';
 import { densityToggle, selectionCounter, sortableTable, collapsible, filterBar, infoTip, postSaleStepper, undoToast, autoSubmit, catalogKind, confirmSubmit, contactList, credentialCopy, documentPicker, invoiceForm, linkPicker, navDrawer, overrideSelect, pageHelp, passwordToggle, permissionMatrix, priceCalculator, promptCopy, quoteSuppliers, resultForm, commitmentItems, cnpjMaskDirective, initDecimalMask, pickerDirective, quickCreate, sessionWarning, tenderItems, themeMode, initTheme, userMenu } from './components.js';
@@ -50,5 +51,6 @@ window.Alpine = Alpine;
 Alpine.start();
 initFormGuards();
 initPublicNoticeItems();
+initPublicNoticeFavorites();
 initDecimalMask();
 initTheme();

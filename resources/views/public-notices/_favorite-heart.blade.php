@@ -1,6 +1,7 @@
 {{-- Coração no canto superior direito do cartão da lista (o cartão reserva espaço à direita, ver index). --}}
 @php($label = $favorite ? __('public_notices.favorites.remove') : __('public_notices.favorites.add'))
-<form method="post" action="{{ $favorite ? route('public-notices.unfavorite', $uuid) : route('public-notices.favorite', $uuid) }}" class="absolute right-3 top-3 m-0">
+<form method="post" action="{{ $favorite ? route('public-notices.unfavorite', $uuid) : route('public-notices.favorite', $uuid) }}" class="absolute right-3 top-3 m-0" data-favorite-region="heart" data-favorite-form>
+    <input type="hidden" name="region" value="heart">
     @csrf
     @if ($favorite)
         @method('DELETE')
