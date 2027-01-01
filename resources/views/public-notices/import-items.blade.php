@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('public_notices.import.title')">
-    <x-page-header :title="__('public_notices.import.title')" :subtitle="$notice->org_name" />
+    <x-page-header help="public_notices_import" :title="__('public_notices.import.title')" :subtitle="$notice->org_name" />
 
     <p class="mb-4">
         <a href="{{ route('public-notices.show', $notice->uuid) }}">&larr; {{ __('public_notices.import.back') }}</a>

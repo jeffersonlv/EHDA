@@ -1,5 +1,5 @@
 <x-layouts.admin :title="__('public_notices.admin_status.title')">
-    <x-page-header :title="__('public_notices.admin_status.title')" :subtitle="__('public_notices.admin_status.subtitle')" />
+    <x-page-header help="admin_pncp" :title="__('public_notices.admin_status.title')" :subtitle="__('public_notices.admin_status.subtitle')" />
 
     @php
         $tz = 'America/Sao_Paulo';

@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('public_notices.favorites.title')">
-    <x-page-header :title="__('public_notices.favorites.title')" :subtitle="__('public_notices.favorites.subtitle')" />
+    <x-page-header help="public_notices_favorites" :title="__('public_notices.favorites.title')" :subtitle="__('public_notices.favorites.subtitle')" />
 
     <p class="mb-4 flex flex-wrap gap-3 items-center">
         <a href="{{ route('public-notices.index') }}">&larr; {{ __('public_notices.favorites.back') }}</a>

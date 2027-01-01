@@ -26,6 +26,7 @@
         <div class="flex min-w-0 flex-col gap-1.5">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <h1 class="page-title">{{ $quote->code() }}</h1>
+                <x-page-help page="quotes_show" />
                 <x-quotes.status-badge :quote="$quote" />
             </div>
             <p class="text-sm text-ink-soft">{{ $answered ? __('quotes.show.subtitle_answered') : ($editable ? __('quotes.show.subtitle') : __('quotes.show.subtitle_readonly')) }}</p>

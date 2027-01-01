@@ -1,5 +1,5 @@
 <x-layouts.app :title="$notice->object">
-    <x-page-header :title="__('public_notices.show.title')" :subtitle="$notice->org_name" />
+    <x-page-header help="public_notices_show" :title="__('public_notices.show.title')" :subtitle="$notice->org_name" />
 
     <p class="mb-4 flex flex-wrap gap-3 items-center">
         <a href="{{ route('public-notices.index', request()->query()) }}">&larr; {{ __('public_notices.show.back') }}</a>

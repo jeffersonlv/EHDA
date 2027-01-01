@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('app.ux.notifications')">
-    <x-page-header :title="__('app.ux.notifications')" :breadcrumbs="[['label' => __('app.nav.dashboard_short'), 'url' => route('dashboard')], ['label' => __('app.ux.notifications')]]" :subtitle="__('dashboard.attention.hint')" />
+    <x-page-header help="notifications" :title="__('app.ux.notifications')" :breadcrumbs="[['label' => __('app.nav.dashboard_short'), 'url' => route('dashboard')], ['label' => __('app.ux.notifications')]]" :subtitle="__('dashboard.attention.hint')" />
 
     <form method="get" action="{{ route('notifications.index') }}" class="card card-body flex flex-wrap items-end gap-3" x-data="autoSubmit" x-on:change="submit">
         <div class="flex min-w-0 flex-1 flex-col gap-1">

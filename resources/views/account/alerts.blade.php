@@ -4,7 +4,10 @@
         @method('PUT')
 
         <div>
-            <h1 class="page-title">{{ __('digest.preferences.title') }}</h1>
+            <div class="flex items-center gap-2">
+                <h1 class="page-title">{{ __('digest.preferences.title') }}</h1>
+                <x-page-help page="account_alerts" />
+            </div>
             <p class="page-subtitle">{{ __('digest.preferences.text') }}</p>
         </div>
 

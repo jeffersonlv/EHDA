@@ -65,3 +65,23 @@ it('keeps the help view files free of fixed prompt-copy scripts (CSP build)', fu
     expect($source)->not->toContain('<script')
         ->and($source)->not->toContain('onclick=');
 });
+
+it('shows the step-by-step help to every plan and the AI tips only with the AI plan', function () {
+    $planWithAi = collect(config('plans.plans'))->filter(fn ($plan) => ($plan['mcp'] ?? false) === true)->keys()->first();
+    $company = Company::factory()->create();
+    (new Subscription)->forceFill([
+        'company_id' => $company->getKey(),
+        'plan' => $planWithAi,
+        'status' => 'active',
+        'source' => 'manual',
+        'current_period_end' => now()->addMonth(),
+    ])->save();
+
+    $htmlWithoutAi = $this->actingAs(companyAdminFor())->get('/tenders')->getContent();
+    expect($htmlWithoutAi)
+        ->toContain('Passo a passo')
+        ->not->toContain('Dicas para usar a IA melhor');
+
+    $htmlWithAi = $this->actingAs(companyAdminFor($company))->get('/tenders')->getContent();
+    expect($htmlWithAi)->toContain('Dicas para usar a IA melhor');
+});

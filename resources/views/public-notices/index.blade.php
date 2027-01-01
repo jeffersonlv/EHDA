@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('public_notices.nav.title')">
-    <x-page-header :title="__('public_notices.nav.title')" :subtitle="__('public_notices.index.subtitle')" />
+    <x-page-header help="public_notices" :title="__('public_notices.nav.title')" :subtitle="__('public_notices.index.subtitle')" />
 
     <p class="mb-4">
         <a href="{{ route('public-notices.favorites') }}" class="btn btn-secondary">{{ __('public_notices.favorites.link') }}</a>

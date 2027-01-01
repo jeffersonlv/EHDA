@@ -11,6 +11,8 @@
     $aiPlan = $company ? app(\App\Services\Plans\PlanService::class)->aiEnabled($company) : false;
     // Trechos entre colchetes (ex.: "[nome do órgão]") trocados pelos valores de $replace, quando a tela tiver um.
     $prompts = $aiPlan ? array_map(fn (string $prompt) => strtr($prompt, $replace), $help['prompts'] ?? []) : [];
+    $tips = $aiPlan ? ($help['tips'] ?? []) : [];
+    $steps = $help['steps'] ?? [];
 @endphp
 @if ($help)
     <div x-data="pageHelp" x-on:keydown.escape.window="close" class="inline-flex shrink-0">
@@ -36,6 +38,28 @@
                         @endforeach
                     </ul>
                 </section>
+
+                @if ($steps)
+                    <section class="space-y-2">
+                        <h3 class="font-semibold text-ink">{{ __('help.steps_title') }}</h3>
+                        <ol class="list-decimal space-y-1 pl-5 text-sm text-ink">
+                            @foreach ($steps as $step)
+                                <li>{{ $step }}</li>
+                            @endforeach
+                        </ol>
+                    </section>
+                @endif
+
+                @if ($tips)
+                    <section class="space-y-2">
+                        <h3 class="font-semibold text-ink">{{ __('help.tips_title') }}</h3>
+                        <ul class="list-disc space-y-1 pl-5 text-sm text-ink-muted">
+                            @foreach ($tips as $tip)
+                                <li>{{ $tip }}</li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
 
                 @if ($prompts)
                     <section class="space-y-2">
