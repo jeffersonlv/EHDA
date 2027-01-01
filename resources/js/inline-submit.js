@@ -55,9 +55,23 @@ const applyDocument = (doc, url) => {
     }
 };
 
+// Mesma tela (mesmo caminho, sem contar a query) quando o servidor devolve o usuário ao ponto de partida
+// (ex.: salvar e ficar na edição). Redirecionamento para outra página, como a lista ou o detalhe, é outra tela.
+export const isSamePage = (fromUrl, toUrl) => {
+    try {
+        return new URL(fromUrl, 'http://localhost').pathname === new URL(toUrl, 'http://localhost').pathname;
+    } catch {
+        return false;
+    }
+};
+
 // Envia e aplica a resposta. Resolve com { errors } (true quando a tela voltou com erros).
+// Ao salvar sem erro, a tela continua na mesma posição de rolagem; só vai ao topo quando o servidor
+// redirecionou para outra página. Com erro, a tela rola até o primeiro campo pendente.
 // Rejeita quando a resposta não é uma página HTML ou a conexão falha; nesse caso nada é trocado.
 export const sendInline = async (form, body) => {
+    const fromUrl = window.location.href;
+    const scrollY = window.scrollY;
     const response = await fetch(form.action, {
         method: 'POST',
         body,
@@ -72,6 +86,8 @@ export const sendInline = async (form, body) => {
     applyDocument(doc, response.url);
     if (errors) {
         focusFirstError();
+    } else if (isSamePage(fromUrl, response.url)) {
+        window.scrollTo({ top: scrollY, behavior: 'auto' });
     } else {
         window.scrollTo({ top: 0, behavior: 'auto' });
     }
