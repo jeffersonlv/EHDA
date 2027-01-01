@@ -180,8 +180,10 @@
                                 </td>
                             @endif
                             <td data-label="{{ __('tenders.columns.session') }}" data-sort-value="{{ $local->format('Y-m-d H:i') }}" class="whitespace-nowrap tabular-nums">
-                                {{ $local->format(__('app.formats.datetime')) }}
-                                <span class="block text-xs text-ink-muted">{{ trans_choice('tenders.summary.countdown.'.($countdown['passed'] ? 'ended' : 'ending').'.'.$countdown['unit'], $countdown['amount'], ['count' => $countdown['amount']]) }}</span>
+                                <span class="flex flex-col items-start">
+                                    <span>{{ $local->format(__('app.formats.datetime')) }}</span>
+                                    <span class="text-xs text-ink-muted">{{ trans_choice('tenders.summary.countdown.'.($countdown['passed'] ? 'ended' : 'ending').'.'.$countdown['unit'], $countdown['amount'], ['count' => $countdown['amount']]) }}</span>
+                                </span>
                             </td>
                             <td data-label="{{ __('tenders.columns.items') }}" data-sort-value="{{ $tender->items_count }}" class="tabular-nums">{{ $tender->items_count }}</td>
                             <td data-label="{{ __('tenders.columns.result') }}">
