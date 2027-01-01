@@ -56,14 +56,15 @@ it('shows the source system as a badge on each card of the search', function () 
         ->assertSee('Sistema de origem: Portal de Compras Públicas');
 });
 
-it('warns on the search card when the source system is unknown', function () {
+it('shows no source line on the search card when the source system is unknown', function () {
     $a = Company::factory()->create();
     app(ModuleActivation::class)->set($a, 'public_notices', true, platformAdmin());
     sourceNotice(['object' => 'Compra sem origem', 'source_system' => null, 'source_url' => null]);
 
     $this->actingAs(companyAdminFor($a))->get(route('public-notices.index'))
         ->assertOk()
-        ->assertSee('Sistema de origem não informado');
+        ->assertSee('Compra sem origem')
+        ->assertDontSee('Sistema de origem não informado');
 });
 
 it('highlights the source system and its link on the detail page', function () {

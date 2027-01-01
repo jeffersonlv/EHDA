@@ -91,8 +91,6 @@
             <article class="card card-body mb-3 relative pr-16">
                 @if ($notice->source_system)
                     <p class="mb-2"><span class="badge badge-brand">{{ __('public_notices.index.source_system') }} {{ $notice->source_system }}</span></p>
-                @else
-                    <p class="mb-2"><span class="badge badge-neutral">{{ __('public_notices.index.source_unknown') }}</span></p>
                 @endif
                 <p class="text-sm">{{ $notice->org_name }} · {{ $notice->uf }}{{ $notice->municipality ? ' · '.$notice->municipality : '' }}</p>
                 <h3 class="font-semibold mt-1">
