@@ -246,6 +246,7 @@ class PublicNoticeController extends Controller
         $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
 
         $data = $request->validate([
+            'scope' => ['nullable', 'string', 'in:all,me'],
             'audience_set' => ['nullable', 'boolean'],
             'audience' => ['nullable', 'array', 'max:200'],
             'audience.*' => ['integer', Rule::exists('users', 'id')->where('company_id', $company->getKey())],
@@ -258,8 +259,17 @@ class PublicNoticeController extends Controller
             $favorite->save();
         }
 
-        if ($request->boolean('audience_set')) {
-            $favorite->users()->sync($data['audience'] ?? []);
+        // Atalhos do painel: a empresa toda (sem destinatários) ou só quem clicou.
+        if (($data['scope'] ?? null) === 'all') {
+            $favorite->users()->sync([]);
+        } elseif (($data['scope'] ?? null) === 'me') {
+            $favorite->users()->sync([$request->user()->id]);
+        } elseif ($request->boolean('audience_set')) {
+            $chosen = collect($data['audience'] ?? [])->map(fn ($id) => (int) $id)->unique()->values();
+            $companyUsers = User::query()->where('company_id', $company->getKey())->count();
+
+            // Marcar todo mundo equivale a "toda a empresa": assim entram também os próximos usuários.
+            $favorite->users()->sync($chosen->count() >= $companyUsers ? [] : $chosen->all());
         }
 
         return back()->with('status', __('public_notices.favorites.added'));

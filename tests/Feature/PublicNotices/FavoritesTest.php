@@ -206,3 +206,35 @@ it('runs the favorites migration again without failing when its tables already e
     expect(Schema::hasTable('public_notice_favorites'))->toBeTrue()
         ->and(Schema::hasTable('public_notice_favorite_users'))->toBeTrue();
 });
+
+it('checks every name of a company-wide favorite and keeps it company-wide when all are checked', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $member = memberFor($company, 'operator');
+    $notice = favNotice(['object' => 'Painel de quem vê']);
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid));
+    $this->actingAs($admin)->get(route('public-notices.show', $notice->uuid))
+        ->assertSee('value="'.$member->id.'" class="checkbox" checked', false);
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid), [
+        'audience_set' => 1,
+        'audience' => [$admin->id, $member->id],
+    ]);
+    expect(PublicNoticeFavorite::query()->firstOrFail()->users()->count())->toBe(0);
+});
+
+it('shortcuts the favorite to the whole company or only to the user who clicked', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $member = memberFor($company, 'operator');
+    $notice = favNotice();
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid), ['scope' => 'me']);
+    expect(PublicNoticeFavorite::query()->firstOrFail()->users()->pluck('users.id')->all())->toBe([$admin->id]);
+
+    $this->actingAs($member)->post(route('public-notices.favorite', $notice->uuid), ['scope' => 'all']);
+    expect(PublicNoticeFavorite::query()->firstOrFail()->users()->count())->toBe(0);
+});
