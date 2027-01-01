@@ -85,6 +85,7 @@ return [
         'source_unknown' => 'O sistema de origem não foi informado pelo PNCP',
         'notice_fields' => [
             'object' => 'Objeto',
+            'additional_information' => 'Informação complementar',
             'org_name' => 'Órgão',
             'unit_code' => 'UASG',
             'unit_name' => 'Unidade compradora',
@@ -173,6 +174,7 @@ return [
         'title' => 'Licitação do PNCP',
         'back' => 'Voltar para a busca',
         'details' => 'Dados da licitação',
+        'additional_information' => 'Informação complementar',
         'org' => 'Órgão',
         'unit' => 'Unidade',
         'place' => 'Local',
