@@ -280,3 +280,14 @@ it('answers with only the heart fragment when the heart is toggled without reloa
         ->assertOk()
         ->assertSee('aria-pressed="false"', false);
 });
+
+it('places the company favorites panel after the files section on the detail page', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $notice = favNotice(['object' => 'Ordem do detalhe']);
+
+    $html = $this->actingAs($admin)->get(route('public-notices.show', $notice->uuid))->assertOk()->getContent();
+
+    expect(strpos($html, 'id="pn-fav-panel-title"'))->toBeGreaterThan(strpos($html, 'id="pn-files-title"'));
+});

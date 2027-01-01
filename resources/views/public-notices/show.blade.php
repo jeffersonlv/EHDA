@@ -55,8 +55,6 @@
         </div>
     </section>
 
-    @include('public-notices._favorite-panel', ['notice' => $notice, 'favorite' => $favorite, 'audience' => $audience])
-
     @include('public-notices.items', ['notice' => $notice, 'collectionStopped' => $collectionStopped])
 
     <section class="card card-body mt-4" aria-labelledby="pn-files-title">
@@ -66,4 +64,6 @@
             <a href="{{ $notice->pncp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">{{ __('public_notices.show.open_attachments') }}</a>
         </p>
     </section>
+
+    @include('public-notices._favorite-panel', ['notice' => $notice, 'favorite' => $favorite, 'audience' => $audience])
 </x-layouts.app>
