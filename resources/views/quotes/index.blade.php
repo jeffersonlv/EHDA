@@ -99,12 +99,21 @@
                 </x-empty-state>
             @endif
         @else
-            <div class="flex justify-end px-4 pt-3 max-lg:hidden sm:px-5" x-data="densityToggle">
-                <button type="button" class="btn btn-secondary" x-on:click="toggle" x-bind:aria-pressed="compact" aria-pressed="false">{{ __('app.ux.density_compact') }}</button>
+            <form id="quotes-selection" method="get" action="{{ route('quotes.export') }}" class="contents" x-data="selectionCounter">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:px-5">
+                @canModule(Module::Quotes, 'export')
+                    <button type="submit" class="btn btn-secondary" x-bind:disabled="count === 0" data-selection-export>
+                        {{ __('quotes.selection.export') }} <span class="tabular-nums" x-text="count"></span>
+                    </button>
+                @endcanModule
+                <div class="flex items-center gap-2 max-lg:hidden" x-data="densityToggle">
+                    <button type="button" class="btn btn-secondary" x-on:click="toggle" x-bind:aria-pressed="compact" aria-pressed="false">{{ __('app.ux.density_compact') }}</button>
+                </div>
             </div>
             <table class="rtable rtable-wide rtable-tight" data-list x-data="sortableTable">
                 <thead>
                     <tr>
+                        <th scope="col" class="w-10"><span class="sr-only">{{ __('quotes.selection.select') }}</span></th>
                         <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('quotes.columns.product') }}</button></th>
                         <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('quotes.columns.supplier') }}</button></th>
                         <th scope="col" class="cell-sortable"><button type="button" class="sort-btn" x-on:click="sort($el.closest('th'))">{{ __('quotes.columns.requested') }}</button></th>
@@ -120,6 +129,7 @@
                     @foreach ($quotes as $quote)
                         @php $waiting = $quote->waitingDays($company); @endphp
                         <tr @class(['row-pending' => ! $quote->isAnswered(), 'rtable-row-grouped'])>
+                            <td data-label="{{ __('quotes.selection.select') }}" class="w-10"><input type="checkbox" name="ids[]" value="{{ $quote->uuid }}" class="h-5 w-5" aria-label="{{ $quote->code() }}" x-on:change="update"></td>
                             <td data-label="{{ __('quotes.columns.product') }}" class="cell-main">
                                 <span class="flex min-w-0 flex-col">
                                     <a href="{{ route('quotes.show', $quote) }}" class="link link-touch font-medium">{{ $quote->product->name }}</a>
@@ -174,6 +184,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </form>
         @endif
 
         <x-list-footer :paginator="$quotes" :label="__('quotes.showing', ['shown' => $quotes->total(), 'total' => $overall])" />

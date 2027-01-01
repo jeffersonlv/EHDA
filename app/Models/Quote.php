@@ -181,6 +181,11 @@ class Quote extends Model implements GuardsDeletion
      */
     public function scopeFilter(Builder $query, array $filters, Company $company, bool $withTenders = true, bool $applyTab = true): Builder
     {
+        // Seleção feita na lista (exportar só os marcados): só linhas da empresa, pelo UUID público.
+        if (! empty($filters['ids'])) {
+            $query->whereIn('uuid', $filters['ids']);
+        }
+
         $term = trim((string) ($filters['q'] ?? ''));
 
         if ($term !== '') {

@@ -68,6 +68,10 @@ return [
         'to' => 'Até',
     ],
 
+    'selection' => [
+        'select' => 'Selecionar',
+        'export' => 'Exportar selecionados',
+    ],
     'columns' => [
         'product' => 'Produto',
         'supplier' => 'Fornecedor',

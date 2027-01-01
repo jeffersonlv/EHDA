@@ -4,12 +4,13 @@ import './push.js';
 import { initPublicNoticeItems } from './public-notice-items.js';
 // Build CSP do Alpine: não usa eval/new Function, compatível com "script-src 'self'".
 import Alpine from '@alpinejs/csp';
-import { densityToggle, sortableTable, collapsible, filterBar, infoTip, postSaleStepper, undoToast, autoSubmit, catalogKind, confirmSubmit, contactList, credentialCopy, documentPicker, invoiceForm, linkPicker, navDrawer, overrideSelect, pageHelp, passwordToggle, permissionMatrix, priceCalculator, promptCopy, quoteSuppliers, resultForm, commitmentItems, cnpjMaskDirective, initDecimalMask, pickerDirective, quickCreate, sessionWarning, tenderItems, userMenu } from './components.js';
+import { densityToggle, selectionCounter, sortableTable, collapsible, filterBar, infoTip, postSaleStepper, undoToast, autoSubmit, catalogKind, confirmSubmit, contactList, credentialCopy, documentPicker, invoiceForm, linkPicker, navDrawer, overrideSelect, pageHelp, passwordToggle, permissionMatrix, priceCalculator, promptCopy, quoteSuppliers, resultForm, commitmentItems, cnpjMaskDirective, initDecimalMask, pickerDirective, quickCreate, sessionWarning, tenderItems, userMenu } from './components.js';
 
 Alpine.data('passwordToggle', passwordToggle);
 Alpine.data('confirmSubmit', confirmSubmit);
 Alpine.data('sortableTable', sortableTable);
 Alpine.data('densityToggle', densityToggle);
+Alpine.data('selectionCounter', selectionCounter);
 
 try {
     document.documentElement.dataset.density = localStorage.getItem('ehda.density') === 'compact' ? 'compact' : 'comfortable';

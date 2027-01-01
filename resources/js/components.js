@@ -28,6 +28,14 @@ export const undoToast = () => ({
     },
 });
 
+// Seleção de linhas da lista (exportar só os marcados): conta os checkboxes ids[] do formulário.
+export const selectionCounter = () => ({
+    count: 0,
+    update() {
+        this.count = this.$root.querySelectorAll('input[name="ids[]"]:checked').length;
+    },
+});
+
 // Densidade das tabelas (desktop): compacta ou confortável, lembrada neste navegador.
 export const densityToggle = () => ({
     compact: false,

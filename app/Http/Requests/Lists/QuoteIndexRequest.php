@@ -32,6 +32,8 @@ class QuoteIndexRequest extends ListRequest
     {
         return [
             'tab' => ['nullable', Rule::in(Quote::TABS)],
+            'ids' => ['nullable', 'array', 'max:500'],
+            'ids.*' => ['uuid'],
             'product' => ['nullable', 'uuid'],
             'supplier' => ['nullable', 'uuid'],
             'tender' => ['nullable', 'uuid'],
