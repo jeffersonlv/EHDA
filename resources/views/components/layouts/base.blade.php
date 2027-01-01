@@ -13,6 +13,7 @@
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
     <meta name="theme-color" content="{{ \App\Support\DesignTokens::color('ink') }}">
     <title>{{ isset($title) ? $title.' · ' : '' }}{{ __('app.name') }}</title>
+    <script src="{{ asset('js/theme-init.js') }}"></script>
     @vite(['resources/css/fonts.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen overflow-x-hidden bg-canvas text-ink antialiased {{ $bodyClass }}" data-input-formatting="{{ \App\Support\Money::inputFormattingEnabled() ? '1' : '0' }}">

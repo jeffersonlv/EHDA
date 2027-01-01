@@ -11,7 +11,7 @@
     html { -webkit-text-size-adjust: 100%; }
     body { @apply bg-canvas font-sans text-ink antialiased; }
     [x-cloak], [hidden] { display: none !important; }
-    :focus-visible { @apply outline-none ring-2 ring-brand-600 ring-offset-2 ring-offset-surface; }
+    :focus-visible { @apply outline-none ring-2 ring-brand-link ring-offset-2 ring-offset-surface; }
     h1, h2, h3 { text-wrap: balance; }
 }
 
@@ -26,11 +26,11 @@
     .field-required { @apply text-danger-fg; }
     .input {
         @apply mt-1.5 block min-h-touch w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-ink
-               placeholder:text-ink-muted focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30
+               placeholder:text-ink-muted focus:border-brand-link focus:outline-none focus:ring-2 focus:ring-brand-link/30
                lg:min-h-[2.5rem] lg:text-sm;
     }
     .input[aria-invalid='true'] { @apply border-danger-fg focus:border-danger-fg focus:ring-danger-fg/30; }
-    .checkbox { @apply h-[1.125rem] w-[1.125rem] shrink-0 rounded border-line-strong text-brand-600 focus:ring-brand-600; }
+    .checkbox { @apply h-[1.125rem] w-[1.125rem] shrink-0 rounded border-line-strong text-brand-link focus:ring-brand-link; }
     .field-error { @apply mt-1.5 text-sm font-semibold text-danger-fg; }
     .field-hint { @apply mt-1.5 text-xs text-ink-muted; }
 
@@ -39,9 +39,9 @@
         @apply inline-flex min-h-touch min-w-touch items-center justify-center gap-2 whitespace-nowrap rounded-md border px-4 py-2 text-center
                text-sm font-semibold leading-tight transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[2.5rem];
     }
-    .btn-primary { @apply border-brand-600 bg-brand-600 text-on-dark hover:border-brand-700 hover:bg-brand-700 active:bg-brand-800; }
+    .btn-primary { @apply border-brand-600 bg-brand-600 text-on-dark hover:border-brand-700 hover:bg-brand-700 active:bg-brand-link; }
     .btn-secondary { @apply border-line bg-surface text-ink hover:bg-surface-alt; }
-    .btn-danger { @apply border-danger-fg bg-danger-fg text-on-dark hover:opacity-90; }
+    .btn-danger { @apply border-danger-strong bg-danger-strong text-on-dark hover:opacity-90; }
     .btn-block { @apply w-full; }
     .icon-btn {
         @apply relative inline-grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-line bg-surface text-ink hover:bg-surface-alt;
@@ -51,7 +51,7 @@
     .card { @apply min-w-0 rounded-lg border border-line bg-surface; }
     .card-header { @apply flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5; }
     .card-body { @apply p-4 sm:p-5; }
-    .link { @apply font-semibold text-brand-700 hover:text-brand-800 hover:underline; }
+    .link { @apply font-semibold text-brand-link hover:text-brand-link-hover hover:underline; }
     /* Link em texto com alvo de 44 px abaixo de 1024 (ADR-0009). */
     .link-touch { @apply inline-flex min-h-touch items-center lg:min-h-0; }
 
@@ -67,7 +67,7 @@
     .badge-warning { @apply bg-warning-bg text-warning-fg; }
     .badge-neutral { @apply bg-neutral-bg text-neutral-fg; }
     .badge-danger { @apply bg-danger-bg text-danger-fg; }
-    .badge-brand { @apply bg-brand-50 text-brand-700; }
+    .badge-brand { @apply bg-brand-50 text-brand-link; }
 
     /* Chips (segmentos, fornecedores vinculados) e pílulas de filtro */
     .chip { @apply inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface-alt px-2.5 py-0.5 text-xs font-medium text-ink-soft; overflow-wrap: anywhere; }
@@ -75,14 +75,17 @@
     .pill {
         @apply inline-flex min-h-touch items-center gap-2 rounded-md border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-soft hover:bg-surface-alt lg:min-h-[2.5rem];
     }
-    .pill[aria-current='page'] { @apply border-brand-200 bg-brand-50 font-semibold text-brand-700; }
+    .pill[aria-current='page'] { @apply border-brand-200 bg-brand-50 font-semibold text-brand-link; }
 
     /* Controle segmentado (ex.: Lista | Quadro): duas abas coladas dentro de uma moldura. */
     .seg { @apply inline-flex max-w-full gap-0.5 rounded-md border border-line bg-surface-alt p-0.5; }
     .seg > a {
         @apply inline-flex min-h-touch items-center gap-2 rounded px-3.5 py-1.5 text-sm font-medium text-ink-soft hover:bg-surface lg:min-h-[2.25rem];
     }
-    .seg > a[aria-current='page'] { @apply bg-surface font-semibold text-brand-700 shadow-sm ring-1 ring-brand-200; }
+    .seg > a[aria-current='page'], .seg > button[aria-pressed='true'] { @apply bg-surface font-semibold text-brand-link shadow-sm ring-1 ring-brand-200; }
+    .seg > button {
+        @apply inline-flex min-h-touch items-center gap-2 rounded px-3.5 py-1.5 text-sm font-medium text-ink-soft hover:bg-surface lg:min-h-[2.25rem];
+    }
     .pill-count { @apply text-xs font-semibold text-ink-muted; }
 
     /* Linha de pílulas/abas rolável no celular (ADR-0009: sem quebrar a página). */
@@ -95,7 +98,7 @@
         @apply inline-flex min-h-touch shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-soft
                hover:bg-surface-alt lg:-mb-px lg:rounded-none lg:border-0 lg:border-b-2 lg:border-transparent lg:bg-transparent lg:px-1 lg:hover:bg-transparent lg:hover:text-ink;
     }
-    .tab[aria-current='page'] { @apply border-brand-200 bg-brand-50 font-semibold text-brand-700 lg:border-brand-600 lg:bg-transparent; }
+    .tab[aria-current='page'] { @apply border-brand-200 bg-brand-50 font-semibold text-brand-link lg:border-brand-600 lg:bg-transparent; }
 
     /* Ajuste individual (M6b): cor do select pelo valor (o texto do efeito final vem do servidor). */
     .override-select[data-effect='allow'] { @apply border-success-border bg-success-bg text-success-fg; }
@@ -113,13 +116,13 @@
     .drawer-dialog {
         @apply m-0 h-full max-h-none w-full max-w-none border-0 bg-surface p-0 text-ink sm:ml-auto sm:w-[28rem] sm:border-l sm:border-line;
     }
-    .drawer-dialog::backdrop { @apply bg-ink/40; }
+    .drawer-dialog::backdrop { @apply bg-scrim/40; }
 
     /* Janela de cadastro rápido (<dialog>): centralizada, cabe em 390 px. */
     .modal-dialog {
         @apply m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-line bg-surface p-0 text-ink shadow-xl;
     }
-    .modal-dialog::backdrop { @apply bg-ink/40; }
+    .modal-dialog::backdrop { @apply bg-scrim/40; }
 
     /* Lista de definição (Dados do edital). */
     .data-list { @apply grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2; }
@@ -130,7 +133,7 @@
     .side-item {
         @apply flex min-h-touch min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-3 py-2 text-sm text-ink-soft hover:bg-surface-alt lg:min-h-[2.5rem];
     }
-    .side-item[aria-current='page'] { @apply bg-brand-50 font-semibold text-brand-700; }
+    .side-item[aria-current='page'] { @apply bg-brand-50 font-semibold text-brand-link; }
 
     /* Barra de filtros das listas */
     .filter-bar { @apply flex flex-wrap items-end gap-3 border-b border-line px-4 py-4 sm:px-5; }
@@ -152,21 +155,21 @@
     .form-grid > .span-full { @apply sm:col-span-2; }
 
     /* Avatar com iniciais */
-    .avatar { @apply grid shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-700; }
+    .avatar { @apply grid shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-link; }
 
     /* Navegação: item do menu lateral e da gaveta */
     .nav-item {
         @apply flex min-h-touch items-center gap-2.5 rounded-md px-3 py-2 text-[0.84375rem] font-medium text-ink-soft
                hover:bg-surface-alt lg:min-h-[2.5rem];
     }
-    .nav-item[aria-current='page'] { @apply bg-brand-50 font-semibold text-brand-700; }
+    .nav-item[aria-current='page'] { @apply bg-brand-50 font-semibold text-brand-link; }
     .nav-badge { @apply ml-auto min-w-[1.25rem] rounded-full bg-warning-bg px-1.5 text-center text-xs font-bold leading-5 text-warning-fg; }
 
     /* Navegação inferior (celular/tablet) */
     .bottom-nav-item {
         @apply flex min-h-[3.5rem] min-w-0 flex-col items-center justify-center gap-1 rounded-md text-[0.71875rem] font-medium text-ink-soft;
     }
-    .bottom-nav-item[aria-current='page'] { @apply font-bold text-brand-700; }
+    .bottom-nav-item[aria-current='page'] { @apply font-bold text-brand-link; }
 
     /* Tabela que vira cards no celular (ADR-0009): cada td leva data-label. */
     .rtable { @apply w-full border-collapse text-sm; }
@@ -207,7 +210,7 @@
         [data-density="compact"] .rtable th, [data-density="compact"] .rtable td { @apply py-1.5; }
     }
     /* Cabeçalho ordenável: botão sem moldura, com seta no estado de ordenação (aria-sort). */
-    .sort-btn { @apply inline-flex items-center gap-1 font-semibold uppercase tracking-wide text-ink-muted hover:text-ink focus-visible:rounded focus-visible:ring-2 focus-visible:ring-brand-600; }
+    .sort-btn { @apply inline-flex items-center gap-1 font-semibold uppercase tracking-wide text-ink-muted hover:text-ink focus-visible:rounded focus-visible:ring-2 focus-visible:ring-brand-link; }
     th[aria-sort="ascending"] .sort-btn::after { content: "▲"; @apply text-[0.6rem]; }
     th[aria-sort="descending"] .sort-btn::after { content: "▼"; @apply text-[0.6rem]; }
     /* Desktop: o cabeçalho da tabela fica visível ao rolar a lista (sem fixar a barra da página). */

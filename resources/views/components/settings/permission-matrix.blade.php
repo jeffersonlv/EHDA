@@ -31,7 +31,7 @@
                             @if ($module->supports($action))
                                 <label class="inline-flex min-h-touch min-w-touch cursor-pointer items-center justify-center">
                                     <input type="checkbox" name="matrix[{{ $module->value }}][]" value="{{ $action->value }}"
-                                           data-action="{{ $action->value }}" class="h-5 w-5 rounded border-line text-brand-600 focus:ring-brand-600"
+                                           data-action="{{ $action->value }}" class="h-5 w-5 rounded border-line text-brand-link focus:ring-brand-600"
                                            @checked(in_array($action->value, $selected[$module->value] ?? [], true)) @disabled($readOnly)>
                                     <span class="sr-only">{{ $module->label() }} · {{ __('permissions.actions.'.$action->value) }}</span>
                                 </label>

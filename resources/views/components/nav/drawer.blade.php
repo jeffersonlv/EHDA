@@ -1,7 +1,7 @@
 @props(['items', 'user', 'contextName' => ''])
 {{-- Gaveta (< 1024): usuário, empresa, todos os itens do menu e "Sair". Fecha no Esc, no botão e no fundo. --}}
 <div id="gaveta" hidden x-bind:hidden="closed" class="fixed inset-0 z-40 lg:hidden">
-    <div class="absolute inset-0 bg-ink/40" x-on:click="close" aria-hidden="true"></div>
+    <div class="absolute inset-0 bg-scrim/40" x-on:click="close" aria-hidden="true"></div>
     <div role="dialog" aria-modal="true" aria-label="{{ __('app.nav.menu') }}"
          class="absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col gap-4 overflow-y-auto bg-surface p-4 shadow-menu">
         <div class="flex items-center justify-between">
@@ -35,6 +35,8 @@
             <x-icon name="settings" />
             {{ __('app.nav.my_password') }}
         </a>
+
+        <x-nav.theme-switch />
 
         <form method="POST" action="{{ route('logout') }}" class="border-t border-line pt-3">
             @csrf

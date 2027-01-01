@@ -14,12 +14,12 @@
 @endphp
 @if ($help)
     <div x-data="pageHelp" x-on:keydown.escape.window="close" class="inline-flex shrink-0">
-        <button type="button" x-ref="trigger" x-on:click="show" :aria-expanded="expanded" aria-haspopup="dialog" aria-controls="page-help-{{ $page }}" title="{{ __('help.button') }}" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-sm sm:h-7 sm:w-7 font-semibold italic text-brand-700 hover:bg-surface-alt focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+        <button type="button" x-ref="trigger" x-on:click="show" :aria-expanded="expanded" aria-haspopup="dialog" aria-controls="page-help-{{ $page }}" title="{{ __('help.button') }}" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-sm sm:h-7 sm:w-7 font-semibold italic text-brand-link hover:bg-surface-alt focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-link">
             <span aria-hidden="true">i</span>
             <span class="sr-only">{{ __('help.button') }}</span>
         </button>
 
-        <div x-show="open" x-cloak id="page-help-{{ $page }}" class="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" x-on:click.self="close">
+        <div x-show="open" x-cloak id="page-help-{{ $page }}" class="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4" x-on:click.self="close">
             <div role="dialog" aria-modal="true" aria-labelledby="page-help-{{ $page }}-title" class="card max-h-[85vh] w-full max-w-lg space-y-4 overflow-y-auto p-5 shadow-lg">
                 <div class="flex items-start justify-between gap-4">
                     <h2 id="page-help-{{ $page }}-title" class="section-title">{{ $help['title'] }}</h2>

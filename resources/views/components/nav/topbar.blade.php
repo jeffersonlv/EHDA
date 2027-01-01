@@ -37,6 +37,8 @@
                 <x-icon name="settings" />
                 {{ __('app.nav.my_password') }}
             </a>
+            <x-nav.theme-switch />
+            <hr class="my-1 border-line">
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="nav-item w-full">
