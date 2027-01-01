@@ -237,23 +237,13 @@
     [data-collapsible] .collapse-chevron { transition: none; }
 }
 
-/* Filtros recolhíveis no celular (ver filterBar em components.js). No sm+ a barra fica sempre aberta. */
-.filter-toggle { display: none; }
+/* Filtros recolhíveis em qualquer largura: a barra começa recolhida e o botão "Filtros" fica visível (ver filterBar em components.js). */
+.filter-toggle { @apply flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-sm font-medium; }
 .filter-badge { @apply inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-semibold tabular-nums text-on-dark; }
 .filter-chevron { transition: transform 150ms ease; }
 .filter-toggle[aria-expanded="true"] .filter-chevron { transform: rotate(180deg); }
-@media (max-width: 639.98px) {
-    .filter-toggle { @apply flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-sm font-medium; }
-    :is(.filter-bar, .filter-panel)[data-collapsed] > :not(.filter-toggle) { display: none; }
-}
-/* Telas maiores: o botão aparece só quando a barra quebra em mais de uma linha (data-wraps, ver filterBar). */
-@media (min-width: 640px) {
-    :is(.filter-bar, .filter-panel)[data-wraps] > .filter-toggle { @apply flex w-full items-center justify-between gap-2 rounded-md border border-line px-3 py-2 text-sm font-medium; }
-    :is(.filter-bar, .filter-panel)[data-wraps][data-collapsed] > :not(.filter-toggle) { display: none; }
-}
-@media (max-width: 639.98px) {
-    .filter-toggle.filter-toggle-inset { width: auto; margin: 0.75rem 1rem 0; }
-}
+:is(.filter-bar, .filter-panel)[data-collapsed] > :not(.filter-toggle) { display: none; }
+.filter-toggle.filter-toggle-inset { width: auto; margin: 0.75rem 1rem 0; }
 @media (prefers-reduced-motion: reduce) {
     .filter-chevron { transition: none; }
 }

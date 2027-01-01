@@ -1157,44 +1157,13 @@ export const countActiveFilters = (form) => {
     return groups.size;
 };
 
-// Barra de filtros recolhível. No celular (<640 px) começa recolhida. Em telas maiores começa
-// aberta, e o botão "Filtros" só aparece quando os campos quebram em mais de uma linha
-// (medido por measure(); o CSS usa o atributo data-wraps em app.css).
+// Barra de filtros recolhível. Começa sempre recolhida, em qualquer largura; o botão "Filtros"
+// (com a contagem de filtros ativos) fica visível o tempo todo, em celular e desktop.
 export const filterBar = () => ({
     expanded: false,
     count: 0,
-    wraps: false,
-    observer: null,
     init() {
         this.count = countActiveFilters(this.$el);
-        const wide = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 640px)').matches === true;
-        this.expanded = wide;
-        this.measure();
-        if (typeof ResizeObserver !== 'undefined') {
-            this.observer = new ResizeObserver(() => this.measure());
-            this.observer.observe(this.$el);
-        }
-    },
-    destroy() {
-        this.observer?.disconnect();
-    },
-    // Campos numa mesma linha têm a mesma base (align-items: flex-end). Se algum campo ficar
-    // mais de 2 px abaixo do mais alto, a barra quebrou linha. Com a barra recolhida os campos
-    // estão ocultos e não dá para medir: mantém o último resultado (o botão continua visível).
-    measure() {
-        if (!this.$el || this.isCollapsed()) {
-            return;
-        }
-        const bottoms = Array.from(this.$el.children)
-            .filter((el) => !el.classList.contains('filter-toggle') && el.getClientRects().length > 0)
-            .map((el) => el.getBoundingClientRect().bottom);
-        if (bottoms.length === 0) {
-            return;
-        }
-        const lowest = Math.max(...bottoms);
-        const highest = Math.min(...bottoms);
-        this.wraps = lowest - highest > 2;
-        this.$el.toggleAttribute('data-wraps', this.wraps);
     },
     isExpanded() {
         return this.expanded;
