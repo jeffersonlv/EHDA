@@ -49,6 +49,8 @@
         </div>
     </section>
 
+    @include('public-notices._favorite-panel', ['notice' => $notice, 'favorite' => $favorite, 'audience' => $audience])
+
     @include('public-notices.items', ['notice' => $notice, 'collectionStopped' => $collectionStopped])
 
     <section class="card card-body mt-4" aria-labelledby="pn-files-title">

@@ -10,6 +10,13 @@ use Illuminate\Support\Facades\Route;
 */
 Route::middleware(['auth', 'company', 'throttle:public-notices'])->prefix('licitacoes-abertas')->name('public-notices.')->group(function () {
     Route::get('/', [PublicNoticeController::class, 'index'])->name('index');
+    Route::get('/favoritos', [PublicNoticeController::class, 'favorites'])->name('favorites');
+    Route::post('/{notice}/favorito', [PublicNoticeController::class, 'favorite'])
+        ->where('notice', '[0-9a-fA-F-]{36}')
+        ->name('favorite');
+    Route::delete('/{notice}/favorito', [PublicNoticeController::class, 'unfavorite'])
+        ->where('notice', '[0-9a-fA-F-]{36}')
+        ->name('unfavorite');
     Route::get('/{notice}', [PublicNoticeController::class, 'show'])
         ->where('notice', '[0-9a-fA-F-]{36}')
         ->name('show');

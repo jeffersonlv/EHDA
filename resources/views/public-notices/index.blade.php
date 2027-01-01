@@ -1,6 +1,10 @@
 <x-layouts.app :title="__('public_notices.nav.title')">
     <x-page-header :title="__('public_notices.nav.title')" :subtitle="__('public_notices.index.subtitle')" />
 
+    <p class="mb-4">
+        <a href="{{ route('public-notices.favorites') }}" class="btn btn-secondary">{{ __('public_notices.favorites.link') }}</a>
+    </p>
+
     @if ($stale)
         <p class="alert alert-warn" role="status">
             {{ $lastUpdate ? __('public_notices.index.stale', ['date' => $lastUpdate->setTimezone($tz)->format('d/m/Y H:i')]) : __('public_notices.index.never') }}
@@ -97,6 +101,13 @@
                 <h3 class="font-semibold mt-1">
                     <a href="{{ route('public-notices.show', ['notice' => $notice->uuid] + request()->query()) }}">{{ \Illuminate\Support\Str::limit($notice->object, 220) }}</a>
                 </h3>
+                <div class="mt-2">
+                    @include('public-notices._favorite-button', ['uuid' => $notice->uuid, 'favorite' => in_array($notice->uuid, $favorites, true)])
+                </div>
+                @php($left = $notice->timeUntilClose(now()))
+                <p class="text-sm mt-1 font-semibold">
+                    {{ $left === null ? __('public_notices.index.closed') : ($left['days'] > 0 ? __('public_notices.index.time_left_days', $left) : __('public_notices.index.time_left_hours', $left)) }}
+                </p>
                 <p class="text-sm mt-1">
                     {{ $notice->modality_name }} · {{ __('public_notices.index.closes_at') }}
                     {{ $notice->proposals_close_at->setTimezone($tz)->format('d/m/Y H:i') }} ·

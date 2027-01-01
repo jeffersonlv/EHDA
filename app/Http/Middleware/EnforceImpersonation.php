@@ -34,6 +34,7 @@ class EnforceImpersonation
         'tenders.*',
         // Licitações abertas (ADR-0023): consulta, detalhe e fragmento de itens permitidos no acesso de suporte; importação e pedido de itens (escrita) não estão aqui.
         'public-notices.index',
+        'public-notices.favorites',
         'public-notices.show',
         'public-notices.items',
         'quotes.*',

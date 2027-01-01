@@ -1,0 +1,175 @@
+<?php
+
+use App\Models\Company;
+use App\Models\Pncp\PublicNotice;
+use App\Models\PublicNoticeFavorite;
+use App\Services\Addons\ModuleActivation;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
+
+/*
+| Favoritos de licitações abertas (ADR-0003, ADR-0023). A empresa favorita; opcionalmente só alguns usuários veem.
+*/
+
+beforeEach(function () {
+    Artisan::call('migrate:fresh', [
+        '--database' => 'pncp',
+        '--path' => 'database/migrations/pncp',
+        '--force' => true,
+    ]);
+});
+
+function favNotice(array $attributes = []): PublicNotice
+{
+    return PublicNotice::query()->create(array_merge([
+        'uuid' => (string) Str::uuid(),
+        'pncp_control_number' => (string) Str::uuid(),
+        'org_cnpj' => '11111111000111',
+        'org_name' => 'PREFEITURA EXEMPLO',
+        'uf' => 'SP',
+        'modality_code' => 6,
+        'modality_name' => 'Pregão - Eletrônico',
+        'year' => 2026,
+        'sequence' => random_int(1, 999999),
+        'object' => 'Aquisição de material de escritório',
+        'estimated_value' => 1000,
+        'proposals_close_at' => CarbonImmutable::now()->addDays(5),
+        'is_valid' => true,
+        'pncp_url' => 'https://pncp.gov.br/app/editais/11111111000111/2026/1',
+    ], $attributes));
+}
+
+function enableNotices(Company $company): void
+{
+    app(ModuleActivation::class)->set($company, 'public_notices', true, platformAdmin());
+}
+
+it('lets the whole company see a favorite that has no audience', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $member = memberFor($company, 'operator');
+    $notice = favNotice();
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid))->assertRedirect();
+
+    $this->actingAs($member)->get(route('public-notices.favorites'))
+        ->assertOk()
+        ->assertSee($notice->object);
+});
+
+it('shows a favorite only to the users in its audience', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $chosen = memberFor($company, 'operator');
+    $other = memberFor($company, 'operator');
+    $notice = favNotice();
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid), [
+        'audience_set' => 1,
+        'audience' => [$chosen->id],
+    ])->assertRedirect();
+
+    $this->actingAs($chosen)->get(route('public-notices.favorites'))->assertSee($notice->object);
+    $this->actingAs($other)->get(route('public-notices.favorites'))->assertDontSee($notice->object);
+});
+
+it('keeps the current audience when the favorite is saved again without one', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $chosen = memberFor($company, 'operator');
+    $notice = favNotice();
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid), [
+        'audience_set' => 1,
+        'audience' => [$chosen->id],
+    ]);
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid));
+
+    expect(PublicNoticeFavorite::query()->firstOrFail()->users()->pluck('users.id')->all())->toBe([$chosen->id]);
+});
+
+it('removes the favorite for everyone', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $member = memberFor($company, 'operator');
+    $notice = favNotice();
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid));
+    $this->actingAs($member)->delete(route('public-notices.unfavorite', $notice->uuid))->assertRedirect();
+
+    expect(PublicNoticeFavorite::query()->count())->toBe(0);
+});
+
+it('never shows or changes another company favorites', function () {
+    $a = Company::factory()->create();
+    $b = Company::factory()->create();
+    enableNotices($a);
+    enableNotices($b);
+    $adminA = companyAdminFor($a);
+    $adminB = companyAdminFor($b);
+    $notice = favNotice();
+    $memberB = memberFor($b, 'operator');
+
+    $this->actingAs($adminA)->post(route('public-notices.favorite', $notice->uuid));
+
+    $this->actingAs($adminB)->get(route('public-notices.favorites'))->assertDontSee($notice->object);
+    $this->actingAs($adminB)->delete(route('public-notices.unfavorite', $notice->uuid));
+    expect(PublicNoticeFavorite::query()->withoutGlobalScope('company')->count())->toBe(1);
+
+    // Um usuário de B não pode colocar alguém de A na audiência.
+    $userA = memberFor($a, 'operator');
+    $this->actingAs($adminB)->post(route('public-notices.favorite', $notice->uuid), [
+        'audience_set' => 1,
+        'audience' => [$userA->id],
+    ])->assertSessionHasErrors('audience.0');
+    expect(PublicNoticeFavorite::query()->withoutGlobalScope('company')->first()->users()->count())->toBe(0);
+});
+
+it('returns 404 for an unknown notice and when the module is off', function () {
+    $company = Company::factory()->create();
+    $admin = companyAdminFor($company);
+    $notice = favNotice();
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid))->assertNotFound();
+
+    enableNotices($company);
+    $this->actingAs($admin)->post(route('public-notices.favorite', (string) Str::uuid()))->assertNotFound();
+});
+
+it('does not depend on the notice database to list favorites', function () {
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    $notice = favNotice(['object' => 'Cadeira de rodas']);
+
+    $this->actingAs($admin)->post(route('public-notices.favorite', $notice->uuid));
+    $notice->delete();
+
+    $this->actingAs($admin)->get(route('public-notices.favorites'))->assertOk()->assertDontSee('Cadeira de rodas');
+});
+
+it('shows how much time is left until the proposals close', function () {
+    Carbon\Carbon::setTestNow('2027-01-01 12:00:00');
+    $company = Company::factory()->create();
+    enableNotices($company);
+    $admin = companyAdminFor($company);
+    favNotice(['object' => 'Prazo longo', 'proposals_close_at' => CarbonImmutable::now()->addDays(2)->addHours(3)]);
+    favNotice(['object' => 'Prazo curto', 'proposals_close_at' => CarbonImmutable::now()->addHours(5)->addMinutes(20)]);
+
+    $this->actingAs($admin)->get(route('public-notices.index'))
+        ->assertSee('Faltam 2 dias e 3 h para o fim das propostas', false)
+        ->assertSee('Faltam 5 h 20 min para o fim das propostas', false);
+
+    Carbon\Carbon::setTestNow();
+});
+
+it('returns null for time left once the proposals are closed', function () {
+    $notice = favNotice(['proposals_close_at' => CarbonImmutable::now()->subMinute()]);
+
+    expect($notice->timeUntilClose(CarbonImmutable::now()))->toBeNull();
+});

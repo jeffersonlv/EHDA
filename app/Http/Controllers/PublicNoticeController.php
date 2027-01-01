@@ -7,6 +7,8 @@ use App\Enums\PermissionAction;
 use App\Models\Company;
 use App\Models\Pncp\PublicNotice;
 use App\Models\Pncp\PublicNoticeItemDelayReport;
+use App\Models\PublicNoticeFavorite;
+use App\Models\User;
 use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Pncp\PncpSpaceGuard;
@@ -18,6 +20,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
 /**
  * Licitações abertas do PNCP (ADR-0023, fase 1). Desativado => 404; ativo sem "Ver" => 403.
@@ -69,6 +72,7 @@ class PublicNoticeController extends Controller
             'stale' => $lastUpdate === null || $lastUpdate->lt($now->subHours(self::STALE_AFTER_HOURS)),
             'modalities' => config('pncp.modalidades'),
             'canImport' => $this->canImport($request),
+            'favorites' => $this->favoriteUuids($request),
         ]);
     }
 
@@ -83,6 +87,8 @@ class PublicNoticeController extends Controller
             'tz' => $company->timezone(),
             'canImport' => $this->canImport($request),
             'collectionStopped' => $this->space->stopsCollection(),
+            'favorite' => PublicNoticeFavorite::query()->with('users:id')->where('public_notice_uuid', $record->uuid)->first(),
+            'audience' => User::query()->where('company_id', $company->getKey())->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -195,6 +201,77 @@ class PublicNoticeController extends Controller
         ]);
 
         return response()->noContent();
+    }
+
+    /**
+     * Meus favoritos: licitações que a empresa marcou e que este usuário pode ver, do encerramento mais próximo.
+     */
+    public function favorites(Request $request): View
+    {
+        $company = $this->ensureAccess($request);
+
+        $notices = PublicNotice::query()
+            ->whereIn('uuid', $this->favoriteUuids($request))
+            ->orderBy('proposals_close_at')
+            ->orderBy('id')
+            ->get();
+
+        return view('public-notices.favorites', [
+            'notices' => $notices,
+            'tz' => $company->timezone(),
+            'now' => CarbonImmutable::now(),
+        ]);
+    }
+
+    /**
+     * Favorita a licitação para a empresa. "audience" (opcional) são os usuários que veem; vazio = a empresa toda.
+     * Sem "audience_set" no pedido, os destinatários atuais ficam como estão.
+     */
+    public function favorite(Request $request, string $notice): RedirectResponse
+    {
+        $company = $this->ensureAccess($request);
+
+        $record = PublicNotice::query()->where('uuid', $notice)->firstOrFail();
+
+        $data = $request->validate([
+            'audience_set' => ['nullable', 'boolean'],
+            'audience' => ['nullable', 'array', 'max:200'],
+            'audience.*' => ['integer', Rule::exists('users', 'id')->where('company_id', $company->getKey())],
+        ]);
+
+        $favorite = PublicNoticeFavorite::query()->firstOrNew(['public_notice_uuid' => $record->uuid]);
+
+        if (! $favorite->exists) {
+            $favorite->created_by = $request->user()->id;
+            $favorite->save();
+        }
+
+        if ($request->boolean('audience_set')) {
+            $favorite->users()->sync($data['audience'] ?? []);
+        }
+
+        return back()->with('status', __('public_notices.favorites.added'));
+    }
+
+    /**
+     * Tira a licitação dos favoritos da empresa. Se já não estiver lá, não faz nada.
+     */
+    public function unfavorite(Request $request, string $notice): RedirectResponse
+    {
+        $this->ensureAccess($request);
+
+        PublicNoticeFavorite::query()->where('public_notice_uuid', $notice)->delete();
+
+        return back()->with('status', __('public_notices.favorites.removed'));
+    }
+
+    /** @return list<string> uuids das licitações favoritadas que este usuário pode ver */
+    private function favoriteUuids(Request $request): array
+    {
+        return PublicNoticeFavorite::query()
+            ->visibleTo($request->user())
+            ->pluck('public_notice_uuid')
+            ->all();
     }
 
     private function itemsView(PublicNotice $notice): View

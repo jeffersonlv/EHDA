@@ -2,6 +2,7 @@
 
 namespace App\Models\Pncp;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -51,5 +52,25 @@ class PublicNotice extends Model
     {
         return $this->items_for_update_at !== null
             && ($this->items_collected_at === null || $this->items_for_update_at->gt($this->items_collected_at));
+    }
+
+    /**
+     * Tempo que falta para o fim das propostas; null se já encerrou.
+     *
+     * @return array{days: int, hours: int, minutes: int}|null
+     */
+    public function timeUntilClose(CarbonInterface $now): ?array
+    {
+        $seconds = (int) floor($now->diffInSeconds($this->proposals_close_at, false));
+
+        if ($seconds <= 0) {
+            return null;
+        }
+
+        return [
+            'days' => intdiv($seconds, 86400),
+            'hours' => intdiv($seconds % 86400, 3600),
+            'minutes' => intdiv($seconds % 3600, 60),
+        ];
     }
 }
