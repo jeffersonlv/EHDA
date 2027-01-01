@@ -144,6 +144,7 @@
     }
     .form-actions > * { @apply max-lg:flex-1; }
     /* Lista carregando (filtro enviado): a tabela fica esmaecida e não aceita toque até a nova página chegar. */
+    .skeleton-bar { @apply block h-3 w-3/4 animate-pulse rounded bg-surface-alt motion-reduce:animate-none; }
     [data-list][aria-busy="true"] { @apply pointer-events-none opacity-50 transition-opacity duration-150 motion-reduce:transition-none; }
 
     /* Grade dos formulários: 1 coluna no celular, 2 a partir do tablet. */

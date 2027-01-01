@@ -206,16 +206,52 @@ const restoreAll = () => {
 
 // Filtro de lista (GET): enquanto a página nova chega, a tabela da lista (data-list) fica esmaecida
 // com aria-busy. A troca da página remove o estado; o pageshow limpa se o usuário voltar pelo histórico.
+// Linhas de esqueleto (placeholders com barras) no lugar das linhas da lista enquanto o filtro carrega.
+// Recebe o documento para poder ser testado sem navegador.
+export const buildSkeletonRows = (doc, columns, count = 5) => Array.from({ length: count }, () => {
+    const row = doc.createElement('tr');
+    row.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < columns; i += 1) {
+        const cell = doc.createElement('td');
+        const bar = doc.createElement('span');
+        bar.className = 'skeleton-bar';
+        cell.appendChild(bar);
+        row.appendChild(cell);
+    }
+    return row;
+});
+
+const skeletonSaved = new WeakMap();
+
 const onListFilterSubmit = (event) => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.method !== 'get') {
         return;
     }
-    document.querySelector('[data-list]')?.setAttribute('aria-busy', 'true');
+    const table = document.querySelector('[data-list]');
+    if (!table) {
+        return;
+    }
+    table.setAttribute('aria-busy', 'true');
+    const body = table.tBodies[0];
+    if (body && !skeletonSaved.has(body)) {
+        const columns = table.tHead?.rows[0]?.cells.length || 4;
+        const saved = Array.from(body.childNodes);
+        skeletonSaved.set(body, saved);
+        body.replaceChildren(...buildSkeletonRows(document, columns));
+    }
 };
 
 const clearListBusy = () => {
-    document.querySelectorAll('[data-list][aria-busy="true"]').forEach((list) => list.removeAttribute('aria-busy'));
+    document.querySelectorAll('[data-list][aria-busy="true"]').forEach((list) => {
+        list.removeAttribute('aria-busy');
+        const body = list.tBodies[0];
+        const saved = body && skeletonSaved.get(body);
+        if (saved) {
+            body.replaceChildren(...saved);
+            skeletonSaved.delete(body);
+        }
+    });
 };
 
 export const initFormGuards = () => {
