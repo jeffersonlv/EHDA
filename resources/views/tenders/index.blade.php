@@ -141,6 +141,9 @@
                 <p class="text-sm text-ink-muted">{{ __('tenders.board.footer', ['total' => $boardTotal, 'limit' => $boardLimit]) }}</p>
             </div>
         @else
+            <div class="flex justify-end px-4 pt-3 max-lg:hidden sm:px-5" x-data="densityToggle">
+                <button type="button" class="btn btn-secondary" x-on:click="toggle" x-bind:aria-pressed="compact" aria-pressed="false">{{ __('app.ux.density_compact') }}</button>
+            </div>
             <table class="rtable rtable-wide" data-list x-data="sortableTable">
                 <thead>
                     <tr>
