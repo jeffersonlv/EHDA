@@ -8,6 +8,7 @@ use App\Http\Controllers\Account\TwoFactorController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
+use App\Http\Controllers\CustomDashboardController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HomeController;
@@ -104,6 +105,19 @@ Route::middleware(['signed', 'throttle:digest-unsubscribe'])->group(function () 
 
 Route::middleware(['auth', 'company'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // Dashboard modular do usuário (ADR-0031): um layout por pessoa, com widgets do catálogo.
+    Route::prefix('meu-painel')->name('widgets.')->group(function () {
+        Route::get('/', [CustomDashboardController::class, 'index'])->name('index');
+        Route::post('/widgets', [CustomDashboardController::class, 'store'])->name('store');
+        Route::patch('/widgets/{widget}', [CustomDashboardController::class, 'update'])->where('widget', '[a-z_]+')->name('update');
+        Route::delete('/widgets/{widget}', [CustomDashboardController::class, 'destroy'])->where('widget', '[a-z_]+')->name('destroy');
+        Route::get('/widgets/{widget}/csv', [CustomDashboardController::class, 'export'])->where('widget', '[a-z_]+')->name('export');
+        Route::post('/ordem', [CustomDashboardController::class, 'reorder'])->name('reorder');
+        Route::post('/modelo', [CustomDashboardController::class, 'template'])->name('template');
+        Route::post('/padrao', [CustomDashboardController::class, 'resetDefault'])->name('reset');
+        Route::post('/versoes/{version}', [CustomDashboardController::class, 'restore'])->where('version', '[0-9a-fA-F-]{36}')->name('restore');
+    });
     Route::get('/busca', GlobalSearchController::class)->name('search.index');
     Route::get('/avisos', NotificationsController::class)->name('notifications.index');
     Route::post('/avisos/lidos', [NotificationsController::class, 'mark'])->name('notifications.mark');

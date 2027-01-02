@@ -130,6 +130,7 @@ return [
 
     'navigation' => [
         ['route' => 'dashboard', 'label' => 'app.nav.dashboard', 'short' => 'app.nav.dashboard_short', 'icon' => 'dashboard', 'bottom' => true, 'module' => null],
+        ['route' => 'widgets.index', 'label' => 'widgets.nav', 'icon' => 'dashboard', 'bottom' => false, 'module' => null],
         ['route' => 'tenders.index', 'label' => 'app.nav.tenders', 'icon' => 'tenders', 'bottom' => true, 'module' => Module::Tenders, 'badge' => 'tenders.pending'],
         ['route' => 'public-bodies.index', 'label' => 'app.nav.public_bodies', 'icon' => 'public_bodies', 'bottom' => false, 'module' => Module::PublicBodies],
         ['route' => 'suppliers.index', 'label' => 'app.nav.suppliers', 'icon' => 'suppliers', 'bottom' => false, 'module' => Module::Suppliers],
