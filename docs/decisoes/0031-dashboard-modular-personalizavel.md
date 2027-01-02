@@ -1,6 +1,6 @@
 # ADR-0031: Dashboard modular e personalizável por usuário
 
-- **Status:** Proposta
+- **Status:** Aceita (aprovada pelo Jef em 02/01/2027; implementada nas fases 1 a 3)
 - **Data:** 2027-01-02
 
 ## Contexto
