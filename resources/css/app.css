@@ -242,6 +242,8 @@
 .kanban-card[data-dragging] { @apply opacity-40; }
 .kanban-check { @apply relative grid h-11 w-11 place-items-center rounded-md before:h-5 before:w-5 before:rounded before:border before:border-line-strong before:bg-surface before:content-['']; }
 .kanban-check[aria-checked='true'] { @apply before:border-brand-600 before:bg-brand-600 after:absolute after:-mt-0.5 after:h-3 after:w-1.5 after:rotate-45 after:border-b-2 after:border-r-2 after:border-on-dark after:content-['']; }
+.kanban-check-sm { @apply relative -m-2.5 grid h-11 w-11 shrink-0 place-items-center rounded before:h-4 before:w-4 before:rounded before:border before:border-line-strong before:bg-surface before:content-['']; }
+.kanban-check-sm[aria-checked='true'], .kanban-check-sm-done { @apply before:border-brand-600 before:bg-brand-600; }
 
 /* Sanfona de bloco (ver collapsible em components.js). O cabeçalho sempre aparece; o resto recolhe. */
 [data-collapsible] { scroll-margin-top: 5rem; }

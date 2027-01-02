@@ -26,6 +26,22 @@
             <span class="tabular-nums">{{ __('kanban.cards.subtasks_progress', ['done' => $done, 'total' => $total]) }}</span>
             <progress class="kanban-progress" max="{{ $total }}" value="{{ $done }}"></progress>
         </p>
+        <ul class="flex flex-col gap-1">
+            @foreach ($card->subtasks as $subtask)
+                <li class="relative z-10 flex items-center gap-2 text-sm">
+                    @if ($canMove)
+                        <form method="POST" action="{{ route('kanban.subtasks.toggle', [$board, $card, $subtask]) }}" class="shrink-0">
+                            @csrf
+                            <input type="hidden" name="from" value="board">
+                            <button type="submit" class="kanban-check-sm" role="checkbox" aria-checked="{{ $subtask->done_at ? 'true' : 'false' }}" aria-label="{{ __($subtask->done_at ? 'kanban.subtasks.uncheck' : 'kanban.subtasks.check', ['title' => $subtask->title]) }}"></button>
+                        </form>
+                    @else
+                        <span class="kanban-check-sm {{ $subtask->done_at ? 'kanban-check-sm-done' : '' }}" aria-hidden="true"></span>
+                    @endif
+                    <span class="min-w-0 break-words {{ $subtask->done_at ? 'text-ink-muted line-through' : 'text-ink' }}">{{ $subtask->title }}</span>
+                </li>
+            @endforeach
+        </ul>
     @endif
     @if ($card->assignees->isNotEmpty())
         <p class="break-words text-xs text-ink-muted">{{ $card->assignees->pluck('name')->join(', ') }}</p>

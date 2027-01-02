@@ -25,9 +25,14 @@ class SubtaskController extends Controller
         return $this->back($board, $card);
     }
 
-    public function toggle(KanbanBoard $board, KanbanCard $card, KanbanSubtask $subtask): RedirectResponse
+    public function toggle(Request $request, KanbanBoard $board, KanbanCard $card, KanbanSubtask $subtask): RedirectResponse
     {
         $subtask->forceFill(['done_at' => $subtask->done_at === null ? now() : null])->save();
+
+        // Marcar no cartão do quadro volta ao quadro; na tela do cartão, volta a ele.
+        if ($request->input('from') === 'board') {
+            return redirect()->route('kanban.show', $board);
+        }
 
         return $this->back($board, $card);
     }

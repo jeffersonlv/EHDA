@@ -119,3 +119,22 @@ it('shows the subtask progress on the board card', function () {
 
     $this->get(route('kanban.show', $this->board))->assertOk()->assertSee('1 de 2 subtarefas', false)->assertSee('kanban-progress', false);
 });
+
+it('shows each subtask with its checkbox on the board card and toggles it from the board', function () {
+    $card = ($this->card)('Um');
+    $subtask = $card->subtasks()->create(['title' => 'Enviar proposta']);
+
+    $this->get(route('kanban.show', $this->board))
+        ->assertOk()
+        ->assertSee('Enviar proposta')
+        ->assertSee(route('kanban.subtasks.toggle', [$this->board, $card, $subtask]), false)
+        ->assertSee('role="checkbox"', false);
+
+    $this->post(route('kanban.subtasks.toggle', [$this->board, $card, $subtask]), ['from' => 'board'])
+        ->assertRedirect(route('kanban.show', $this->board));
+    expect($subtask->refresh()->done_at)->not->toBeNull();
+
+    $this->post(route('kanban.subtasks.toggle', [$this->board, $card, $subtask]))
+        ->assertRedirect(route('kanban.cards.show', [$this->board, $card]));
+    expect($subtask->refresh()->done_at)->toBeNull();
+});
