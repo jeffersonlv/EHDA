@@ -7,6 +7,7 @@ use App\Exceptions\ProtectedRoleException;
 use App\Http\Middleware\BlockExportsDuringGrace;
 use App\Http\Middleware\EnforceImpersonation;
 use App\Http\Middleware\EnforceRememberLifetime;
+use App\Http\Middleware\EnsureLegalAccepted;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureUserBelongsToCompany;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnforceRememberLifetime::class,
             EnsureUserIsActive::class,
             EnsurePasswordChanged::class,
+            EnsureLegalAccepted::class,
         ]);
 
         // O POST de cancelamento do resumo não tem sessão (o cliente de e-mail o envia sozinho): a credencial é a URL assinada.

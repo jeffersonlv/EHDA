@@ -35,6 +35,8 @@
         <env name="DB_URL" value=""/>
         <env name="PNCP_DB_DRIVER" value="sqlite"/>
         <env name="PNCP_DB_DATABASE" value=":memory:"/>
+        <!-- O aceite dos termos tem testes próprios (tests/Feature/Legal), que o ligam. -->
+        <env name="EHDA_LEGAL_ENFORCED" value="false"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
