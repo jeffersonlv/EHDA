@@ -82,25 +82,6 @@
             @endif
         </section>
 
-        @php($addons = app(\App\Services\Addons\ModuleActivation::class))
-        @foreach ($addons->catalog() as $moduleKey => $definition)
-            @php($on = $addons->isActive($company, $moduleKey))
-            <section class="card" aria-labelledby="addon-{{ $moduleKey }}-title">
-                <div class="card-body form-grid">
-                    <h2 id="addon-{{ $moduleKey }}-title" class="section-title span-full">{{ $definition['label'] }}</h2>
-                    <p class="span-full text-sm">
-                        {{ $on ? __('public_notices.admin.state_on') : __('public_notices.admin.state_off') }}
-                        · {{ $addons->pricing($company, $moduleKey)['label'] }}
-                    </p>
-                    <form method="post" action="{{ route('admin.companies.plan.modules', [$company, $moduleKey]) }}" class="span-full">
-                        @csrf
-                        <input type="hidden" name="active" value="{{ $on ? '0' : '1' }}">
-                        <button type="submit" class="btn {{ $on ? 'btn-danger' : 'btn-primary' }}">
-                            {{ $on ? __('public_notices.admin.deactivate') : __('public_notices.admin.activate') }}
-                        </button>
-                    </form>
-                </div>
-            </section>
-        @endforeach
+        @include('admin.companies._modules')
     </div>
 </x-layouts.admin>

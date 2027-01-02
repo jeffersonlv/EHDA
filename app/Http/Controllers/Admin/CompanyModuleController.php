@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Ativação de módulos adicionais por empresa, feita só pelo admin da plataforma (ADR-0024).
+ * Liberação de módulos por empresa, feita só pelo admin da plataforma (ADR-0023, ADR-0027).
  */
 class CompanyModuleController extends Controller
 {
@@ -31,6 +31,6 @@ class CompanyModuleController extends Controller
 
         return redirect()
             ->route('admin.companies.plan.edit', $company)
-            ->with('status', $data['active'] ? __('public_notices.admin.activated') : __('public_notices.admin.deactivated'));
+            ->with('status', $data['active'] ? __('addons.activated') : __('addons.deactivated'));
     }
 }

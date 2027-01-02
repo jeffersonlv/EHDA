@@ -33,7 +33,7 @@ Todas as rotas abaixo usam o prefixo `/admin`, o middleware `auth` e `platform-a
 | Cancelar plano | POST `/companies/{company}/plan/cancel` | `companies.plan.cancel` | `update company` |
 | Módulos adicionais (ativação) | POST `/companies/{company}/plan/modules/{module}` | `companies.plan.modules` | `update company` |
 
-Módulos adicionais são ativados por empresa pela tela do plano (`company_module_activations`, catálogo em `config/addons.php`). Hoje serve ao PNCP (A08).
+Módulos adicionais são ativados por empresa pela tela do plano (`company_module_activations`, catálogo em `config/addons.php`). Serve ao PNCP (A08) e aos módulos liberáveis: Orçamentos, Calculadora, Resultado e pós-venda e Documentações (ADR-0027).
 
 ### Manutenção da empresa pela plataforma (ADR-0016)
 
