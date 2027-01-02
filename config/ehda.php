@@ -138,6 +138,7 @@ return [
         ['route' => 'price-simulations.index', 'label' => 'app.nav.calculator', 'icon' => 'calculator', 'bottom' => false, 'module' => Module::Calculator],
         ['route' => 'documents.index', 'label' => 'app.nav.documents', 'short' => 'app.nav.documents_short', 'icon' => 'documents', 'bottom' => true, 'module' => Module::Documents, 'badge' => 'documents.alerts'],
         ['route' => 'public-notices.index', 'label' => 'public_notices.nav.title', 'icon' => 'tenders', 'bottom' => false, 'module' => Module::PublicNotices, 'addon' => 'public_notices'],
+        ['route' => 'kanban.index', 'label' => 'kanban.title', 'icon' => 'kanban', 'bottom' => false, 'module' => Module::Kanban, 'addon' => 'kanban'],
         ['route' => 'settings.index', 'label' => 'app.nav.settings', 'icon' => 'settings', 'bottom' => false, 'module' => null, 'admin_only' => true, 'separated' => true],
         // ADR-0028: todo usuário da empresa; some durante o "Acessar como".
         ['route' => 'support-tickets.index', 'label' => 'support_tickets.nav', 'icon' => 'support', 'bottom' => false, 'module' => null, 'badge' => 'support.unread', 'hidden_in_support' => true],

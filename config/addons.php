@@ -22,6 +22,13 @@ return [
             'included_plans' => ['diamond', 'ia'],
             'requires' => [],
         ],
+        'kanban' => [
+            'label' => 'Kanban',
+            'price_monthly' => 39,
+            'included_plans' => ['diamond', 'ia'],
+            'requires' => [],
+            'gates_permissions' => true,
+        ],
         'quotes' => [
             'label' => 'Orçamentos',
             'price_monthly' => null,

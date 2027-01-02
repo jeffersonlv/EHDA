@@ -8,6 +8,9 @@ use App\Models\CommitmentNoteItem;
 use App\Models\Company;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Document;
+use App\Models\KanbanCard;
+use App\Models\KanbanColumn;
+use App\Models\KanbanSubtask;
 use App\Models\PriceSimulation;
 use App\Models\Product;
 use App\Models\Quote;
@@ -108,6 +111,14 @@ beforeEach(function () {
     // A04c: tokens do MCP entram na varredura (rota de revogação com {token}).
     $this->a['mcpToken'] = app(McpTokenService::class)->issue(memberFor($this->companyA), 'Token A', CarbonImmutable::now('UTC')->addDay())['token'];
     $this->b['mcpToken'] = app(McpTokenService::class)->issue(memberFor($this->companyB), 'Token B', CarbonImmutable::now('UTC')->addDay())['token'];
+    // ADR-0030: quadro, coluna, cartão e subtarefa do Kanban entram na varredura, com o módulo ligado nas duas empresas.
+    foreach (['a' => $this->companyA, 'b' => $this->companyB] as $side => $company) {
+        $board = kanbanBoardFor($company, ['Cartão '.$side]);
+        $card = KanbanCard::query()->forCompany($company)->firstOrFail();
+        $subtask = new KanbanSubtask(['title' => 'Passo '.$side]);
+        $subtask->forceFill(['company_id' => $company->id, 'kanban_card_id' => $card->id])->save();
+        $this->{$side} += ['board' => $board, 'column' => KanbanColumn::query()->forCompany($company)->firstOrFail(), 'card' => $card, 'subtask' => $subtask];
+    }
     // ADR-0028: chamados entram na varredura (rotas com {ticket}).
     $this->a['ticket'] = SupportTicket::factory()->by(memberFor($this->companyA))->create();
     $this->b['ticket'] = SupportTicket::factory()->by(memberFor($this->companyB))->create();
@@ -169,7 +180,13 @@ it('answers 404 (never 403/200) for a record of company B on every scanned route
 
     foreach ($this->b as $record) {
         $fresh = $record::withoutGlobalScopes()->find($record->id);
-        $label = $record instanceof SupportTicket ? 'subject' : ($record instanceof CommitmentNoteItem ? 'unit_price' : ($record instanceof Tender || $record instanceof Quote || $record instanceof CommitmentNote ? 'number' : 'name'));
+        $label = match (true) {
+            $record instanceof CommitmentNoteItem => 'unit_price',
+            $record instanceof Tender, $record instanceof Quote, $record instanceof CommitmentNote => 'number',
+            $record instanceof KanbanCard, $record instanceof KanbanSubtask => 'title',
+            $record instanceof SupportTicket => 'subject',
+            default => 'name',
+        };
         expect($fresh)->not->toBeNull()->and($fresh->{$label})->toBe($record->{$label});
     }
     Storage::disk('local')->assertExists($this->b['document']->path);

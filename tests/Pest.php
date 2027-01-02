@@ -3,6 +3,9 @@
 use App\Enums\TenderItemResult;
 use App\Models\Company;
 use App\Models\Document;
+use App\Models\KanbanBoard;
+use App\Models\KanbanCard;
+use App\Models\KanbanColumn;
 use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Quote;
@@ -14,6 +17,7 @@ use App\Models\SupplierContact;
 use App\Models\Tender;
 use App\Models\TenderItem;
 use App\Models\User;
+use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\DefaultRoles;
 use App\Services\Permissions\PermissionManager;
 use Database\Seeders\DemoPdf;
@@ -261,4 +265,24 @@ function realUpload(string $name, string $content): UploadedFile
     file_put_contents($path, $content);
 
     return new UploadedFile($path, $name, 'application/octet-stream', null, true);
+}
+
+/**
+ * Quadro do Kanban (colunas "A fazer" e "Concluído") com o módulo ligado na empresa. Crie antes do actingAs().
+ *
+ * @param  list<string>  $cards  títulos na coluna "A fazer", em ordem
+ * @param  array<string, mixed>  $attributes
+ */
+function kanbanBoardFor(Company $company, array $cards = [], array $attributes = []): KanbanBoard
+{
+    app(ModuleActivation::class)->set($company, 'kanban', true, platformAdmin());
+    $board = KanbanBoard::factory()->create($attributes + ['company_id' => $company->id]);
+    $column = KanbanColumn::query()->forCompany($company)->where('kanban_board_id', $board->id)->orderBy('position')->firstOrFail();
+
+    foreach ($cards as $i => $title) {
+        $card = new KanbanCard(['title' => $title]);
+        $card->forceFill(['company_id' => $company->id, 'kanban_board_id' => $board->id, 'kanban_column_id' => $column->id, 'position' => $i + 1])->save();
+    }
+
+    return $board;
 }

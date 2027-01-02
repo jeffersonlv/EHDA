@@ -18,6 +18,7 @@ return [
 
     'descriptions' => [
         'public_notices' => 'Busca de licitações publicadas no PNCP e importação para editais.',
+        'kanban' => 'Quadros de tarefas da equipe, com prazos, responsáveis e histórico.',
         'quotes' => 'Pedidos de orçamento aos fornecedores, respostas e comparação de preços.',
         'calculator' => 'Simulação de preço de venda, com frete, tributos e margem.',
         'post_sale' => 'Resultado do edital, empenhos, compras, notas fiscais e margem real.',

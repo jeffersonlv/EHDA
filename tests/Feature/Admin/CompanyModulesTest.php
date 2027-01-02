@@ -34,7 +34,7 @@ it('keeps every base module on for companies that have no saved choice', functio
         $this->get(route($route))->assertOk();
     }
 
-    expect(app(ModuleActivation::class)->blockedPermissionModules($company))->toBe([]);
+    expect(app(ModuleActivation::class)->blockedPermissionModules($company))->toBe(['kanban']);
 });
 
 it('blocks a module for the whole company, even its Admin, and shows it locked in the menu', function (string $module, string $route) {
@@ -103,7 +103,7 @@ it('creates a company only with the chosen modules', function () {
     $this->post(route('admin.companies.store'), newCompanyPayload(['modules' => ['quotes']]))->assertSessionHasNoErrors();
 
     expect(app(ModuleActivation::class)->states(Company::where('name', 'Nova')->sole()))->toBe([
-        'public_notices' => false, 'quotes' => true, 'calculator' => false, 'post_sale' => false, 'documents' => false,
+        'public_notices' => false, 'kanban' => false, 'quotes' => true, 'calculator' => false, 'post_sale' => false, 'documents' => false,
     ]);
 });
 

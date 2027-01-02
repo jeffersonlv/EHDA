@@ -7,6 +7,7 @@ use App\Exceptions\ProtectedRoleException;
 use App\Http\Middleware\BlockExportsDuringGrace;
 use App\Http\Middleware\EnforceImpersonation;
 use App\Http\Middleware\EnforceRememberLifetime;
+use App\Http\Middleware\EnsureAddonActive;
 use App\Http\Middleware\EnsureLegalAccepted;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureUserBelongsToCompany;
@@ -35,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // Um arquivo de rotas por módulo (M1+ acrescenta public-bodies, suppliers…),
             // para os módulos não editarem o mesmo arquivo. Todos usam o grupo "web".
-            foreach (['admin', 'public-bodies', 'public-notices', 'products', 'suppliers', 'documents', 'tenders', 'quotes', 'calculator', 'post-sale', 'settings', 'support', 'support-tickets'] as $module) {
+            foreach (['admin', 'public-bodies', 'public-notices', 'kanban', 'products', 'suppliers', 'documents', 'tenders', 'quotes', 'calculator', 'post-sale', 'settings', 'support', 'support-tickets'] as $module) {
                 $file = base_path("routes/{$module}.php");
 
                 if (is_file($file)) {
@@ -62,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['digest/unsubscribe/*']);
 
         $middleware->alias([
+            'addon' => EnsureAddonActive::class,
             'company' => EnsureUserBelongsToCompany::class,
             'acting-company' => SetActingCompany::class,
             'plan.exports' => BlockExportsDuringGrace::class,

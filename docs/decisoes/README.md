@@ -42,3 +42,4 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | [0027](0027-liberar-modulos-por-empresa.md) | Liberar módulos por empresa pelo painel da plataforma | Aceita |
 | [0028](0028-chamados-de-suporte.md) | Chamados de suporte dentro do sistema | Aceita |
 | [0029](0029-login-em-duas-etapas.md) | Login em duas etapas, opcional por usuário | Aceita |
+| [0030](0030-kanban-da-empresa.md) | Kanban da empresa como módulo adicional | Aceita |
