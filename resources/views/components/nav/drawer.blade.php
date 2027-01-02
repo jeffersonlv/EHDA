@@ -35,6 +35,10 @@
             <x-icon name="settings" />
             {{ __('app.nav.my_password') }}
         </a>
+        <a href="{{ route('account.two-factor.show') }}" class="nav-item w-full">
+            <x-icon name="shield" />
+            {{ __('two_factor.title') }}
+        </a>
 
         <x-nav.theme-switch />
 

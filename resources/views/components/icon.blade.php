@@ -45,6 +45,9 @@
         @case('chevron-down')
             <path d="M6 9l6 6 6-6"/>
             @break
+        @case('shield')
+            <path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>
+            @break
         @case('logout')
             <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/>
             @break

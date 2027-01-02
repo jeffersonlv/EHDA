@@ -109,7 +109,7 @@ it('has no company delete route and answers 404 to company users on every /admin
     $company = Company::factory()->create();
     $member = memberFor();
 
-    expect(collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with($r->uri(), 'admin') && in_array('DELETE', $r->methods(), true) && ! str_contains($r->uri(), '/roles/{role}'))->count())->toBe(0); // só o perfil da empresa (ADR-0016) tem DELETE
+    expect(collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with($r->uri(), 'admin') && in_array('DELETE', $r->methods(), true) && ! str_contains($r->uri(), '/roles/{role}') && ! str_ends_with($r->uri(), '/two-factor'))->count())->toBe(0); // só o perfil da empresa (ADR-0016) e o login em duas etapas (ADR-0029) têm DELETE
     $this->actingAs($platform)->delete(route('admin.companies.edit', $company))->assertStatus(405);
 
     foreach (Route::getRoutes()->getRoutes() as $route) {

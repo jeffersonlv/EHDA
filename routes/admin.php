@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CompanyModuleController;
 use App\Http\Controllers\Admin\CompanyRoleController;
 use App\Http\Controllers\Admin\CompanyUserController;
 use App\Http\Controllers\Admin\CompanyUserPermissionController;
+use App\Http\Controllers\Admin\CompanyUserTwoFactorController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\PlanLimitController;
@@ -79,6 +80,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'platform-admin'])->
         Route::put('/users/{user}', [CompanyUserController::class, 'update'])->name('users.update');
         Route::patch('/users/{user}/active', [CompanyUserController::class, 'active'])->name('users.active');
         Route::post('/users/{user}/reset-password', [CompanyUserController::class, 'resetPassword'])->middleware('throttle:password-reset-admin')->name('users.reset-password');
+        Route::delete('/users/{user}/two-factor', [CompanyUserTwoFactorController::class, 'destroy'])->middleware('throttle:password-reset-admin')->name('users.two-factor.reset');
         Route::get('/users/{user}/permissions', [CompanyUserPermissionController::class, 'edit'])->name('users.permissions.edit');
         Route::put('/users/{user}/permissions', [CompanyUserPermissionController::class, 'update'])->name('users.permissions.update');
     });
