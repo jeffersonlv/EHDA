@@ -313,6 +313,7 @@ return [
             'documents_exported' => 'Exportou documentos',
             'documents_file_replaced' => 'Substituiu o arquivo do documento',
             'invoices_items_synced' => 'Itens da nota fiscal atualizados',
+            'legal_accepted' => 'Aceitou os termos de uso',
             'mcp_call' => 'IA usou o sistema (MCP)',
             'mcp_oauth_connected' => 'IA conectada por OAuth',
             'mcp_oauth_reuse_detected' => 'Reuso de acesso OAuth detectado',

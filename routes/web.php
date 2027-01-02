@@ -11,6 +11,8 @@ use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Legal\LegalAcceptanceController;
+use App\Http\Controllers\Legal\LegalDocumentController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\Oauth\OauthAuthorizeController;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +44,14 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
+// Termos de Uso e Política de Privacidade (ADR-0026): textos públicos; o aceite é do usuário de empresa.
+Route::get('/termos-de-uso', [LegalDocumentController::class, 'terms'])->name('legal.terms');
+Route::get('/politica-de-privacidade', [LegalDocumentController::class, 'privacy'])->name('legal.privacy');
+Route::middleware(['auth', 'company'])->group(function () {
+    Route::get('/aceite', [LegalAcceptanceController::class, 'create'])->name('legal.accept');
+    Route::post('/aceite', [LegalAcceptanceController::class, 'store'])->name('legal.accept.store');
+});
 
 // Minha senha (M6b): qualquer usuário logado, inclusive o admin da plataforma; fora do grupo "company".
 Route::middleware('auth')->prefix('account')->group(function () {

@@ -41,6 +41,10 @@
                 <x-icon name="shield" />
                 {{ __('two_factor.title') }}
             </a>
+            <a href="{{ route('legal.terms') }}" class="nav-item w-full">
+                <x-icon name="documents" />
+                {{ __('legal.nav') }}
+            </a>
             <x-nav.theme-switch />
             <hr class="my-1 border-line">
             <form method="POST" action="{{ route('logout') }}">

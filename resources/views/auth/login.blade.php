@@ -31,5 +31,7 @@
         <x-button class="btn-block">{{ __('app.auth.login_button') }}</x-button>
 
         <p class="text-[0.8125rem] text-ink-muted">{{ __('app.auth.no_access') }}</p>
+
+        <a href="{{ route('legal.terms') }}" class="link link-touch self-start text-[0.8125rem]">{{ __('legal.nav') }}</a>
     </form>
 </x-layouts.guest>
