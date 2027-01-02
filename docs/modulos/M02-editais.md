@@ -32,7 +32,7 @@
 | Bloqueio de exclusão por nota de empenho | M5 (acrescenta motivo em `Tender::deletionBlockers()`) |
 | Coluna "Orçamentos" dos itens, "Comparar"/"Solicitar", resumo "Orçamentos" | M3 |
 | Resumo "Simulações salvas" | M4 |
-| Cartão de pendentes no dashboard, notificação por e-mail | M6 (ADR-0004: "notificação pode ser adicionada depois") |
+| Cartão de pendentes no dashboard, notificação por e-mail | M6 (ADR-0004: "notificação pode ser adicionada depois"). _Atualizado em 02/01/2027:_ o cartão existe no M6; o e-mail saiu no A03 (resumo diário, `SendDailyDigest`) e há aviso por Web Push (ADR-0021, `ehda:send-tender-reminders`). |
 | Esclarecimentos estruturados (pergunta, resposta, data, anexo) | P2 — padrão: depois do MVP |
 | Valores monetários | Nenhum no M2; nada depende de `financials` |
 
@@ -487,7 +487,7 @@ Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
 |---|---|
 | Em **MySQL**: FKs `restrict` novas, `DISTINCT` + `lockForUpdate` do job, `orderByRaw` da fila, `migrate:rollback --step=4`. | `hostinger-dev` |
 | Tela de resultado por item, aba Resultado/Pós-venda, bloqueio por empenho. | M5 |
-| Cartão de pendentes no dashboard (feito no M6, em 02/01/2027 confirmado no código) e e-mail. | M6 / A03 |
+| Cartão de pendentes no dashboard e e-mail. _Status em 02/01/2027:_ cartão feito; e-mail feito no A03 e Web Push no ADR-0021. | Concluído |
 | Fluxo ADR-0015: `qa`, `seguranca`, `revisor`. | Próximo passo |
 
 ### Decisão do Jef (30/11/2026) — Documentações sem "Ver"
