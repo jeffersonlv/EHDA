@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers\Kanban;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Kanban\CardRequest;
+use App\Models\KanbanBoard;
+use App\Models\KanbanCard;
+use App\Models\User;
+use App\Services\Kanban\BoardService;
+use App\Services\Kanban\CardService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
+
+/**
+ * Cartões do Kanban (ADR-0030): criação rápida no quadro, detalhe, edição, mudança de lugar e exclusão.
+ */
+class CardController extends Controller
+{
+    public function __construct(private readonly CardService $cards) {}
+
+    public function store(Request $request, KanbanBoard $board): RedirectResponse
+    {
+        $data = $request->validate(['title' => ['required', 'string', 'max:200'], 'column' => ['required', 'uuid']]);
+        $column = $board->columns()->where('uuid', $data['column'])->firstOrFail();
+
+        $this->cards->create($board, $column, ['title' => $data['title']], $request->user());
+
+        return redirect()->route('kanban.show', $board)->with('status', __('kanban.flash.card_created'));
+    }
+
+    public function show(Request $request, KanbanBoard $board, KanbanCard $card, BoardService $boards): View
+    {
+        $card->load(['column', 'assignees', 'subtasks', 'creator:id,name']);
+
+        return view('kanban.card', [
+            'board' => $board,
+            'card' => $card,
+            'columns' => $board->columns()->get(),
+            'people' => $boards->participants($board)->merge($card->assignees)->unique('id')->sortBy('name'),
+            'today' => $request->user()->company->today(),
+        ]);
+    }
+
+    public function update(CardRequest $request, KanbanBoard $board, KanbanCard $card): RedirectResponse
+    {
+        $assignees = User::query()->where('company_id', $board->company_id)->whereIn('uuid', $request->validated('assignees', []))->pluck('id')->all();
+
+        $this->cards->update($board, $card, $request->cardData(), $assignees, $request->column(), $request->user());
+
+        return redirect()->route('kanban.show', $board)->with('status', __('kanban.flash.card_updated'));
+    }
+
+    /**
+     * Arrastar e soltar. "before": cartão que fica logo abaixo; vazio = fim da coluna.
+     */
+    public function move(Request $request, KanbanBoard $board, KanbanCard $card): Response
+    {
+        $data = $request->validate(['column' => ['required', 'uuid'], 'before' => ['nullable', 'uuid']]);
+        $column = $board->columns()->where('uuid', $data['column'])->firstOrFail();
+        $before = isset($data['before']) ? $column->cards()->where('uuid', $data['before'])->first() : null;
+
+        $this->cards->move($board, $card, $column, $before, $request->user());
+
+        return response()->noContent();
+    }
+
+    public function destroy(Request $request, KanbanBoard $board, KanbanCard $card): RedirectResponse
+    {
+        $this->cards->delete($board, $card, $request->user());
+
+        return redirect()->route('kanban.show', $board)->with('status', __('kanban.flash.card_deleted'));
+    }
+}

@@ -37,6 +37,7 @@ class EnforceImpersonation
         'public-notices.favorites',
         'public-notices.show',
         'public-notices.items',
+        'kanban.*',
         'quotes.*',
         'price-simulations.*',
         'suppliers.*',

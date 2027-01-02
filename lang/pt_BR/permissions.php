@@ -12,6 +12,7 @@ return [
         'documents' => 'Documentações',
         'financials' => 'Margens e valores financeiros',
         'public_notices' => 'Licitações abertas (PNCP)',
+        'kanban' => 'Kanban',
     ],
 
     'actions' => [

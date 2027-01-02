@@ -237,6 +237,9 @@ return [
             'roles' => 'Perfil',
             'companies' => 'Empresa',
             'mcp_tokens' => 'Token de IA',
+            'kanban_boards' => 'Quadro do Kanban',
+            'kanban_columns' => 'Coluna do Kanban',
+            'kanban_cards' => 'Cartão do Kanban',
         ],
         'details' => [
             'rows' => '{1} 1 registro|[2,*] :count registros',

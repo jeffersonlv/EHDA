@@ -798,6 +798,61 @@ return [
                 'Liste minhas licitações favoritas que ainda estão abertas, da que encerra primeiro para a última.',
             ],
         ],
+        'kanban' => [
+            'title' => 'Kanban',
+            'about' => 'Quadros de tarefas da sua empresa. Cada quadro tem colunas, e cada tarefa é um cartão que anda de uma coluna para a outra até ficar concluída.',
+            'can_do' => [
+                'Abrir um quadro e acompanhar as tarefas.',
+                'Criar um quadro para a empresa toda ou só para algumas pessoas.',
+                'Ver quantos cartões estão em aberto e quantos venceram.',
+            ],
+            'steps' => [
+                'Clique em "Novo quadro" e dê um nome, como "Entregas do mês".',
+                'Escolha quem pode ver.',
+                'Abra o quadro e adicione os cartões.',
+            ],
+        ],
+        'kanban_form' => [
+            'title' => 'Dados do quadro',
+            'about' => 'O nome, a descrição e quem pode ver o quadro. Só quem criou o quadro e os administradores da empresa mudam estes dados.',
+            'can_do' => [
+                'Deixar o quadro aberto para a empresa toda.',
+                'Deixar o quadro privado e marcar as pessoas que participam.',
+            ],
+        ],
+        'kanban_board' => [
+            'title' => 'Quadro',
+            'about' => 'As tarefas do quadro, separadas por coluna. Cartão em vermelho passou do prazo.',
+            'can_do' => [
+                'Adicionar um cartão no fim de cada coluna.',
+                'Arrastar um cartão para outra coluna, no computador.',
+                'Ver só os cartões em que você é responsável.',
+                'Ver no histórico quem mudou o quê.',
+            ],
+            'steps' => [
+                'Escreva o título da tarefa no campo "Novo cartão" e clique em "Adicionar".',
+                'Abra o cartão para incluir prazo, responsáveis e subtarefas.',
+                'Quando a tarefa andar, arraste o cartão. No celular, abra o cartão e troque a coluna.',
+            ],
+        ],
+        'kanban_card' => [
+            'title' => 'Cartão',
+            'about' => 'Os detalhes de uma tarefa: o que fazer, até quando, quem faz e em que coluna está.',
+            'can_do' => [
+                'Definir prazo, prioridade e responsáveis.',
+                'Mudar o cartão de coluna.',
+                'Dividir a tarefa em subtarefas e marcar as que já foram feitas.',
+            ],
+        ],
+        'kanban_columns' => [
+            'title' => 'Colunas do quadro',
+            'about' => 'As etapas por onde os cartões passam. A coluna marcada como "conclui o cartão" encerra a tarefa quando o cartão chega nela.',
+            'can_do' => [
+                'Criar, renomear e mudar a ordem das colunas.',
+                'Definir um limite de cartões, para a coluna avisar quando acumular.',
+                'Excluir uma coluna vazia.',
+            ],
+        ],
         'public_notices_compare' => [
             'title' => 'Comparar com o PNCP',
             'about' => 'Mostra o que mudou na licitação desde que você a guardou. Assim você não perde uma alteração de data, de valor ou de item.',
