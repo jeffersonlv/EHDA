@@ -1,5 +1,7 @@
 # M02 — Editais
 
+> **Situação atual (revisado em 02/01/2027, pente fino):** implementado e no main. Editais, itens, esclarecimentos e status automático estão no código (`TenderService`, `TenderStatusUpdater`, `TenderCalendar`), com o lembrete de sessão por Web Push (ADR-0021). Este arquivo guarda o plano e o histórico das revisões de 2026-11 e 2026-12. As menções a "plano para revisão do diretor", "Proposta" e "bloqueado" abaixo já não valem. Status vigente: `SPEC.md`, seção 8, e os ADRs em `docs/decisoes/` (que estão como Aceita).
+
 - **Autor:** agente `arquiteto` (ADR-0015) · **Data:** 2026-11-27 · **Situação:** plano para revisão do diretor de TI (perguntas na seção 8)
 - **Linha do roadmap (SPEC 8):** cadastro, itens, documentos do edital, esclarecimentos, job de status automático, fila de pendentes.
 - **Base:** M0 aceito (`84e3ece`) e plano do M1 aprovado (`docs/modulos/M01-cadastros.md`, em implementação). Este plano **usa** o que o M1 cria — `PublicBody`, `Product`, `Document`, `DocumentType`, `DocumentStatus`, `DocumentStorage`, `PdfFile`, `DeletionGuard`/`GuardsDeletion`, `Auditable`, `CsvExporter`, `Search::like`, `NavigationBadges`, `components/pagination` — e não altera `BelongsToCompany`, `HasPublicUuid`, `CompanyScopedPolicy` nem o motor de permissões. Se algum nome do M1 mudar na implementação, vale o nome implementado.
@@ -458,7 +460,7 @@ Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
 | 3.2 | Datas `De`/`Até` preenchidas sem escolher período valem como "Personalizado". | Evita filtro ignorado em silêncio. |
 | 4 | Esclarecimento com `whitespace-pre-line` em vez de `nl2br(e())`. | O teste de layout proíbe `{!! !!}`; o efeito é o mesmo, sempre escapado. |
 | 4 | Badge e faixa "antes da sessão" só com edital `scheduled` (também na tabela). | Plano 5.6 ("alerta e faixa só enquanto scheduled"). |
-| — | Dashboard (`Main`) sem cartão/fila de pendentes. | Plano 1.2: M6. A fila está na lista de Editais e no contador do menu. |
+| — | Dashboard (`Main`) sem cartão/fila de pendentes. | _Superado em 02/01/2027:_ o painel (`DashboardData`) tem cartão de pendentes. A fila também está na lista de Editais. |
 | — | `NavigationTest` e um teste do M1 (`tender_id` inexistente) ajustados. | O M2 acende Editais e cria a FK de `documents.tender_id`. |
 
 ### Resultado da verificação nesta sessão
@@ -485,7 +487,7 @@ Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
 |---|---|
 | Em **MySQL**: FKs `restrict` novas, `DISTINCT` + `lockForUpdate` do job, `orderByRaw` da fila, `migrate:rollback --step=4`. | `hostinger-dev` |
 | Tela de resultado por item, aba Resultado/Pós-venda, bloqueio por empenho. | M5 |
-| Cartão de pendentes no dashboard e e-mail. | M6 |
+| Cartão de pendentes no dashboard (feito no M6, em 02/01/2027 confirmado no código) e e-mail. | M6 / A03 |
 | Fluxo ADR-0015: `qa`, `seguranca`, `revisor`. | Próximo passo |
 
 ### Decisão do Jef (30/11/2026) — Documentações sem "Ver"

@@ -1,5 +1,7 @@
 # M00 — Fundação
 
+> **Situação atual (revisado em 02/01/2027, pente fino):** implementado e no main. Motor de permissões, `BelongsToCompany`, perfis (ADR-0012) e a configuração de planos estão no código. Os ADRs 0012 e 0013 hoje são Aceita, não Proposta. Este arquivo guarda o plano e o histórico das revisões de 2026-11 e 2026-12. As menções a "plano para revisão do diretor", "Proposta" e "bloqueado" abaixo já não valem. Status vigente: `SPEC.md`, seção 8, e os ADRs em `docs/decisoes/` (que estão como Aceita).
+
 - **Autor:** agente `arquiteto` (ADR-0015) · **Data:** 2026-11-27 · **Situação:** plano pronto para `dev-backend` e `dev-frontend`
 - **Linha do roadmap (SPEC 8):** Laravel 13, auth (login, recuperar senha), empresas e usuários, `BelongsToCompany` + testes de isolamento, headers de segurança, auditoria, layout base responsivo (menu lateral / barra + nav inferior), tokens de cor, CI, deploy.
 - **Projeto de referência:** Photo Party (`jeffersonlv/photoparty`, clone em `/home/claude/pp`). Neste documento, "PP:" indica o caminho do arquivo de origem no Photo Party.
@@ -46,16 +48,16 @@
 | 0011 Verde Palmeiras | Aceita (implementação no M7) | Cores só via token `brand`; nenhuma cor de marca literal nas views. |
 | 0014 Hostinger sem serviços externos | Aceita | Fila `database` + cron, fontes locais, SMTP Hostinger, scripts de deploy. |
 | 0015 Processo com agentes | Aceita | Fluxo e definição de pronto. |
-| **0012 Perfis Admin/Gestor/Operador** | **Proposta** | **BLOQUEADO (ver 1.4).** |
-| 0013 Suposições de UX | Proposta | Chaves `default_tax_pct` e `document_alert_days` de `settings` **não** entram no M0. |
+| **0012 Perfis Admin/Gestor/Operador** | **Aceita (depois desta data; hoje no código em `DefaultRoles`)** | Era "Proposta/BLOQUEADO" na época do plano. Hoje implementado no M6. |
+| 0013 Suposições de UX | Aceita (aprovada por Jef em 2026-11-27) | Chaves `default_tax_pct` e `document_alert_days` de `settings` **não** entram no M0. |
 
 ### 1.4 Itens bloqueados
 
 | ID | Item | Bloqueado por | O que o M0 entrega no lugar |
 |---|---|---|---|
-| B1 | Valores de role da empresa (`admin`, `manager`, `operator`) e a matriz de permissões da tela Configurações | ADR-0012 (Proposta) | Coluna `users.role` (string 20) e enum `UserRole` com só dois casos: `platform_admin` e `member` (usuário de empresa, provisório, sem distinção de permissão). Policies com a estrutura pronta (checagem de empresa + ponto de extensão por ability), **sem** regra por perfil. |
+| B1 | Valores de role da empresa (`admin`, `manager`, `operator`) e a matriz de permissões da tela Configurações | ADR-0012 (na época, Proposta; hoje Aceita) | Coluna `users.role` (string 20) e enum `UserRole` com só dois casos: `platform_admin` e `member` (usuário de empresa, provisório, sem distinção de permissão). Policies com a estrutura pronta (checagem de empresa + ponto de extensão por ability), **sem** regra por perfil. |
 | B2 | Qualquer teste "por perfil" (ADR-0012, consequências) | ADR-0012 | Nenhum. Fica listado no plano do M6. |
-| B3 | `settings.default_tax_pct` e `settings.document_alert_days` | ADR-0013 (Proposta) | `settings` é JSON; M0 só grava/valida `timezone`. |
+| B3 | `settings.default_tax_pct` e `settings.document_alert_days` | ADR-0013 (na época, Proposta; hoje Aceita) | `settings` é JSON; M0 só grava/valida `timezone`. |
 
 Quando o ADR-0012 for aceito: migration de dados `member` → role escolhida (provavelmente `admin` para o primeiro usuário de cada empresa), novos casos no enum, regras nas policies e testes por perfil (M6).
 
