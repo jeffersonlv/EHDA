@@ -26,6 +26,9 @@ class EnforceImpersonation
     public const ALLOWED = [
         'home',
         'dashboard',
+        // Painel personalizado: só leitura (ver e exportar). Alterar o layout fica bloqueado no acesso de suporte.
+        'widgets.index',
+        'widgets.export',
         // Busca global: só lê os módulos de negócio (cada um pela sua policy), por isso fica liberada no acesso de suporte.
         'search.index',
         // Central de avisos: lista de atenção dos módulos de negócio (leitura).
