@@ -71,6 +71,14 @@ return [
         'created' => 'Criado em :date',
         'created_by' => 'Criado por :name em :date',
         'subtasks_progress' => ':done de :total subtarefas',
+        'color' => 'Cor',
+        'no_color' => 'Sem cor',
+        'archive' => 'Arquivar cartão',
+        'restore' => 'Desarquivar',
+        'archived' => 'Arquivado',
+        'archive_hint' => 'Cartões arquivados somem do quadro, mas continuam no histórico.',
+        'duplicate' => 'Duplicar cartão',
+        'link' => 'Link do cartão',
         'delete' => 'Excluir cartão',
         'delete_confirm' => 'Excluir o cartão ":title"? Não dá para desfazer.',
         'none' => 'Nenhum cartão',
@@ -85,6 +93,7 @@ return [
         'remove' => 'Remover: :title',
     ],
 
+    'colors' => ['red' => 'Vermelho', 'orange' => 'Laranja', 'yellow' => 'Amarelo', 'green' => 'Verde', 'blue' => 'Azul', 'purple' => 'Roxo', 'pink' => 'Rosa', 'gray' => 'Cinza'],
     'priorities' => ['none' => 'Sem prioridade', 'low' => 'Baixa', 'medium' => 'Média', 'high' => 'Alta', 'urgent' => 'Urgente'],
     'tones' => ['neutral' => 'Cinza', 'brand' => 'Verde da marca', 'warning' => 'Laranja', 'success' => 'Verde', 'danger' => 'Vermelho'],
 
@@ -103,6 +112,9 @@ return [
             'card_updated' => 'alterou ":card"',
             'card_moved' => 'moveu ":card" de ":from" para ":to"',
             'card_deleted' => 'excluiu ":card"',
+            'card_archived' => 'arquivou ":card"',
+            'card_restored' => 'desarquivou ":card"',
+            'card_duplicated' => 'duplicou ":card" como ":copy"',
         ],
     ],
 
@@ -117,5 +129,9 @@ return [
         'card_created' => 'Cartão criado.',
         'card_updated' => 'Cartão atualizado.',
         'card_deleted' => 'Cartão excluído.',
+        'card_archived' => 'Cartão arquivado.',
+        'card_unarchived' => 'Cartão desarquivado.',
+        'card_duplicated' => 'Cartão duplicado.',
+        'wip_full' => 'A coluna ":column" já está no limite de :limit cartões.',
     ],
 ];

@@ -41,6 +41,9 @@ Route::middleware(['auth', 'company', 'addon:kanban'])->prefix('kanban')->name('
             Route::put('/{card}', [CardController::class, 'update'])->can('updateContent', 'board')->name('update');
             Route::post('/{card}/move', [CardController::class, 'move'])->can('updateContent', 'board')->name('move');
             Route::delete('/{card}', [CardController::class, 'destroy'])->can('delete', 'board')->name('destroy');
+            Route::post('/{card}/duplicate', [CardController::class, 'duplicate'])->can('addCards', 'board')->name('duplicate');
+            Route::post('/{card}/archive', [CardController::class, 'archive'])->can('updateContent', 'board')->name('archive');
+            Route::post('/{card}/restore', [CardController::class, 'restore'])->can('updateContent', 'board')->name('restore');
         });
 
         Route::middleware('can:updateContent,board')->prefix('cards/{card}/subtasks')->name('subtasks.')->group(function () {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\KanbanCardColor;
 use App\Enums\KanbanPriority;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToCompany;
@@ -23,7 +24,7 @@ class KanbanCard extends Model implements GuardsDeletion
     /**
      * @var list<string>
      */
-    protected $fillable = ['title', 'description', 'priority', 'due_date'];
+    protected $fillable = ['title', 'description', 'priority', 'color', 'due_date'];
 
     /**
      * @var list<string>
@@ -35,11 +36,11 @@ class KanbanCard extends Model implements GuardsDeletion
      */
     protected array $auditIgnored = ['position'];
 
-    protected $attributes = ['description' => null, 'priority' => 'none', 'due_date' => null, 'done_at' => null];
+    protected $attributes = ['description' => null, 'priority' => 'none', 'color' => null, 'due_date' => null, 'done_at' => null, 'archived_at' => null];
 
     protected function casts(): array
     {
-        return ['priority' => KanbanPriority::class, 'due_date' => 'date', 'done_at' => 'datetime', 'position' => 'integer'];
+        return ['priority' => KanbanPriority::class, 'color' => KanbanCardColor::class, 'due_date' => 'date', 'done_at' => 'datetime', 'archived_at' => 'datetime', 'position' => 'integer'];
     }
 
     public function board(): BelongsTo

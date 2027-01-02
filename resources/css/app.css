@@ -235,6 +235,10 @@
 .kanban-list { @apply flex min-h-[4rem] flex-col gap-2 p-2; }
 .kanban-card { @apply relative flex flex-col gap-1.5 rounded-md border border-line bg-surface p-3 hover:border-line-strong; }
 .kanban-card[draggable='true'] { @apply lg:cursor-grab; }
+.kanban-progress { @apply h-1.5 w-16 overflow-hidden rounded-full bg-surface-alt appearance-none; }
+.kanban-progress::-webkit-progress-bar { @apply bg-surface-alt; }
+.kanban-progress::-webkit-progress-value { @apply bg-brand-600; }
+.kanban-progress::-moz-progress-bar { @apply bg-brand-600; }
 .kanban-card[data-dragging] { @apply opacity-40; }
 .kanban-check { @apply relative grid h-11 w-11 place-items-center rounded-md before:h-5 before:w-5 before:rounded before:border before:border-line-strong before:bg-surface before:content-['']; }
 .kanban-check[aria-checked='true'] { @apply before:border-brand-600 before:bg-brand-600 after:absolute after:-mt-0.5 after:h-3 after:w-1.5 after:rotate-45 after:border-b-2 after:border-r-2 after:border-on-dark after:content-['']; }

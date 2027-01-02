@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Kanban;
 
+use App\Enums\KanbanCardColor;
 use App\Enums\KanbanPriority;
 use App\Models\KanbanColumn;
 use App\Services\Kanban\BoardService;
@@ -31,6 +32,7 @@ class CardRequest extends FormRequest
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],
             'priority' => ['required', Rule::enum(KanbanPriority::class)],
+            'color' => ['nullable', Rule::enum(KanbanCardColor::class)],
             'due_date' => ['nullable', 'date_format:Y-m-d'],
             'column' => ['required', 'uuid', Rule::exists('kanban_columns', 'uuid')->where('kanban_board_id', $board->getKey())],
             'assignees' => ['array', 'max:50'],
@@ -43,7 +45,7 @@ class CardRequest extends FormRequest
      */
     public function cardData(): array
     {
-        return $this->safe()->only(['title', 'description', 'priority', 'due_date']);
+        return $this->safe()->only(['title', 'description', 'priority', 'color', 'due_date']);
     }
 
     public function column(): KanbanColumn

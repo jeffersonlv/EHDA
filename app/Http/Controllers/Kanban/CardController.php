@@ -67,6 +67,27 @@ class CardController extends Controller
         return response()->noContent();
     }
 
+    public function duplicate(Request $request, KanbanBoard $board, KanbanCard $card): RedirectResponse
+    {
+        $copy = $this->cards->duplicate($board, $card, $request->user());
+
+        return redirect()->route('kanban.cards.show', [$board, $copy])->with('status', __('kanban.flash.card_duplicated'));
+    }
+
+    public function archive(Request $request, KanbanBoard $board, KanbanCard $card): RedirectResponse
+    {
+        $this->cards->archive($board, $card, $request->user());
+
+        return redirect()->route('kanban.cards.show', [$board, $card])->with('status', __('kanban.flash.card_archived'));
+    }
+
+    public function restore(Request $request, KanbanBoard $board, KanbanCard $card): RedirectResponse
+    {
+        $this->cards->restore($board, $card, $request->user());
+
+        return redirect()->route('kanban.cards.show', [$board, $card])->with('status', __('kanban.flash.card_unarchived'));
+    }
+
     public function destroy(Request $request, KanbanBoard $board, KanbanCard $card): RedirectResponse
     {
         $this->cards->delete($board, $card, $request->user());

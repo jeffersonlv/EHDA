@@ -41,6 +41,7 @@ class BoardController extends Controller
         $mine = $request->boolean('mine');
 
         $board->load(['columns.cards' => fn ($q) => $q
+            ->whereNull('archived_at')
             ->when($mine, fn ($q) => $q->whereHas('assignees', fn (Builder $a) => $a->whereKey($user->getKey())))
             ->with('assignees:id,name')
             ->withCount(['subtasks', 'subtasks as subtasks_done_count' => fn (Builder $s) => $s->whereNotNull('done_at')])]);
