@@ -1743,3 +1743,81 @@ export function infoTip() {
         close() { this.open = false; },
     };
 }
+
+// Painel do usuário (ADR-0031). Arrastar e soltar no desktop; em celular e teclado, os botões "Subir" e "Descer"
+// do menu do widget fazem o mesmo. A ordem é salva no servidor; os dados são atualizados sem recarregar a página.
+export const widgetBoard = () => ({
+    dragging: null,
+    timer: null,
+    startDrag(event) {
+        this.dragging = event.currentTarget.dataset.widget;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', this.dragging);
+    },
+    overDrag(event) {
+        event.dataTransfer.dropEffect = 'move';
+    },
+    dropOn(event) {
+        const target = event.currentTarget;
+        const from = this.dragging;
+        this.dragging = null;
+
+        if (!from || target.dataset.widget === from) {
+            return;
+        }
+
+        const dragged = this.$root.querySelector(`[data-widget="${from}"]`);
+
+        if (!dragged) {
+            return;
+        }
+
+        const rect = target.getBoundingClientRect();
+        const after = event.clientY > rect.top + rect.height / 2;
+        target.parentNode.insertBefore(dragged, after ? target.nextSibling : target);
+        this.save();
+    },
+    save() {
+        const body = new FormData();
+        this.$root.querySelectorAll('[data-board-widget]').forEach((el) => body.append('keys[]', el.dataset.widget));
+        body.append('_token', document.querySelector('meta[name="csrf-token"]')?.content ?? '');
+
+        fetch(this.$root.dataset.reorderUrl, { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'text/html' } })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error('reorder failed');
+                }
+            })
+            .catch(() => this.refresh());
+    },
+    // Busca a página atual e troca só a grade dos widgets (sem recarregar o painel inteiro).
+    refresh() {
+        const url = this.$root.dataset.refreshUrl;
+
+        if (!url) {
+            return;
+        }
+
+        fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
+            .then((response) => (response.ok ? response.text() : Promise.reject(new Error('refresh failed'))))
+            .then((html) => {
+                const next = new DOMParser().parseFromString(html, 'text/html').getElementById('widget-board');
+
+                if (next) {
+                    this.$root.replaceChildren(...next.childNodes);
+                }
+            })
+            .catch(() => {});
+    },
+    init() {
+        // Atualização automática a cada 5 minutos, só com a aba visível.
+        this.timer = setInterval(() => {
+            if (document.visibilityState === 'visible' && !this.dragging) {
+                this.refresh();
+            }
+        }, 5 * 60 * 1000);
+    },
+    destroy() {
+        clearInterval(this.timer);
+    },
+});

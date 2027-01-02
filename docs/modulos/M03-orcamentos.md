@@ -31,7 +31,7 @@
 |---|---|
 | Calculadora, "Partir de um orçamento", simulações salvas; bloqueio de exclusão de orçamento usado em simulação | M4 (o M3 só gera o link `calculator.create?quote={uuid}` quando a rota existir — padrão `Route::has` do D9 do M0) |
 | Compra a partir de orçamento (`purchases.quote_id`); bloqueio por compra | M5 |
-| Cartão "Orçamentos aguardando" e "2 há mais de 5 dias" no dashboard; lembrete por e-mail | M6 |
+| Cartão "Orçamentos aguardando" e "2 há mais de 5 dias" no dashboard; lembrete por e-mail | M6. _Atualizado em 02/01/2027:_ o cartão existe no painel (`DashboardData::quotes`). O lembrete por e-mail de orçamentos não aparece no resumo diário (`DigestBuilder` não cita orçamentos): continua pendente e não foi confirmado no código. |
 | Envio automático do pedido por e-mail, portal do fornecedor, link público para o fornecedor responder | Fora do MVP (P3) |
 | Vários PDFs por orçamento; histórico de várias devolutivas por pedido | Fora do MVP (ADR-0008 rejeitou tabelas separadas; P6) |
 | Status "cancelado/sem resposta" | Fora do MVP (ADR-0008 tem dois status; P7) |

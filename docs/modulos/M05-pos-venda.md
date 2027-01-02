@@ -35,7 +35,7 @@
 
 | Item | Destino |
 |---|---|
-| Anexos: PDF do empenho, XML/PDF da NF (campos "Arquivo" e "XML / PDF da NF" do protótipo) | Backlog pós-aceite, via `DocumentStorage` (P13); sem colunas criadas agora |
+| Anexos: PDF do empenho, XML/PDF da NF (campos "Arquivo" e "XML / PDF da NF" do protótipo) | _Superado em 02/01/2027:_ feito no A03 (`AttachmentService`, com validação de tipo real de arquivo via `AttachmentFile`). |
 | Rascunho de NF ("Salvar rascunho") | Fora: a NF é registrada com número, data e valor; o tributo real pode ficar em branco até ser informado (P10) |
 | Várias NF por empenho / faturamento parcial | Fora do MVP (P10). 1 NF por empenho |
 | Compra parcial (quantidade comprada ≠ quantidade empenhada) e várias compras por item de empenho | Fora do MVP (P6) |

@@ -20,7 +20,7 @@
 5. Middlewares: headers de segurança, usuário ativo, usuário de empresa, administrador da plataforma.
 6. `audit_logs` + `AuditLogger`, canal de log `security`.
 7. Layout Blade base responsivo (protótipo `design/`): menu lateral no desktop; barra superior + navegação inferior + gaveta no celular/tablet; tela de login dividida.
-8. Tokens de cor `brand` (azul `#1F4FD1`) prontos para a troca do ADR-0011; fontes locais Inter e Space Grotesk.
+8. Tokens de cor `brand` (azul `#1F4FD1`, na época; trocado para o verde `#006437` pelo M7, ADR-0011) prontos para a troca do ADR-0011; fontes locais Inter e Space Grotesk.
 9. Tradução pt_BR; páginas de erro genéricas.
 10. Seeds com empresas A e B; comandos `ehda:create-admin` e `ehda:create-company`.
 11. CI no GitHub Actions igual ao do Photo Party (+ Pint e audits); scripts de deploy para o Hostinger.
@@ -626,9 +626,9 @@ Mesma estrutura (`on: push main` + `workflow_dispatch`, `permissions: contents: 
 
 | # | Pergunta | Para quem |
 |---|---|---|
-| P1 | Em que módulo entra o CRUD web de empresas pelo admin da plataforma? (M0 entrega só CLI + lista somente leitura.) | Jef |
+| P1 | Em que módulo entra o CRUD web de empresas pelo admin da plataforma? (M0 entrega só CLI + lista somente leitura.) _Status 02/01/2027: CRUD existe em `Admin/CompanyController`._ | Jef |
 | P2 | Confirmar o role provisório `member` até o ADR-0012 ser aceito, e qual role o primeiro usuário de cada empresa recebe na migração. | Jef |
-| P3 | Domínio de produção (ADR-0014: "a definir", ex.: `ehda.uailabs.net`) — necessário para `.env`, `MAIL_FROM_ADDRESS` e scripts de deploy. | Jef |
+| P3 | Domínio de produção (ADR-0014: "a definir", ex.: `ehda.uailabs.net`) — necessário para `.env`, `MAIL_FROM_ADDRESS` e scripts de deploy. _Status 02/01/2027: produção em `ehda.uailabs.net`._ | Jef |
 | P4 | Empresa precisa de "suspensa/ativa" já no M0? Não está na SPEC; hoje só existe `users.active`. | Jef |
 | P5 | Duração do "Manter conectado" (padrão do Laravel é longa). Proposta: limitar a 30 dias. | Jef / `seguranca` |
 | P6 | Confirmar banco em UTC com exibição no fuso da empresa (D7). Se preferirem `America/Sao_Paulo` como no PP, registrar em ADR. | Jef |
@@ -636,7 +636,7 @@ Mesma estrutura (`on: push main` + `workflow_dispatch`, `permissions: contents: 
 | P8 | Confirmar que o EHDA deve aceitar CNPJ alfanumérico (recomendado). | Jef |
 | P9 | 2FA para o admin da plataforma: pós-MVP como no PP (SR-17)? | Jef / `seguranca` |
 | P10 | `docs/modelo-de-dados.md` ainda usa nomes em português e tabela `ROLE` (`role_id`); a SPEC usa `role` string. Atualizar o modelo de dados para a SPEC? | Jef |
-| P11 | Busca global e notificações da barra superior: confirmar que ficam para o M6. | Jef |
+| P11 | Busca global e notificações da barra superior: confirmar que ficam para o M6. _Status 02/01/2027: existem (`GlobalSearchController`, `NotificationsController`)._ | Jef |
 | P12 | Quem lê `audit_logs` e quando: admin da plataforma (M8) e/ou admin da empresa (M6, depende do ADR-0012)? Retenção do IP (LGPD; PP anonimiza após 90 dias). | Jef / `seguranca` |
 
 ### Respostas do diretor de TI (27/11/2026)

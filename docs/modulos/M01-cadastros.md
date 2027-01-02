@@ -501,7 +501,7 @@ Verificação: `php artisan test` **710 testes, 6719 asserções, verde**; `vend
 
 | Achado | Resumo | Decisão | Módulo previsto |
 |---|---|---|---|
-| SEC1-03 | Seletores carregam todos os produtos/fornecedores da empresa (página pesada com catálogo grande) | Limitar ou trocar por busca paginada (JSON com `q`) quando o catálogo crescer | Depois do M2 |
+| SEC1-03 | Seletores carregam todos os produtos/fornecedores da empresa (página pesada com catálogo grande) | Limitar ou trocar por busca paginada (JSON com `q`) quando o catálogo crescer | Depois do M2. _Status 02/01/2027:_ em aberto. O orçamento já limita a lista de fornecedores a 20 (`QuoteController`), mas os seletores gerais ainda não foram conferidos. |
 | SEC1-04 (resto) | Arquivo órfão se o processo morrer entre gravar o PDF e o commit da criação | Comando agendado semanal que apaga PDFs de `companies/*/documents/` sem linha e com mais de 24 h | M8 |
 | SEC1-05 | PDF poliglota (`%PDF-` + HTML) é aceito; hoje não explorável (sempre `attachment`, `application/pdf`, `nosniff`, CSP) | Regra do projeto: documentos **sempre `attachment`**; teste que falhe com `inline` quando houver visualizador; antivírus indisponível no Hostinger → risco aceito | M2 (teste) / aceito |
 | SEC1-06 | Nome do contato do fornecedor (dado pessoal) fica em `audit_logs` sem prazo | Definir retenção/anonimização de `meta.name` de `supplier_contacts.*` com a LGPD | M8 |
