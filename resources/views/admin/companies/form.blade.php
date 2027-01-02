@@ -34,6 +34,10 @@
             </div>
         </section>
 
+        @unless ($editing)
+            @include('admin.companies._module-choices')
+        @endunless
+
         <x-form-actions>
             <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary">{{ __('app.actions.cancel') }}</a>
             <button type="submit" class="btn btn-primary">{{ $editing ? __('admin.companies.save') : __('admin.companies.create_save') }}</button>

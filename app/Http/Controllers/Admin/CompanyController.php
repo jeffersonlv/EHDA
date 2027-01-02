@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
 use App\Models\User;
+use App\Services\Addons\ModuleActivation;
 use App\Services\Auth\PasswordManager;
 use App\Services\Plans\PlanCancellation;
 use App\Services\Plans\PlanManager;
@@ -38,14 +39,19 @@ class CompanyController extends Controller
     {
         $this->authorize('create', Company::class);
 
-        return view('admin.companies.form', ['company' => new Company]);
+        return view('admin.companies.form', ['company' => new Company, 'modules' => app(ModuleActivation::class)->catalog()]);
     }
 
     public function store(CompanyRequest $request, CompanyProvisioner $provisioner): RedirectResponse
     {
         $this->authorize('create', Company::class);
 
-        $result = $provisioner->provision($request->validated(), CompanyProvisioner::DELIVERY_TEMPORARY_PASSWORD);
+        $result = $provisioner->provision(
+            // Nenhum módulo marcado: a empresa nasce só com o básico e o admin libera depois (ADR-0027).
+            ['modules' => $request->validated('modules') ?? []] + $request->validated(),
+            CompanyProvisioner::DELIVERY_TEMPORARY_PASSWORD,
+            $request->user(),
+        );
 
         OneTimeCredential::flash($request, $result['user']->email, $result['temporaryPassword'], $result['user']->temporary_password_expires_at, route('admin.dashboard'));
 
