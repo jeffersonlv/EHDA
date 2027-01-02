@@ -14,6 +14,7 @@ use App\Models\Quote;
 use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
+use App\Models\SupportTicket;
 use App\Models\Tender;
 use App\Services\Mcp\McpTokenService;
 use App\Services\Permissions\PermissionManager;
@@ -107,6 +108,9 @@ beforeEach(function () {
     // A04c: tokens do MCP entram na varredura (rota de revogação com {token}).
     $this->a['mcpToken'] = app(McpTokenService::class)->issue(memberFor($this->companyA), 'Token A', CarbonImmutable::now('UTC')->addDay())['token'];
     $this->b['mcpToken'] = app(McpTokenService::class)->issue(memberFor($this->companyB), 'Token B', CarbonImmutable::now('UTC')->addDay())['token'];
+    // ADR-0028: chamados entram na varredura (rotas com {ticket}).
+    $this->a['ticket'] = SupportTicket::factory()->by(memberFor($this->companyA))->create();
+    $this->b['ticket'] = SupportTicket::factory()->by(memberFor($this->companyB))->create();
     // A varredura toca todas as rotas de exportação (mais que 10 por minuto, o limite de produção).
     config(['ehda.rate_limits.exports_per_minute' => 1000]);
 
@@ -165,7 +169,7 @@ it('answers 404 (never 403/200) for a record of company B on every scanned route
 
     foreach ($this->b as $record) {
         $fresh = $record::withoutGlobalScopes()->find($record->id);
-        $label = $record instanceof CommitmentNoteItem ? 'unit_price' : ($record instanceof Tender || $record instanceof Quote || $record instanceof CommitmentNote ? 'number' : 'name');
+        $label = $record instanceof SupportTicket ? 'subject' : ($record instanceof CommitmentNoteItem ? 'unit_price' : ($record instanceof Tender || $record instanceof Quote || $record instanceof CommitmentNote ? 'number' : 'name'));
         expect($fresh)->not->toBeNull()->and($fresh->{$label})->toBe($record->{$label});
     }
     Storage::disk('local')->assertExists($this->b['document']->path);
