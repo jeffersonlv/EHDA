@@ -3,6 +3,7 @@
 namespace App\Services\PostSale;
 
 use App\Models\CommitmentNoteItem;
+use App\Models\Company;
 use App\Models\PriceSimulation;
 use App\Models\Purchase;
 use App\Models\Quote;
@@ -69,6 +70,15 @@ class PurchaseService
 
             if ($simulation !== null) {
                 $values['estimated_tax_pct'] = Money::inputTrim((string) $simulation->tax_pct);
+            }
+        }
+
+        // Sem simulação, sugere o tributo padrão da empresa dona do item (ADR-0013).
+        if ($values['estimated_tax_pct'] === '') {
+            $default = Company::query()->find($line->company_id)?->defaultTaxPct();
+
+            if ($default !== null) {
+                $values['estimated_tax_pct'] = Money::inputTrim($default);
             }
         }
 

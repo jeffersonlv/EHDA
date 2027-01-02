@@ -172,6 +172,8 @@ return [
         'identity_hint' => 'Nome e CNPJ são mantidos pela administração da plataforma.',
         'document_alert_days' => 'Alerta de vencimento de documentos (dias antes)',
         'document_alert_days_hint' => 'Entre 1 e 365 dias.',
+        'default_tax_pct' => 'Tributo padrão da empresa (%)',
+        'default_tax_pct_hint' => 'Sugerido na compra quando o item não tem simulação. De 0 a 99,99. Deixe vazio para não sugerir.',
         'input_formatting' => 'Formatar moeda e porcentagem nos campos',
         'input_formatting_hint' => 'Ligada: valores aparecem como 1.234,56 e 12,5%. Desligada: o campo mostra o número como foi salvo, e você digita livre.',
         'timezone' => 'Fuso horário das sessões',

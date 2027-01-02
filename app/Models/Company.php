@@ -26,7 +26,7 @@ class Company extends Model
      * Chaves de settings aceitas. document_alert_days (M1, ADR-0013) é lido desde o M1;
      * a tela que o edita e o tributo padrão chegam no M6.
      */
-    public const SETTINGS_KEYS = ['timezone', 'document_alert_days', 'input_formatting'];
+    public const SETTINGS_KEYS = ['timezone', 'document_alert_days', 'input_formatting', 'default_tax_pct'];
 
     /**
      * status e settings não são mass-assignable: só por métodos do servidor.
@@ -111,6 +111,17 @@ class Company extends Model
     }
 
     /**
+     * Tributo padrão da empresa, em porcentagem (ADR-0013). Usado como sugestão na compra
+     * quando o item não tem simulação. Null = sem padrão.
+     */
+    public function defaultTaxPct(): ?string
+    {
+        $pct = $this->settings['default_tax_pct'] ?? null;
+
+        return self::validTaxPct($pct) ? number_format((float) $pct, 2, '.', '') : null;
+    }
+
+    /**
      * Formatação de moeda e porcentagem nos campos de input (padrão: ligada).
      */
     public function inputFormattingEnabled(): bool
@@ -129,6 +140,12 @@ class Company extends Model
     private static function validAlertDays(mixed $days): bool
     {
         return is_int($days) && $days >= 1 && $days <= 365;
+    }
+
+    private static function validTaxPct(mixed $pct): bool
+    {
+        return (is_int($pct) || is_float($pct) || (is_string($pct) && is_numeric($pct)))
+            && (float) $pct >= 0 && (float) $pct <= 99.99;
     }
 
     /**
@@ -150,6 +167,10 @@ class Company extends Model
 
         if (array_key_exists('document_alert_days', $values) && ! self::validAlertDays($values['document_alert_days'])) {
             throw new InvalidArgumentException('Dias de alerta de documentos devem ser um inteiro de 1 a 365.');
+        }
+
+        if (array_key_exists('default_tax_pct', $values) && $values['default_tax_pct'] !== null && ! self::validTaxPct($values['default_tax_pct'])) {
+            throw new InvalidArgumentException('O tributo padrão deve ser um número de 0 a 99,99.');
         }
 
         if (array_key_exists('input_formatting', $values) && ! is_bool($values['input_formatting'])) {
