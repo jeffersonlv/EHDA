@@ -33,9 +33,9 @@
 
 | Item | Destino |
 |---|---|
-| E-mails de alerta, resumo diário, convite por e-mail | **Fora** (decisão de Jef, 02/12). O link de redefinição por e-mail que já existe (`password.request`) segue funcionando |
+| E-mails de alerta, resumo diário, convite por e-mail | **Fora** (decisão de Jef, 02/12). _Superado em 02/01/2027:_ os alertas e o resumo diário entraram no A03 (`DigestBuilder`, `SendDailyDigest`). Convite por e-mail continua fora. O link de redefinição por e-mail (`password.request`) segue funcionando |
 | Novas exportações CSV (dashboard, usuários, perfis) | **Fora** (decisão de Jef) |
-| Tela/relatório de auditoria | **Fora** (P6). Regra para quando existir: 3.4 |
+| Tela/relatório de auditoria | **Fora** (P6). _Superado em 02/01/2027:_ existe a tela de auditoria em Configurações (`Settings/AuditLogController`). Regra 3.4 |
 | Excluir usuário, excluir empresa | Fora: só desativar/suspender (D8). `PermissionManager::deleteUser` fica sem tela |
 | Indicadores de margem no dashboard | Fora: nenhum valor de compra ou margem aparece no dashboard (2.2) |
 | Nota fiscal, margem tributada | Pausados desde o M5b |
