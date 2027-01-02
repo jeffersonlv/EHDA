@@ -323,4 +323,7 @@
             </x-confirm-form>
         @endcanModule
     @endif
+    @isset($kanbanCards)
+        @include('kanban._linked-cards')
+    @endisset
 </x-layouts.app>

@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Segment;
 use App\Models\Supplier;
 use App\Services\AuditLogger;
+use App\Services\Kanban\CardLinks;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Products\ProductService;
 use App\Services\Trash\TrashService;
@@ -116,7 +117,8 @@ class ProductController extends Controller
 
         $product->load(['segment', 'suppliers' => fn (BelongsToMany $q) => $q->orderBy('name')]);
 
-        return $this->form($product, $product->segment->uuid, request()->user()->can('update', $product));
+        return $this->form($product, $product->segment->uuid, request()->user()->can('update', $product))
+            ->with('kanbanCards', CardLinks::visibleFor('product_id', $product->getKey(), request()->user()));
     }
 
     public function update(ProductRequest $request, Product $product, ProductService $service): RedirectResponse

@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Segment;
 use App\Models\Supplier;
 use App\Services\AuditLogger;
+use App\Services\Kanban\CardLinks;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\Suppliers\SupplierService;
 use App\Services\Trash\TrashService;
@@ -102,7 +103,8 @@ class SupplierController extends Controller
 
         $supplier->load(['contacts', 'catalogItems', 'products' => fn (BelongsToMany $q) => $q->with('segment')->orderBy('name')]);
 
-        return $this->form($supplier, request()->user()->can('update', $supplier));
+        return $this->form($supplier, request()->user()->can('update', $supplier))
+            ->with('kanbanCards', CardLinks::visibleFor('supplier_id', $supplier->getKey(), request()->user()));
     }
 
     public function update(SupplierRequest $request, Supplier $supplier, SupplierService $service): RedirectResponse

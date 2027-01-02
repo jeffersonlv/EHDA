@@ -7,6 +7,7 @@ use App\Http\Requests\PublicBodies\PublicBodyRequest;
 use App\Models\PublicBody;
 use App\Services\AuditLogger;
 use App\Services\DeletionGuard;
+use App\Services\Kanban\CardLinks;
 use App\Services\Trash\TrashService;
 use App\Support\Cnpj;
 use App\Support\CsvExporter;
@@ -94,6 +95,7 @@ class PublicBodyController extends Controller
 
         return view('public-bodies.form', [
             'publicBody' => $publicBody,
+            'kanbanCards' => CardLinks::visibleFor('public_body_id', $publicBody->getKey(), request()->user()),
             'canSave' => request()->user()->can('update', $publicBody),
         ]);
     }

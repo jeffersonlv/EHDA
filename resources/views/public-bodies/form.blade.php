@@ -56,4 +56,7 @@
             @endif
         </x-form-actions>
     </form>
+    @isset($kanbanCards)
+        @include('kanban._linked-cards')
+    @endisset
 </x-layouts.app>

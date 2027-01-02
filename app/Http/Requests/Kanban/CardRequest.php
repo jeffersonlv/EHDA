@@ -5,8 +5,12 @@ namespace App\Http\Requests\Kanban;
 use App\Enums\KanbanCardColor;
 use App\Enums\KanbanPriority;
 use App\Models\KanbanColumn;
+use App\Models\Product;
+use App\Models\PublicBody;
+use App\Models\Supplier;
 use App\Models\Tender;
 use App\Services\Kanban\BoardService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -35,6 +39,9 @@ class CardRequest extends FormRequest
             'priority' => ['required', Rule::enum(KanbanPriority::class)],
             'color' => ['nullable', Rule::enum(KanbanCardColor::class)],
             'tender' => ['nullable', 'uuid', Rule::exists('tenders', 'uuid')->where('company_id', $board->company_id)],
+            'public_body' => ['nullable', 'uuid', Rule::exists('public_bodies', 'uuid')->where('company_id', $board->company_id)->whereNull('deleted_at')],
+            'product' => ['nullable', 'uuid', Rule::exists('products', 'uuid')->where('company_id', $board->company_id)->whereNull('deleted_at')],
+            'supplier' => ['nullable', 'uuid', Rule::exists('suppliers', 'uuid')->where('company_id', $board->company_id)],
             'due_date' => ['nullable', 'date_format:Y-m-d'],
             'column' => ['required', 'uuid', Rule::exists('kanban_columns', 'uuid')->where('kanban_board_id', $board->getKey())],
             'assignees' => ['array', 'max:50'],
@@ -55,9 +62,32 @@ class CardRequest extends FormRequest
      */
     public function tenderId(): ?int
     {
-        $uuid = $this->validated('tender');
+        return $this->linkId('tender', Tender::class);
+    }
 
-        return $uuid === null ? null : Tender::query()->where('uuid', $uuid)->value('id');
+    /**
+     * Ids dos vínculos do cartão (edital, órgão, produto e fornecedor), resolvidos dentro da empresa.
+     *
+     * @return array<string, int|null>
+     */
+    public function links(): array
+    {
+        return [
+            'tender_id' => $this->tenderId(),
+            'public_body_id' => $this->linkId('public_body', PublicBody::class),
+            'product_id' => $this->linkId('product', Product::class),
+            'supplier_id' => $this->linkId('supplier', Supplier::class),
+        ];
+    }
+
+    /**
+     * @param  class-string<Model>  $model
+     */
+    private function linkId(string $field, string $model): ?int
+    {
+        $uuid = $this->validated($field);
+
+        return $uuid === null ? null : $model::query()->where('uuid', $uuid)->value('id');
     }
 
     public function column(): KanbanColumn

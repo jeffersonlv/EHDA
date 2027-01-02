@@ -35,6 +35,7 @@ Jef pediu um Kanban próprio no EHDA, com base no que já existe no UaiLabs. Lá
 
 - O cartão pode apontar para um edital da mesma empresa (`kanban_cards.tender_id`, opcional; apagar o edital só solta o cartão).
 - Na tela do edital aparecem só os cartões de quadros que o usuário enxerga (`KanbanBoard::scopeVisibleTo`), e só com o módulo Kanban ligado e a permissão de Ver.
-- Um edital pode ter vários cartões; um cartão aponta para um edital só.
+- O mesmo vale para órgão, produto e fornecedor (`public_body_id`, `product_id`, `supplier_id`). Cada cartão aponta para no máximo um de cada tipo.
+- Um edital, órgão, produto ou fornecedor pode ter vários cartões. A lista aparece na tela de edição do órgão e do produto e na tela do fornecedor.
 
 - O preço em `config/addons.php` repete o das Licitações abertas até o Jef definir o valor.

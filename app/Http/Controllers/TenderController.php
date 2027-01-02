@@ -7,13 +7,12 @@ use App\Enums\TenderStatus;
 use App\Http\Requests\Lists\TenderIndexRequest;
 use App\Http\Requests\Tenders\TenderRequest;
 use App\Models\Company;
-use App\Models\KanbanCard;
 use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Segment;
 use App\Models\Tender;
-use App\Services\Addons\ModuleActivation;
 use App\Services\AuditLogger;
+use App\Services\Kanban\CardLinks;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\PublicNotices\PublicNoticeImport;
 use App\Services\Tenders\TenderDocumentAlerts;
@@ -266,20 +265,7 @@ class TenderController extends Controller
      */
     private function kanbanCardsFor(Tender $tender): Collection
     {
-        $user = request()->user();
-
-        if (! app(ModuleActivation::class)->isActive($this->company(), 'kanban')
-            || ! app(PermissionResolver::class)->allows($user, Module::Kanban)) {
-            return collect();
-        }
-
-        return KanbanCard::query()
-            ->where('tender_id', $tender->getKey())
-            ->whereNull('archived_at')
-            ->whereHas('board', fn (Builder $b) => $b->visibleTo($user))
-            ->with(['board:id,uuid,name', 'column:id,name'])
-            ->orderBy('title')
-            ->get();
+        return CardLinks::visibleFor('tender_id', $tender->getKey(), request()->user());
     }
 
     private function visibility(): array

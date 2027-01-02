@@ -24,7 +24,7 @@ class KanbanCard extends Model implements GuardsDeletion
     /**
      * @var list<string>
      */
-    protected $fillable = ['title', 'description', 'priority', 'color', 'due_date', 'tender_id'];
+    protected $fillable = ['title', 'description', 'priority', 'color', 'due_date', 'tender_id', 'public_body_id', 'product_id', 'supplier_id'];
 
     /**
      * @var list<string>
@@ -56,6 +56,21 @@ class KanbanCard extends Model implements GuardsDeletion
     public function tender(): BelongsTo
     {
         return $this->belongsTo(Tender::class);
+    }
+
+    public function publicBody(): BelongsTo
+    {
+        return $this->belongsTo(PublicBody::class);
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
     }
 
     public function creator(): BelongsTo
