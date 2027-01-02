@@ -460,7 +460,7 @@ Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
 | 3.2 | Datas `De`/`Até` preenchidas sem escolher período valem como "Personalizado". | Evita filtro ignorado em silêncio. |
 | 4 | Esclarecimento com `whitespace-pre-line` em vez de `nl2br(e())`. | O teste de layout proíbe `{!! !!}`; o efeito é o mesmo, sempre escapado. |
 | 4 | Badge e faixa "antes da sessão" só com edital `scheduled` (também na tabela). | Plano 5.6 ("alerta e faixa só enquanto scheduled"). |
-| — | Dashboard (`Main`) sem cartão/fila de pendentes. | Plano 1.2: M6. A fila está na lista de Editais e no contador do menu. |
+| — | Dashboard (`Main`) sem cartão/fila de pendentes. | _Superado em 02/01/2027:_ o painel (`DashboardData`) tem cartão de pendentes. A fila também está na lista de Editais. |
 | — | `NavigationTest` e um teste do M1 (`tender_id` inexistente) ajustados. | O M2 acende Editais e cria a FK de `documents.tender_id`. |
 
 ### Resultado da verificação nesta sessão
@@ -487,7 +487,7 @@ Branch `m2-editais` (worktree `ehda-m2`), sobre o M1 ainda em revisão.
 |---|---|
 | Em **MySQL**: FKs `restrict` novas, `DISTINCT` + `lockForUpdate` do job, `orderByRaw` da fila, `migrate:rollback --step=4`. | `hostinger-dev` |
 | Tela de resultado por item, aba Resultado/Pós-venda, bloqueio por empenho. | M5 |
-| Cartão de pendentes no dashboard e e-mail. | M6 |
+| Cartão de pendentes no dashboard (feito no M6, em 02/01/2027 confirmado no código) e e-mail. | M6 / A03 |
 | Fluxo ADR-0015: `qa`, `seguranca`, `revisor`. | Próximo passo |
 
 ### Decisão do Jef (30/11/2026) — Documentações sem "Ver"
