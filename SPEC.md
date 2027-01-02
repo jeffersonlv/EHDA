@@ -63,6 +63,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `platform_payments` | ver migration | Recebimentos da plataforma para o financeiro do admin (A06) |
 | `platform_expenses` | ver migration | Saídas da plataforma (A06) |
 | `platform_tax_rules` | ver migration | Alíquotas de imposto da plataforma, com vigência (A06) |
+| `support_tickets`, `support_ticket_messages` | ver migration | Chamados de suporte e a conversa (ADR-0028) |
 | `finance_snapshots` | ver migration | Fotografia mensal do financeiro, gerada no dia 1 (A06) |
 
 ## 5. Regras de negócio no servidor

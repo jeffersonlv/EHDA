@@ -17,6 +17,7 @@ use App\Models\Quote;
 use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierContact;
+use App\Models\SupportTicket;
 use App\Models\Tender;
 use App\Services\Mcp\McpTokenService;
 use App\Services\Permissions\PermissionManager;
@@ -118,6 +119,9 @@ beforeEach(function () {
         $subtask->forceFill(['company_id' => $company->id, 'kanban_card_id' => $card->id])->save();
         $this->{$side} += ['board' => $board, 'column' => KanbanColumn::query()->forCompany($company)->firstOrFail(), 'card' => $card, 'subtask' => $subtask];
     }
+    // ADR-0028: chamados entram na varredura (rotas com {ticket}).
+    $this->a['ticket'] = SupportTicket::factory()->by(memberFor($this->companyA))->create();
+    $this->b['ticket'] = SupportTicket::factory()->by(memberFor($this->companyB))->create();
     // A varredura toca todas as rotas de exportação (mais que 10 por minuto, o limite de produção).
     config(['ehda.rate_limits.exports_per_minute' => 1000]);
 
@@ -180,6 +184,7 @@ it('answers 404 (never 403/200) for a record of company B on every scanned route
             $record instanceof CommitmentNoteItem => 'unit_price',
             $record instanceof Tender, $record instanceof Quote, $record instanceof CommitmentNote => 'number',
             $record instanceof KanbanCard, $record instanceof KanbanSubtask => 'title',
+            $record instanceof SupportTicket => 'subject',
             default => 'name',
         };
         expect($fresh)->not->toBeNull()->and($fresh->{$label})->toBe($record->{$label});

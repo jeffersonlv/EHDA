@@ -7,6 +7,7 @@ Mapa das telas, rotas e permissões da área `/admin`, que só o **admin da plat
 | Item | Rota | Tela |
 |---|---|---|
 | Empresas | `admin.dashboard` | Lista de empresas, com ações de editar e suspender/reativar |
+| Suporte | `admin.support-tickets.index` | Chamados de todas as empresas: ler, responder, encerrar (ADR-0028) |
 | Financeiro | `admin.finance.index` | Painel financeiro da plataforma (A06) |
 | Planos e limites | `admin.plans.index` | Cota de armazenamento por plano |
 

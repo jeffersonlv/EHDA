@@ -240,6 +240,8 @@ return [
             'kanban_boards' => 'Quadro do Kanban',
             'kanban_columns' => 'Coluna do Kanban',
             'kanban_cards' => 'Cartão do Kanban',
+            'support_tickets' => 'Chamado de suporte',
+            'support_ticket_messages' => 'Mensagem de chamado',
         ],
         'details' => [
             'rows' => '{1} 1 registro|[2,*] :count registros',

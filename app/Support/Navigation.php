@@ -61,6 +61,10 @@ class Navigation
      */
     private function visible(User $user, array $item): bool
     {
+        if (($item['hidden_in_support'] ?? false) && Impersonation::state() !== null) {
+            return false;
+        }
+
         if ($item['admin_only'] ?? false) {
             // Configurações ficam bloqueadas durante o acesso de suporte (ADR-0016).
             if (Impersonation::state() !== null) {

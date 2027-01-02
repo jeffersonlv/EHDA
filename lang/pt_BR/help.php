@@ -568,6 +568,53 @@ return [
             ],
         ],
 
+        'admin_support_tickets' => [
+            'title' => 'Chamados de suporte',
+            'about' => 'Os pedidos de ajuda de todas as empresas. Os que aguardam a sua resposta aparecem primeiro.',
+            'can_do' => [
+                'Filtrar pela situação do chamado.',
+                'Abrir um chamado para ler a conversa e responder.',
+            ],
+        ],
+        'admin_support_tickets_show' => [
+            'title' => 'Chamado',
+            'about' => 'A conversa com o cliente, com a tela em que ele estava e o navegador usado.',
+            'can_do' => [
+                'Responder. O cliente recebe um aviso por e-mail.',
+                'Acessar o sistema como o cliente, para ver o problema com os seus olhos.',
+                'Encerrar o chamado quando estiver resolvido.',
+            ],
+        ],
+        'support_tickets' => [
+            'title' => 'Chamados de suporte',
+            'about' => 'Aqui você fala direto com o suporte do EHDA e acompanha as respostas.',
+            'can_do' => [
+                'Abrir um chamado quando algo não funcionar ou ficar com dúvida.',
+                'Ver a situação de cada chamado e ler as respostas.',
+            ],
+            'steps' => [
+                'Clique em abrir chamado e conte o que aconteceu.',
+                'Aguarde o aviso por e-mail quando o suporte responder.',
+                'Abra o chamado para ler e continuar a conversa.',
+            ],
+        ],
+        'support_tickets_form' => [
+            'title' => 'Abrir chamado',
+            'about' => 'Conte o problema com as suas palavras. Quanto mais detalhe, mais rápida a resposta.',
+            'can_do' => [
+                'Descrever o que você tentou fazer e o que apareceu.',
+                'Conferir a tela em que o problema aconteceu, que já vem preenchida.',
+            ],
+        ],
+        'support_tickets_show' => [
+            'title' => 'Chamado',
+            'about' => 'A conversa deste chamado com o suporte.',
+            'can_do' => [
+                'Ler as respostas e enviar novas mensagens.',
+                'Encerrar o chamado quando o problema estiver resolvido.',
+            ],
+        ],
+
         'settings_company' => [
             'title' => 'Empresa',
             'about' => 'Os dados da sua empresa e os alertas por e-mail. As informações daqui aparecem em editais, orçamentos e documentos.',
