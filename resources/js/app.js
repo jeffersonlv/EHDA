@@ -1,6 +1,7 @@
 import './bootstrap';
 import { initFormGuards } from './forms.js';
 import './push.js';
+import './pwa.js';
 import { initPublicNoticeItems } from './public-notice-items.js';
 import { initPublicNoticeFavorites } from './public-notice-favorites.js';
 // Build CSP do Alpine: não usa eval/new Function, compatível com "script-src 'self'".

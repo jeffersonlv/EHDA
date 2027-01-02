@@ -12,6 +12,11 @@
     <link rel="icon" type="image/png" href="{{ asset('images/favicon-32.png') }}" sizes="32x32">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
     <meta name="theme-color" content="{{ \App\Support\DesignTokens::color('ink') }}">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{ __('app.name') }}">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>{{ isset($title) ? $title.' · ' : '' }}{{ __('app.name') }}</title>
     <script src="{{ asset('js/theme-init.js') }}"></script>
     @vite(['resources/css/fonts.css', 'resources/css/app.css', 'resources/js/app.js'])

@@ -1,4 +1,7 @@
 // ADR-0021: service worker do aviso de sessão. Só mostra a notificação e abre o edital ao clicar.
+// PWA: o handler de fetch existe só para o navegador reconhecer o app como instalável; não há cache (dados privados).
+
+self.addEventListener('fetch', () => {});
 self.addEventListener('push', (event) => {
     let data = {};
     try {
