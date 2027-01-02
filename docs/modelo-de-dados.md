@@ -1,5 +1,7 @@
 # EHDA — Modelo de dados
 
+> **Estado atual (02/01/2027, pente fino):** este arquivo é o modelo original, em português, de 2026-11. Os nomes reais estão em inglês (ver `SPEC.md`, seção 4, e as migrations em `database/migrations/`). A tabela `ROLE` de antes virou `roles`, com permissões em `role_permissions`. Tabelas que existem hoje e não estavam aqui: `company_module_activations`, `company_public_notice_activations`, `public_notice_favorites`, `public_notice_favorite_users`, `dashboard_widgets`, `dashboard_layout_versions`, `kanban_boards`, `kanban_columns`, `kanban_cards`, `kanban_card_assignees`, `kanban_board_members`, `kanban_subtasks`, `kanban_activities`, `legal_acceptances`, `support_tickets`, `support_ticket_messages`, `two_factor_credentials`, `push_subscriptions`, `tender_push_reminders`, `finance_snapshots`, `platform_payments`, `platform_expenses`, `platform_tax_rules`, `subscription_events`, `supplier_catalog_items`, `oauth_clients`, `oauth_auth_codes`, `mcp_tokens`. O PNCP fica em banco separado (`pncp`), fora deste modelo.
+
 Versão inicial (24/11/2026), também desenhada no FigJam. Sujeita às decisões em aberto de `visao-geral.md` (principalmente D1: resultado por item).
 
 > **Nomes oficiais:** a fonte de verdade para tabelas e colunas é a seção 4 da `SPEC.md` (nomes em inglês, ex.: `companies`, `tenders`, `quotes`, `users.role` como string). O diagrama abaixo é a versão conceitual de 24/11/2026, em português, mantida como referência de negócio.

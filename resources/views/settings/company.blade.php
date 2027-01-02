@@ -76,6 +76,7 @@
                 <p class="span-full text-xs text-ink-muted">{{ __('settings.company.identity_hint') }}</p>
 
                 <x-form.input name="document_alert_days" type="number" inputmode="numeric" min="1" max="365" :label="__('settings.company.document_alert_days')" :value="old('document_alert_days', $company->documentAlertDays())" required :hint="__('settings.company.document_alert_days_hint')" />
+                <x-form.input name="default_tax_pct" inputmode="decimal" :label="__('settings.company.default_tax_pct')" :value="old('default_tax_pct', $company->defaultTaxPct())" :hint="__('settings.company.default_tax_pct_hint')" />
                 <x-form.select name="timezone" :label="__('settings.company.timezone')" required :options="collect($zones)->mapWithKeys(fn ($zone) => [$zone => $zone])->all()" :value="old('timezone', $company->timezone())" />
                 <div class="span-full">
                     <label class="inline-flex min-h-touch items-center gap-2 text-sm lg:min-h-[2.5rem]">

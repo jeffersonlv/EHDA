@@ -84,11 +84,13 @@ class CompanySettingsController extends Controller
         $this->authorize('manage-company');
 
         $company = $request->user()->company;
-        $before = ['document_alert_days' => $company->documentAlertDays(), 'timezone' => $company->timezone(), 'input_formatting' => $company->inputFormattingEnabled()];
+        $before = ['document_alert_days' => $company->documentAlertDays(), 'timezone' => $company->timezone(), 'input_formatting' => $company->inputFormattingEnabled(), 'default_tax_pct' => $company->defaultTaxPct()];
+        $tax = $request->validated('default_tax_pct');
         $after = [
             'document_alert_days' => (int) $request->validated('document_alert_days'),
             'timezone' => $request->validated('timezone'),
             'input_formatting' => $request->boolean('input_formatting'),
+            'default_tax_pct' => $tax === null || $tax === '' ? null : number_format((float) $tax, 2, '.', ''),
         ];
 
         $company->updateSettings($after);
