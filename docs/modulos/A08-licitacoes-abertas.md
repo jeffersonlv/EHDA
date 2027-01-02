@@ -1,6 +1,6 @@
 # A08 — Licitações abertas do PNCP (plano, fases 0 e 1)
 
-- **Status:** Plano para aprovação (PARADA 1). Nenhum código de produção escrito.
+- **Status (atualizado em 02/01/2027, pente fino):** o plano original (28/12/2026) foi executado. Existem código e testes no main: coletor (`ehda:pncp-sync`, `ehda:pncp-items`, `ehda:pncp-refresh-organs`), busca e detalhe, comparação de itens sob demanda, importação para edital (`PublicNoticeImport`), ativação por empresa (`company_module_activations`) e painel `/admin/pncp`. O coletor roda em produção. Ainda falta: revisão final (relatório). Os testes de isolamento entre empresas existem em `tests/Feature/PublicNotices/` e `tests/Feature/Pncp/`, mas a cobertura por rota ainda não foi conferida. As seções abaixo são o plano histórico.
 - **Data:** 2026-12-28
 - **ADR:** [0023](../decisoes/0023-licitacoes-abertas-pncp.md) (Aceita)
 - **Base do repositório:** `origin/main` em `43707c3`, igual ao HEAD da cópia na nuvem, sem alterações pendentes.

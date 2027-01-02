@@ -1,6 +1,6 @@
 # EHDA — Contexto para retomar em uma nova sessão
 
-**Gerado em:** 08/12/2026 · **Atualizado em:** 09/12/2026 · **Estado do código:** A04a, A04c, A05 e A06 estão no main (registro do projeto). A04b (Stripe) está pausado e será o último módulo. A07 (OAuth para o ChatGPT) está em andamento na branch `feature/a07-oauth-dcr`.
+**Gerado em:** 08/12/2026 · **Atualizado em:** 02/01/2027 (pente fino) · **Estado do código:** A04a, A04c, A05, A06 e A07 (OAuth do MCP) estão no main. M1 a M4, M6, M7, Web Push (ADR-0021), faturamento (ADR-0022) e o A08 de licitações abertas do PNCP também estão no main; o coletor do PNCP roda em produção. A04b (Stripe) está pausado e será o último módulo. A seção 8 deste arquivo é de 09/12/2026 e pode estar desatualizada: conferir o `SPEC.md` (seção 8) e o código antes de usar.
 
 > Cole este arquivo (ou peça para o Claude ler `docs/CONTEXTO-NOVA-SESSAO.md`) no início da nova sessão. Não há senha nem token aqui.
 
@@ -50,7 +50,7 @@ Suíte na última rodada de código registrada nesta cópia (A03): ≈ 1664 Pest
 
 ## 6. Planos (situação em 09/12/2026)
 
-A04a, A04c, A05 e A06 estão no main. O A04b (Stripe) está pausado e será o último módulo (ADR-0018). A07 (OAuth para o ChatGPT) está em andamento. As estimativas abaixo são do planejamento original.
+A04a, A04c, A05 e A06 estão no main. O A04b (Stripe) está pausado e será o último módulo (ADR-0018). A07 (OAuth para o ChatGPT) está no main (commits 9dd18c7 a ffd76d6). As estimativas abaixo são do planejamento original.
 
 | Doc | Assunto | Estimativa |
 |---|---|---|

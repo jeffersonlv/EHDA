@@ -13,7 +13,7 @@
 | A04c: MCP do plano IA | Entregue, no main | Ver [A04c](A04c-mcp.md) e ADR-0019 |
 | A05: link WhatsApp | Entregue, no main | Ver [A05](A05-link-whatsapp.md) |
 | A06: financeiro da plataforma | Entregue, no main | Ver [A06](A06-financeiro-admin.md) |
-| A07: OAuth 2.1 para conectar o ChatGPT | Em andamento (branch `feature/a07-oauth-dcr`) | Plano em `edha/A07-oauth/plano-oauth-mcp.md`; ainda não está no main |
+| A07: OAuth 2.1 para conectar o ChatGPT | No main (commits 9dd18c7 a ffd76d6; revisão em `docs/modulos/A07-revisao.md`) | Plano em `edha/A07-oauth/plano-oauth-mcp.md` |
 
 Decisões que substituem o texto original:
 - **Preços:** Silver 49 · Gold 79 · Diamond 99 · IA 159 (itens 16 e 18). Onde a seção 1 ou o item 9 falam em Diamond 89 ou IA 129, vale a tabela do item 18.

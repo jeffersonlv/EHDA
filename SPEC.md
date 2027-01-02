@@ -1,6 +1,6 @@
 # EHDA — Especificação do sistema
 
-Versão de 10/12/2026. Regras de negócio e decisões: `docs/visao-geral.md` e `docs/decisoes/` (ADRs). Referência visual: `design/prototipo/EHDA-prototipo-navegavel.html` e `design/canvas/`.
+Versão de 02/01/2027 (pente fino de memórias e docs; a versão anterior era de 10/12/2026). Regras de negócio e decisões: `docs/visao-geral.md` e `docs/decisoes/` (ADRs). Referência visual: `design/prototipo/EHDA-prototipo-navegavel.html` e `design/canvas/`.
 
 ## 1. Visão geral
 
@@ -95,10 +95,13 @@ Um módulo por vez, pelo fluxo do ADR-0015. Plano detalhado de cada módulo em `
 | Módulo | Conteúdo | Depende de | Situação |
 |---|---|---|---|
 | M0 Fundação | Laravel 13, auth (login, recuperar senha), empresas e usuários, `BelongsToCompany` + testes de isolamento, **motor de permissões (perfis, permissões por módulo, ajustes individuais) e perfis padrão**, headers de segurança, auditoria, layout base responsivo, tokens de cor, CI, deploy | ADR-0002, 0003, 0012, 0014 | **Aceito e no main** |
-| M1 Cadastros | Órgãos, segmentos, produtos/serviços, fornecedores + contatos, documentos gerais | ADR-0005, 0006, 0013 | Após M0 |
-| M2 Editais | Cadastro, itens, documentos do edital, esclarecimentos, job de status automático, fila de pendentes | ADR-0004, 0013 | Após M1 |
-| M3 Orçamentos | Solicitar, devolutiva com PDF, comparativo por produto | ADR-0008 | Após M2 |
-| M4 Calculadora | Simulação com a fórmula visível, salvar, partir de orçamento | ADR-0007 | Após M3 |
+| M1 Cadastros | Órgãos, segmentos, produtos/serviços, fornecedores + contatos, documentos gerais | ADR-0005, 0006, 0013 | **No main** (revisões em `docs/modulos/M01-revisao.md`) |
+| M2 Editais | Cadastro, itens, documentos do edital, esclarecimentos, job de status automático, fila de pendentes | ADR-0004, 0013 | **No main** (revisão em `docs/modulos/M02-revisao.md`) |
+| M3 Orçamentos | Solicitar, devolutiva com PDF, comparativo por produto | ADR-0008 | **No main** (revisão em `docs/modulos/M03-revisao.md`) |
+| M4 Calculadora | Simulação com a fórmula visível, salvar, partir de orçamento | ADR-0007 | **No main** (revisão em `docs/modulos/M04-revisao.md`) |
+| Avisos de sessão (Web Push) | Aviso no navegador antes da sessão do edital, com configuração VAPID | ADR-0021 | **No main** |
+| Painel de faturamento | Análises de faturamento dentro do painel, com filtros recolhíveis | ADR-0022 | **No main** |
+| A08 Licitações abertas (PNCP) | Coletor do PNCP (cron a cada minuto), busca e detalhe, comparação de itens sob demanda, importação para edital, ativação por empresa (`company_module_activations`) e painel `/admin/pncp` | ADR-0023, 0024, 0025; `docs/modulos/A08-licitacoes-abertas.md` | **Em produção (coletor) e no main**; falta revisão final |
 | M5 Resultado e pós-venda | **M5a (aceito):** resultado por item, empenho com itens. **M5b (aceito):** compra por item, margens bruta e calculada, consolidado. NF, margem tributada e CSV entraram no A03 | ADR-0010 | M5a e M5b aceitos em 02/12/2026; NF e CSV no A03 |
 | A04 Planos e assinatura | **A04a (no main):** planos, limites, vencimento manual, carência de 10 dias e suspensão. **A04c (no main):** MCP. **A04b (Stripe): pausado**, último módulo | ADR-0017, 0018, 0019 | A04a e A04c no main (09/12/2026); A04b pendente |
 | A07 OAuth do MCP | Registro dinâmico, consentimento, PKCE, token e refresh com rotação para o ChatGPT e outros clientes que usam OAuth | ADR-0020; `docs/modulos/A04c-mcp.md` | **No main (commits 9dd18c7 a ffd76d6)** |

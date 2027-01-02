@@ -23,7 +23,7 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | [0008](0008-orcamento-com-data-de-solicitacao-em-uma-tabela-unica.md) | Orçamento com data de solicitação, em tabela única | Aceita |
 | [0009](0009-interface-responsiva-sem-perda-de-informacao.md) | Interface responsiva sem perda de informação | Aceita |
 | [0010](0010-resultado-do-edital-por-item.md) | Resultado do edital por item | Aceita |
-| [0011](0011-identidade-visual-verde-no-tom-do-palmeiras.md) | Identidade visual: verde no tom do Palmeiras | Aceita (implementação depois) |
+| [0011](0011-identidade-visual-verde-no-tom-do-palmeiras.md) | Identidade visual: verde no tom do Palmeiras | Aceita (implementada: M7, tokens em `resources/design/tokens.json`) |
 | [0012](0012-perfis-da-empresa-e-permissoes-por-modulo.md) | Perfis da empresa e permissões por módulo, com ajuste individual | Aceita |
 | [0013](0013-suposicoes-de-ux-para-o-mvp.md) | Suposições de UX para o MVP | Aceita |
 | [0014](0014-hospedagem-hostinger-sem-servicos-externos.md) | Hospedagem no Hostinger, sem serviços externos | Aceita |
