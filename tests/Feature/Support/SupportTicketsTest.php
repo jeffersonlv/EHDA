@@ -88,7 +88,7 @@ it('fills in the screen the user came from, only for this site', function () {
     $this->get(route('support-tickets.create'), ['referer' => 'https://outro.com/x'])->assertOk()->assertDontSee('value="/x"', false);
 });
 
-it('isolates tickets: other company 404, colleague 403, company admin sees all', function () {
+it('isolates tickets: other company 404, colleague and company admin 403', function () {
     $other = memberFor();
     $theirs = ticketBy($other, ['subject' => 'Assunto da outra empresa']);
     $mine = ticketBy($this->user, ['subject' => 'Meu assunto']);
@@ -106,12 +106,13 @@ it('isolates tickets: other company 404, colleague 403, company admin sees all',
     }
     foreach ($routes($mine) as [$method, $url, $data]) {
         $this->actingAs($colleague)->{$method}($url, $data)->assertForbidden();
+        $this->actingAs($admin)->{$method}($url, $data)->assertForbidden();
         $this->actingAs($this->platform)->{$method}($url, $data)->assertNotFound();
     }
 
-    $this->actingAs($admin)->get(route('support-tickets.index'))->assertSee('Meu assunto')->assertDontSee('Assunto da outra empresa');
+    $this->actingAs($admin)->get(route('support-tickets.index'))->assertDontSee('Meu assunto')->assertDontSee('Assunto da outra empresa');
+    $this->actingAs($this->user)->get(route('support-tickets.index'))->assertSee('Meu assunto');
     $this->actingAs($colleague)->get(route('support-tickets.index'))->assertDontSee('Meu assunto');
-    $this->actingAs($admin)->get(route('support-tickets.show', $mine))->assertOk();
 
     expect(freshTicket($theirs)->status)->toBe(SupportTicketStatus::Open)
         ->and(SupportTicketMessage::query()->withoutGlobalScope('company')->count())->toBe(0);
@@ -163,14 +164,6 @@ it('runs the conversation: support answers, the requester is warned and replies'
     $this->post(route('support-tickets.reply', $ticket), ['body' => 'Ainda não funciona.'])->assertSessionHasNoErrors();
     expect(freshTicket($ticket)->status)->toBe(SupportTicketStatus::Open);
     Mail::assertQueued(SupportTicketReceived::class, 1);
-});
-
-it('keeps the unread mark when a company admin reads the ticket of someone else', function () {
-    $ticket = ticketBy($this->user, ['unread_by_requester' => true]);
-
-    $this->actingAs(companyAdminFor($this->company))->get(route('support-tickets.show', $ticket))->assertOk();
-
-    expect(freshTicket($ticket)->unread_by_requester)->toBeTrue();
 });
 
 it('closes from both sides and refuses new messages', function () {

@@ -14,7 +14,6 @@
                 <thead>
                     <tr>
                         <th scope="col">{{ __('support_tickets.columns.subject') }}</th>
-                        <th scope="col">{{ __('support_tickets.columns.requester') }}</th>
                         <th scope="col">{{ __('support_tickets.columns.status') }}</th>
                         <th scope="col">{{ __('support_tickets.columns.last_message') }}</th>
                     </tr>
@@ -25,12 +24,11 @@
                             <td data-label="{{ __('support_tickets.columns.subject') }}" class="cell-main">
                                 <span class="flex min-w-0 flex-wrap items-center gap-2">
                                     <a href="{{ route('support-tickets.show', $ticket) }}" class="link link-touch font-medium">{{ $ticket->subject }}</a>
-                                    @if ($ticket->unread_by_requester && $ticket->user_id === auth()->id())
+                                    @if ($ticket->unread_by_requester)
                                         <span class="badge badge-brand">{{ __('support_tickets.new_reply') }}</span>
                                     @endif
                                 </span>
                             </td>
-                            <td data-label="{{ __('support_tickets.columns.requester') }}">{{ $ticket->user?->name ?? __('support_tickets.removed_user') }}</td>
                             <td data-label="{{ __('support_tickets.columns.status') }}"><span class="badge justify-self-start {{ $ticket->status->badgeClass() }}">{{ $ticket->status->label() }}</span></td>
                             <td data-label="{{ __('support_tickets.columns.last_message') }}" class="whitespace-nowrap tabular-nums">{{ $ticket->last_message_at->timezone($timezone)->format('d/m/Y H:i') }}</td>
                         </tr>

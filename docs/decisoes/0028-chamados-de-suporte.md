@@ -10,7 +10,7 @@ Jef pediu que o cliente possa falar com ele de dentro do sistema. Exemplo dele: 
 
 ## Decisão
 
-1. **Quem abre:** qualquer usuário da empresa, sem permissão de módulo nem módulo adicional. Cada um vê os próprios chamados; o Admin da empresa vê todos os da empresa. Outra empresa → 404; chamado de colega → 403. (No UaiLabs só gerente ou acima abre.)
+1. **Quem abre:** qualquer usuário da empresa, sem permissão de módulo nem módulo adicional. Cada um vê só os próprios chamados, inclusive o Admin da empresa; só o SuperAdmin vê os de todos (Jef, 02/01/2027). Outra empresa → 404; chamado de colega → 403. (No UaiLabs só gerente ou acima abre.)
 2. **O que vai no chamado:** assunto, descrição, a tela de onde o usuário veio (só o caminho, editável) e o navegador. Sem anexo nesta versão.
 3. **Situações:** `open` (aguarda o suporte), `answered` (aguarda o cliente) e `closed`. Quem escreve por último define a situação. Os dois lados podem encerrar; encerrado não recebe mensagem.
 4. **Plataforma:** `/admin/chamados`, no menu, com contador dos que aguardam resposta. Na tela do chamado há o botão "Acessar como" (ADR-0016).

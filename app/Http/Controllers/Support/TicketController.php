@@ -21,7 +21,6 @@ class TicketController extends Controller
         return view('support-tickets.index', [
             'tickets' => SupportTicket::query()
                 ->visibleTo($request->user())
-                ->with('user')
                 ->orderByDesc('last_message_at')
                 ->orderByDesc('id')
                 ->paginate(15),
@@ -43,13 +42,13 @@ class TicketController extends Controller
         return redirect()->route('support-tickets.show', $ticket)->with('status', __('support_tickets.flash.opened'));
     }
 
-    public function show(Request $request, SupportTicket $ticket, SupportTicketService $tickets): View
+    public function show(SupportTicket $ticket, SupportTicketService $tickets): View
     {
         $this->authorize('view', $ticket);
 
-        $tickets->markRead($ticket, $request->user());
+        $tickets->markRead($ticket);
 
-        return view('support-tickets.show', ['ticket' => $ticket->load(['user', 'messages.user'])]);
+        return view('support-tickets.show', ['ticket' => $ticket->load('messages.user')]);
     }
 
     public function reply(ReplyTicketRequest $request, SupportTicket $ticket, SupportTicketService $tickets): RedirectResponse

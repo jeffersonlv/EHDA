@@ -50,10 +50,10 @@ class SupportTicket extends Model
         return $this->hasMany(SupportTicketMessage::class)->orderBy('id');
     }
 
-    /** O Admin da empresa vê todos os chamados dela; os demais, só os próprios. */
+    /** Cada usuário vê só os próprios chamados, inclusive o Admin da empresa. */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        return $user->isCompanyAdmin() ? $query : $query->where('user_id', $user->getKey());
+        return $query->where('user_id', $user->getKey());
     }
 
     public function isClosed(): bool

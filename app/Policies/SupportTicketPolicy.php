@@ -7,8 +7,8 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Chamados de suporte (ADR-0028): todo usuário da empresa abre e acompanha os seus; o Admin da empresa acompanha
- * todos. Não há módulo de permissão: pedir ajuda não depende do perfil. Outra empresa → 404; colega → 403.
+ * Chamados de suporte (ADR-0028): todo usuário da empresa abre e acompanha só os seus; ver os de todos é só do admin
+ * da plataforma. Não há módulo de permissão: pedir ajuda não depende do perfil. Outra empresa → 404; colega → 403.
  */
 class SupportTicketPolicy
 {
@@ -28,7 +28,7 @@ class SupportTicketPolicy
             return Response::denyAsNotFound();
         }
 
-        return $user->isCompanyAdmin() || $ticket->user_id === $user->getKey()
+        return $ticket->user_id === $user->getKey()
             ? Response::allow()
             : Response::deny(__('permissions.errors.forbidden'));
     }

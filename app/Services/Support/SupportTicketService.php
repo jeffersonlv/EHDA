@@ -73,9 +73,9 @@ class SupportTicketService
     }
 
     /** Quem abriu leu a resposta: o contador do menu some. */
-    public function markRead(SupportTicket $ticket, User $user): void
+    public function markRead(SupportTicket $ticket): void
     {
-        if ($ticket->unread_by_requester && $ticket->user_id === $user->getKey()) {
+        if ($ticket->unread_by_requester) {
             $ticket->unread_by_requester = false;
             $ticket->save();
         }
