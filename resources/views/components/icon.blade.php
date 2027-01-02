@@ -33,6 +33,9 @@
         @case('settings')
             <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>
             @break
+        @case('support')
+            <path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M9 11h8M9 14h5"/>
+            @break
         @case('search')
             <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
             @break

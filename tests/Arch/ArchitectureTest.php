@@ -48,7 +48,8 @@ arch('policies of company resources extend CompanyScopedPolicy')
     ->expect('App\Policies')
     ->classes()
     ->toExtend(CompanyScopedPolicy::class)
-    ->ignoring(['App\Policies\CompanyPolicy', 'App\Policies\CompanyScopedPolicy']);
+    // SupportTicketPolicy (ADR-0028) não tem módulo de permissão: pedir ajuda não depende do perfil. Isolamento em SupportTicketsTest.
+    ->ignoring(['App\Policies\CompanyPolicy', 'App\Policies\CompanyScopedPolicy', 'App\Policies\SupportTicketPolicy']);
 
 arch('controllers do not touch files directly (only DocumentStorage)')
     ->expect('App\Http\Controllers')

@@ -237,6 +237,8 @@ return [
             'roles' => 'Perfil',
             'companies' => 'Empresa',
             'mcp_tokens' => 'Token de IA',
+            'support_tickets' => 'Chamado de suporte',
+            'support_ticket_messages' => 'Mensagem de chamado',
         ],
         'details' => [
             'rows' => '{1} 1 registro|[2,*] :count registros',
