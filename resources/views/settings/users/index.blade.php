@@ -57,6 +57,9 @@
                                     @if ($row->must_change_password)
                                         <span class="badge badge-warning mt-1 justify-self-start">{{ __('settings.users.must_change') }}</span>
                                     @endif
+                                    @if ($row->active_two_factor_exists)
+                                        <span class="badge badge-success mt-1 self-start">{{ __('two_factor.badge') }}</span>
+                                    @endif
                                     @if ($isOnlyAdmin)
                                         <span class="mt-1 text-xs text-ink-muted">{{ __('settings.users.last_admin', ['name' => $row->name]) }}</span>
                                     @endif
@@ -95,6 +98,11 @@
                                             <input type="hidden" name="active" value="1">
                                             <button type="submit" class="btn btn-secondary">{{ __('settings.users.activate') }}<span class="sr-only"> {{ $row->name }}</span></button>
                                         </form>
+                                    @endif
+                                    @if ($row->active_two_factor_exists && ! $isMe)
+                                        <x-confirm-form :action="$routes->url('users.two-factor.reset', $row)" method="DELETE" :confirm="__('two_factor.reset_confirm', ['name' => $row->name])">
+                                            <button type="submit" class="btn btn-secondary">{{ __('two_factor.reset') }}<span class="sr-only"> {{ $row->name }}</span></button>
+                                        </x-confirm-form>
                                     @endif
                                     @unless ($isMe)
                                         <x-confirm-form :action="$routes->url('users.reset-password', $row)" :confirm="__('settings.users.confirm_reset', ['name' => $row->name])">

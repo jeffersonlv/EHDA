@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\AuditLog;
+use App\Models\TwoFactorCredential;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
@@ -36,17 +37,20 @@ class LoginRequest extends FormRequest
      * E-mail inexistente, senha errada, usuário inativo e empresa suspensa recebem a
      * mesma mensagem (auth.failed); o motivo fica só na auditoria.
      *
+     * @return User|null quem acertou a senha mas ainda deve o código (ADR-0029); nulo se já entrou
+     *
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): ?User
     {
         $this->ensureIsNotRateLimited();
 
         $blocked = null;
+        $awaitingCode = null;
 
         $authenticated = Auth::attemptWhen(
             ['email' => $this->email(), 'password' => (string) $this->input('password')],
-            function (User $user) use (&$blocked) {
+            function (User $user) use (&$blocked, &$awaitingCode) {
                 if (! $user->active) {
                     $blocked = 'inactive';
                 } elseif (! $user->canSignIn()) {
@@ -56,18 +60,22 @@ class LoginRequest extends FormRequest
                     $blocked = 'temporary_expired';
                 }
 
-                // SEC-02: a cada login com "Manter conectado" o token é trocado e a data de
-                // emissão gravada; o guard grava os dois ao gerar o novo token.
-                if ($blocked === null && $this->boolean('remember')) {
-                    $user->forceFill(['remember_token' => null, 'remember_issued_at' => now()]);
+                if ($blocked === null && TwoFactorCredential::activeFor($user) !== null) {
+                    $awaitingCode = $user;
                 }
 
-                return $blocked === null;
+                $enters = $blocked === null && $awaitingCode === null;
+
+                if ($enters && $this->boolean('remember')) {
+                    $user->renewRememberToken();
+                }
+
+                return $enters;
             },
             $this->boolean('remember'),
         );
 
-        if (! $authenticated) {
+        if (! $authenticated && $awaitingCode === null) {
             RateLimiter::hit($this->throttleKey(), 60);
 
             AuditLog::record('auth.login_failed', meta: array_filter([
@@ -81,6 +89,8 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        return $awaitingCode;
     }
 
     /**

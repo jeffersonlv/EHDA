@@ -7,6 +7,7 @@ Mapa das telas, rotas e permissões da área `/admin`, que só o **admin da plat
 | Item | Rota | Tela |
 |---|---|---|
 | Empresas | `admin.dashboard` | Lista de empresas, com ações de editar e suspender/reativar |
+| Suporte | `admin.support-tickets.index` | Chamados de todas as empresas: ler, responder, encerrar (ADR-0028) |
 | Financeiro | `admin.finance.index` | Painel financeiro da plataforma (A06) |
 | Planos e limites | `admin.plans.index` | Cota de armazenamento por plano |
 
@@ -46,6 +47,7 @@ Mesmas ações que o Admin da empresa faz em Configurações. Ficam sob `/admin/
 | Credenciais dos usuários | `/users/credentials` | `companies.users.credentials` |
 | Ativar / desativar usuário | PATCH `/users/{user}/active` | `companies.users.active` |
 | Redefinir senha | POST `/users/{user}/reset-password` | `companies.users.reset-password`, throttle |
+| Retirar o login em duas etapas (ADR-0029) | DELETE `/users/{user}/two-factor` | `companies.users.two-factor.reset`, throttle |
 | Permissões individuais | `/users/{user}/permissions` | `companies.users.permissions.*` |
 
 ### Financeiro da plataforma (A06)

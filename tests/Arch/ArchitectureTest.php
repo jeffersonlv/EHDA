@@ -31,6 +31,8 @@ arch('models outside the allowlist use BelongsToCompany and HasPublicUuid')
         // Filhas de Role/User sem URL; só lidas pelo pai já isolado (ADR-0012).
         'App\Models\RolePermission',
         'App\Models\UserPermissionOverride',
+        // Segredo do login em duas etapas (ADR-0029): filha de User sem URL.
+        'App\Models\TwoFactorCredential',
         // Base do PNCP (ADR-0023, ADR-0003): dados públicos e globais, sem company_id; ficam no banco "pncp".
         'App\Models\Pncp',
         'App\Models\Concerns',
@@ -48,7 +50,8 @@ arch('policies of company resources extend CompanyScopedPolicy')
     ->expect('App\Policies')
     ->classes()
     ->toExtend(CompanyScopedPolicy::class)
-    ->ignoring(['App\Policies\CompanyPolicy', 'App\Policies\CompanyScopedPolicy']);
+    // SupportTicketPolicy (ADR-0028) não tem módulo de permissão: pedir ajuda não depende do perfil. Isolamento em SupportTicketsTest.
+    ->ignoring(['App\Policies\CompanyPolicy', 'App\Policies\CompanyScopedPolicy', 'App\Policies\SupportTicketPolicy']);
 
 arch('controllers do not touch files directly (only DocumentStorage)')
     ->expect('App\Http\Controllers')
