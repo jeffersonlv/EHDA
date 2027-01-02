@@ -138,3 +138,22 @@ it('shows each subtask with its checkbox on the board card and toggles it from t
         ->assertRedirect(route('kanban.cards.show', [$this->board, $card]));
     expect($subtask->refresh()->done_at)->toBeNull();
 });
+
+it('moves a card to another column from the board menu and returns to the board', function () {
+    $card = ($this->card)('Um');
+
+    $this->get(route('kanban.show', $this->board))
+        ->assertOk()
+        ->assertSee(route('kanban.cards.move', [$this->board, $card]), false)
+        ->assertSee('kanban-move-option', false);
+
+    $this->post(route('kanban.cards.move', [$this->board, $card]), ['column' => $this->done->uuid, 'from' => 'board'])
+        ->assertRedirect(route('kanban.show', $this->board));
+    expect($card->refresh()->kanban_column_id)->toBe($this->done->id)->and($card->done_at)->not->toBeNull();
+});
+
+it('does not offer the board move menu to someone who cannot edit the board', function () {
+    $viewer = userWithPermissions($this->company, ['kanban' => ['view']]);
+
+    $this->actingAs($viewer)->get(route('kanban.show', $this->board))->assertOk()->assertDontSee('kanban-move-option', false);
+});

@@ -79,6 +79,8 @@ return [
         'archive_hint' => 'Cartões arquivados somem do quadro, mas continuam no histórico.',
         'duplicate' => 'Duplicar cartão',
         'link' => 'Link do cartão',
+        'move' => 'Mover para outra coluna',
+        'move_to' => 'Mover ":title" para outra coluna',
         'delete' => 'Excluir cartão',
         'delete_confirm' => 'Excluir o cartão ":title"? Não dá para desfazer.',
         'none' => 'Nenhum cartão',

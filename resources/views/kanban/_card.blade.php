@@ -8,7 +8,28 @@
         <span class="-mx-3 -mt-3 h-1.5 rounded-t-md {{ $card->color->bgClass() }}" aria-hidden="true"></span>
         <span class="sr-only">{{ __('kanban.cards.color') }}: {{ $card->color->label() }}</span>
     @endif
-    <a href="{{ route('kanban.cards.show', [$board, $card]) }}" draggable="false" class="break-words text-sm font-semibold after:absolute after:inset-0 {{ $card->done_at ? 'text-ink-muted line-through' : 'text-ink' }}">{{ $card->title }}</a>
+    @if ($canMove && $board->columns->count() > 1)
+        <details class="kanban-move absolute right-1 top-1 z-10">
+            <summary class="kanban-move-button" aria-label="{{ __('kanban.cards.move_to', ['title' => $card->title]) }}" title="{{ __('kanban.cards.move') }}">
+                <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true"><path d="M5 4 2 7l3 3V8h6V6H5V4Zm10 12 3-3-3-3v2H8v2h7v2Z"/></svg>
+            </summary>
+            <ul class="kanban-move-menu" role="list">
+                @foreach ($board->columns as $target)
+                    @if ($target->id !== $card->kanban_column_id)
+                        <li>
+                            <form method="POST" action="{{ route('kanban.cards.move', [$board, $card]) }}">
+                                @csrf
+                                <input type="hidden" name="column" value="{{ $target->uuid }}">
+                                <input type="hidden" name="from" value="board">
+                                <button type="submit" class="kanban-move-option">{{ $target->name }}</button>
+                            </form>
+                        </li>
+                    @endif
+                @endforeach
+            </ul>
+        </details>
+    @endif
+    <a href="{{ route('kanban.cards.show', [$board, $card]) }}" draggable="false" class="break-words pr-8 text-sm font-semibold after:absolute after:inset-0 {{ $card->done_at ? 'text-ink-muted line-through' : 'text-ink' }}">{{ $card->title }}</a>
 
     @if ($card->priority !== App\Enums\KanbanPriority::None || $card->due_date)
         <p class="flex flex-wrap gap-1.5">

@@ -56,13 +56,18 @@ class CardController extends Controller
     /**
      * Arrastar e soltar. "before": cartão que fica logo abaixo; vazio = fim da coluna.
      */
-    public function move(Request $request, KanbanBoard $board, KanbanCard $card): Response
+    public function move(Request $request, KanbanBoard $board, KanbanCard $card): Response|RedirectResponse
     {
         $data = $request->validate(['column' => ['required', 'uuid'], 'before' => ['nullable', 'uuid']]);
         $column = $board->columns()->where('uuid', $data['column'])->firstOrFail();
         $before = isset($data['before']) ? $column->cards()->where('uuid', $data['before'])->first() : null;
 
         $this->cards->move($board, $card, $column, $before, $request->user());
+
+        // Botão "mover para" no quadro envia um formulário comum: volta ao quadro.
+        if ($request->input('from') === 'board') {
+            return redirect()->route('kanban.show', $board);
+        }
 
         return response()->noContent();
     }
