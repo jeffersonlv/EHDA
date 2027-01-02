@@ -173,7 +173,10 @@ it('keeps server-only simulation columns out of mass assignment', function () {
 // Nota do M5b (3.4): visões de auditoria precisam do filtro de "Margens"; sem a classe, nenhuma rota de auditoria pode existir.
 it('has no audit route without the AuditViewFilter class', function () {
     $pattern = '/(^|[.\/-])(audit|auditoria|activity|history|historico)/i';
+    // ADR-0030: o histórico do Kanban só guarda nomes de quadro, coluna e cartão; não lê audit_logs nem valores.
+    $withoutValues = ['kanban.activity'];
     $auditRoutes = collect(Route::getRoutes()->getRoutes())
+        ->reject(fn ($route) => in_array($route->getName(), $withoutValues, true))
         // REV7-02: nome e URI testados separadamente (rota sem nome também conta) e mais palavras de trilha/histórico.
         ->filter(fn ($route) => preg_match($pattern, (string) $route->getName()) === 1 || preg_match($pattern, $route->uri()) === 1)
         ->map(fn ($route) => $route->uri())
@@ -198,8 +201,8 @@ it('protects every M6b route with auth, scope and an authorization middleware', 
     $settings = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'settings.'));
     $admin = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'admin.'));
 
-    // 26 de Configurações (perfis 6, usuários 10, empresa 4 com o cancelamento do plano e o desfazer, índice 1, Conectar minha IA 4: A04c, armazenamento 2: aba Armazenamento e pedido de cota, logs 1: aba Logs) e 35 da plataforma (9 do M6b, inclusive o plano da empresa do A04a, + 16 da manutenção da empresa, ADR-0016: perfis 6, usuários 10, + 8 do financeiro A06, + 1 da aba Plano, + 1 do encerramento do plano pela plataforma).
-    expect($settings->count())->toBe(28)->and($admin->count())->toBe(39);
+    // 26 de Configurações (perfis 6, usuários 10, empresa 4 com o cancelamento do plano e o desfazer, índice 1, Conectar minha IA 4: A04c, armazenamento 2: aba Armazenamento e pedido de cota, logs 1: aba Logs) e 35 da plataforma (9 do M6b, inclusive o plano da empresa do A04a, + 16 da manutenção da empresa, ADR-0016: perfis 6, usuários 10, + 8 do financeiro A06, + 1 da aba Plano, + 1 do encerramento do plano pela plataforma). ADR-0029: +1 em cada, retirar o login em duas etapas.
+    expect($settings->count())->toBe(29)->and($admin->count())->toBe(44); // +4 dos chamados de suporte (ADR-0028)
 
     foreach ($settings as $route) {
         expect($route->gatherMiddleware())->toContain('auth', 'company')

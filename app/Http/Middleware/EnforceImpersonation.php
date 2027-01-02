@@ -37,6 +37,7 @@ class EnforceImpersonation
         'public-notices.favorites',
         'public-notices.show',
         'public-notices.items',
+        'kanban.*',
         'quotes.*',
         'price-simulations.*',
         'suppliers.*',
@@ -44,6 +45,9 @@ class EnforceImpersonation
         'products.*',
         'segments.*',
         'documents.*',
+        // Textos públicos; o aceite (legal.accept*) continua negado: é do dono da conta.
+        'legal.terms',
+        'legal.privacy',
         'support.impersonation.end',
         'logout',
     ];

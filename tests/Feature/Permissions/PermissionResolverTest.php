@@ -6,6 +6,7 @@ use App\Enums\PermissionEffect;
 use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\DefaultRoles;
 use App\Services\Permissions\PermissionManager;
 use App\Services\Permissions\PermissionResolver;
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
     $this->company = Company::factory()->create();
+    // The Kanban is an add-on, off until released; here every module must be reachable.
+    app(ModuleActivation::class)->set($this->company, 'kanban', true, platformAdmin());
     $this->resolver = app(PermissionResolver::class);
     $this->manager = app(PermissionManager::class);
 });

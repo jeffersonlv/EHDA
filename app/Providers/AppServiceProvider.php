@@ -6,6 +6,7 @@ use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Http\Middleware\EnsureUserIsPlatformAdmin;
 use App\Models\User;
+use App\Services\Addons\ModuleActivation;
 use App\Services\Permissions\PermissionResolver;
 use App\Support\AccessLogLine;
 use App\Support\NavigationBadges;
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Permissão efetiva com cache por requisição/job (ADR-0012).
         $this->app->scoped(PermissionResolver::class);
+        $this->app->scoped(ModuleActivation::class);
         // Contadores do menu: um cálculo por requisição (o painel os alimenta, M6a).
         $this->app->scoped(NavigationBadges::class);
     }
@@ -114,6 +116,7 @@ class AppServiceProvider extends ServiceProvider
 
         // M6b: troca de senha e redefinição pelo Admin, por usuário (não por IP: o ataque seria com a sessão roubada).
         RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by('password-change|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
         RateLimiter::for('public-notices', fn (Request $request) => Limit::perMinute(60)->by('public-notices|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
         RateLimiter::for('digest-unsubscribe', fn (Request $request) => Limit::perMinute(20)->by('digest-unsubscribe|'.$request->ip()));
         RateLimiter::for('storage-quota', fn (Request $request) => Limit::perMinute(5)->by('storage-quota|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));

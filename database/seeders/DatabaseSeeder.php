@@ -92,6 +92,14 @@ class DatabaseSeeder extends Seeder
             'active' => true,
             'email_verified_at' => $admin->email_verified_at ?? now(),
         ])->save();
+
+        // Kanban (ADR-0030): módulo ligado e um quadro em cada empresa.
+        app(KanbanSeeder::class)->run(
+            $a, $b,
+            User::query()->where('email', 'a1@empresa-a.test')->firstOrFail(),
+            User::query()->where('email', 'b1@empresa-b.test')->firstOrFail(),
+            $admin,
+        );
     }
 
     private function company(string $cnpj, string $name, string $legalName, DefaultRoles $defaultRoles): Company

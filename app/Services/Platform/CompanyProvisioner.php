@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\User;
 use App\Rules\Cnpj;
+use App\Services\Addons\ModuleActivation;
 use App\Services\Auth\PasswordManager;
 use App\Services\Permissions\DefaultRoles;
 use App\Services\Plans\PlanManager;
@@ -29,6 +30,7 @@ class CompanyProvisioner
     public function __construct(
         private readonly DefaultRoles $defaultRoles,
         private readonly PasswordManager $passwords,
+        private readonly ModuleActivation $addons,
     ) {}
 
     /**
@@ -49,15 +51,15 @@ class CompanyProvisioner
     }
 
     /**
-     * @param  array{name: string, legal_name: string, cnpj: string, admin_email: string, admin_name: string}  $data  já validados com rules()
+     * @param  array{name: string, legal_name: string, cnpj: string, admin_email: string, admin_name: string, modules?: list<string>}  $data  já validados com rules(); sem "modules" (comando), valem os padrões do catálogo
      * @param  'reset_link'|'temporary_password'  $delivery
      * @return array{company: Company, user: User, temporaryPassword: ?string}
      */
-    public function provision(array $data, string $delivery): array
+    public function provision(array $data, string $delivery, ?User $by = null): array
     {
         $temporary = null;
 
-        [$company, $user] = DB::transaction(function () use ($data, $delivery, &$temporary) {
+        [$company, $user] = DB::transaction(function () use ($data, $delivery, $by, &$temporary) {
             $company = Company::query()->create([
                 'name' => $data['name'],
                 'legal_name' => $data['legal_name'],
@@ -69,6 +71,10 @@ class CompanyProvisioner
             $manager = app(PlanManager::class);
             $manager->startTrial($company);
             $manager->scheduleAfterTrial($company, $data['plan']);
+
+            if ($by !== null && isset($data['modules'])) {
+                $this->addons->release($company, $data['modules'], $by);
+            }
 
             $admin = $this->defaultRoles->ensureFor($company);
 

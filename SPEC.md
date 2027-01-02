@@ -53,6 +53,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `purchases` | id, uuid, company_id, commitment_note_item_id (único), supplier_id, quote_id, purchased_at, unit_cost, freight (total), delivery_days, delivery_due_at, estimated_tax_pct, received_at, received_by, created_by, updated_by | Compra por item de empenho (M5b; recebimento no M6a); produto comprado e margens calculados na leitura, não gravados; só com Margens |
 | `invoices` | id, uuid, company_id, commitment_note_id (único), number, issued_at, created_by, updated_by | Nota fiscal por empenho (A03a); margem tributada calculada na leitura |
 | `audit_logs` | id, user_id, company_id, action, subject_type, subject_id, meta (JSON), ip, created_at | OWASP A09 |
+| `legal_acceptances` | id, uuid, company_id, user_id, version, accepted_at, ip | Aceite dos termos, um por usuário e versão, somente inclusão (ADR-0026) |
 | `plan_prices` | ver migration | Preços por plano e ciclo, editáveis pelo admin da plataforma (A04a) |
 | `subscriptions` | ver migration | Plano da empresa (manual até o A04b); estados incluindo `past_due` e suspensão (A04a) |
 | `subscription_events` | ver migration | Histórico de assinaturas, somente inclusão; base do MRR (A06) |
@@ -62,6 +63,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `platform_payments` | ver migration | Recebimentos da plataforma para o financeiro do admin (A06) |
 | `platform_expenses` | ver migration | Saídas da plataforma (A06) |
 | `platform_tax_rules` | ver migration | Alíquotas de imposto da plataforma, com vigência (A06) |
+| `support_tickets`, `support_ticket_messages` | ver migration | Chamados de suporte e a conversa (ADR-0028) |
 | `finance_snapshots` | ver migration | Fotografia mensal do financeiro, gerada no dia 1 (A06) |
 
 ## 5. Regras de negócio no servidor
@@ -75,6 +77,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 - MCP (A04c, A07): token sem permissão de escrita não vê nem chama as ferramentas de escrita. Escrita em duas etapas: a prévia vale 10 minutos, é de uso único e só o mesmo token e o mesmo usuário podem confirmá-la. Nenhuma ferramenta recebe `company_id`. Token OAuth só vale para o recurso do próprio servidor (audience, RFC 8707).
 - OAuth (A07): PKCE S256 obrigatório; código de uso único; `redirect_uri` exato; reuso de código revoga o token que ele emitiu. Só o Admin da empresa autoriza, e a tela de consentimento confere de novo no POST.
 - Financeiro da plataforma (A06): acesso só para o admin da plataforma, com valores em centavos inteiros, sem ponto flutuante.
+- Termos de uso (ADR-0026): usuário de empresa sem o aceite da versão atual só chega aos textos, à troca de senha e à saída. O acesso de suporte não aceita pelo usuário.
 - O front só exibe; o servidor valida e decide.
 
 ## 6. Interface
@@ -102,6 +105,7 @@ Um módulo por vez, pelo fluxo do ADR-0015. Plano detalhado de cada módulo em `
 | Avisos de sessão (Web Push) | Aviso no navegador antes da sessão do edital, com configuração VAPID | ADR-0021 | **No main** |
 | Painel de faturamento | Análises de faturamento dentro do painel, com filtros recolhíveis | ADR-0022 | **No main** |
 | A08 Licitações abertas (PNCP) | Coletor do PNCP (cron a cada minuto), busca e detalhe, comparação de itens sob demanda, importação para edital, ativação por empresa (`company_module_activations`) e painel `/admin/pncp` | ADR-0023, 0024, 0025; `docs/modulos/A08-licitacoes-abertas.md` | **Em produção (coletor) e no main**; falta revisão final |
+| Kanban da empresa | Quadros (abertos ou privados), colunas, cartões com prazo, prioridade, responsáveis e subtarefas, arrastar e soltar e histórico. Módulo adicional, desligado por padrão | ADR-0030 | **Implementado (02/01/2027)**; aguarda publicação |
 | M5 Resultado e pós-venda | **M5a (aceito):** resultado por item, empenho com itens. **M5b (aceito):** compra por item, margens bruta e calculada, consolidado. NF, margem tributada e CSV entraram no A03 | ADR-0010 | M5a e M5b aceitos em 02/12/2026; NF e CSV no A03 |
 | A04 Planos e assinatura | **A04a (no main):** planos, limites, vencimento manual, carência de 10 dias e suspensão. **A04c (no main):** MCP. **A04b (Stripe): pausado**, último módulo | ADR-0017, 0018, 0019 | A04a e A04c no main (09/12/2026); A04b pendente |
 | A07 OAuth do MCP | Registro dinâmico, consentimento, PKCE, token e refresh com rotação para o ChatGPT e outros clientes que usam OAuth | ADR-0020; `docs/modulos/A04c-mcp.md` | **No main (commits 9dd18c7 a ffd76d6)** |

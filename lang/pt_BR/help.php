@@ -568,6 +568,53 @@ return [
             ],
         ],
 
+        'admin_support_tickets' => [
+            'title' => 'Chamados de suporte',
+            'about' => 'Os pedidos de ajuda de todas as empresas. Os que aguardam a sua resposta aparecem primeiro.',
+            'can_do' => [
+                'Filtrar pela situação do chamado.',
+                'Abrir um chamado para ler a conversa e responder.',
+            ],
+        ],
+        'admin_support_tickets_show' => [
+            'title' => 'Chamado',
+            'about' => 'A conversa com o cliente, com a tela em que ele estava e o navegador usado.',
+            'can_do' => [
+                'Responder. O cliente recebe um aviso por e-mail.',
+                'Acessar o sistema como o cliente, para ver o problema com os seus olhos.',
+                'Encerrar o chamado quando estiver resolvido.',
+            ],
+        ],
+        'support_tickets' => [
+            'title' => 'Chamados de suporte',
+            'about' => 'Aqui você fala direto com o suporte do EHDA e acompanha as respostas.',
+            'can_do' => [
+                'Abrir um chamado quando algo não funcionar ou ficar com dúvida.',
+                'Ver a situação de cada chamado e ler as respostas.',
+            ],
+            'steps' => [
+                'Clique em abrir chamado e conte o que aconteceu.',
+                'Aguarde o aviso por e-mail quando o suporte responder.',
+                'Abra o chamado para ler e continuar a conversa.',
+            ],
+        ],
+        'support_tickets_form' => [
+            'title' => 'Abrir chamado',
+            'about' => 'Conte o problema com as suas palavras. Quanto mais detalhe, mais rápida a resposta.',
+            'can_do' => [
+                'Descrever o que você tentou fazer e o que apareceu.',
+                'Conferir a tela em que o problema aconteceu, que já vem preenchida.',
+            ],
+        ],
+        'support_tickets_show' => [
+            'title' => 'Chamado',
+            'about' => 'A conversa deste chamado com o suporte.',
+            'can_do' => [
+                'Ler as respostas e enviar novas mensagens.',
+                'Encerrar o chamado quando o problema estiver resolvido.',
+            ],
+        ],
+
         'settings_company' => [
             'title' => 'Empresa',
             'about' => 'Os dados da sua empresa e os alertas por e-mail. As informações daqui aparecem em editais, orçamentos e documentos.',
@@ -796,6 +843,61 @@ return [
             ],
             'prompts' => [
                 'Liste minhas licitações favoritas que ainda estão abertas, da que encerra primeiro para a última.',
+            ],
+        ],
+        'kanban' => [
+            'title' => 'Kanban',
+            'about' => 'Quadros de tarefas da sua empresa. Cada quadro tem colunas, e cada tarefa é um cartão que anda de uma coluna para a outra até ficar concluída.',
+            'can_do' => [
+                'Abrir um quadro e acompanhar as tarefas.',
+                'Criar um quadro para a empresa toda ou só para algumas pessoas.',
+                'Ver quantos cartões estão em aberto e quantos venceram.',
+            ],
+            'steps' => [
+                'Clique em "Novo quadro" e dê um nome, como "Entregas do mês".',
+                'Escolha quem pode ver.',
+                'Abra o quadro e adicione os cartões.',
+            ],
+        ],
+        'kanban_form' => [
+            'title' => 'Dados do quadro',
+            'about' => 'O nome, a descrição e quem pode ver o quadro. Só quem criou o quadro e os administradores da empresa mudam estes dados.',
+            'can_do' => [
+                'Deixar o quadro aberto para a empresa toda.',
+                'Deixar o quadro privado e marcar as pessoas que participam.',
+            ],
+        ],
+        'kanban_board' => [
+            'title' => 'Quadro',
+            'about' => 'As tarefas do quadro, separadas por coluna. Cartão em vermelho passou do prazo.',
+            'can_do' => [
+                'Adicionar um cartão no fim de cada coluna.',
+                'Arrastar um cartão para outra coluna, no computador.',
+                'Ver só os cartões em que você é responsável.',
+                'Ver no histórico quem mudou o quê.',
+            ],
+            'steps' => [
+                'Escreva o título da tarefa no campo "Novo cartão" e clique em "Adicionar".',
+                'Abra o cartão para incluir prazo, responsáveis e subtarefas.',
+                'Quando a tarefa andar, arraste o cartão. No celular, abra o cartão e troque a coluna.',
+            ],
+        ],
+        'kanban_card' => [
+            'title' => 'Cartão',
+            'about' => 'Os detalhes de uma tarefa: o que fazer, até quando, quem faz e em que coluna está.',
+            'can_do' => [
+                'Definir prazo, prioridade e responsáveis.',
+                'Mudar o cartão de coluna.',
+                'Dividir a tarefa em subtarefas e marcar as que já foram feitas.',
+            ],
+        ],
+        'kanban_columns' => [
+            'title' => 'Colunas do quadro',
+            'about' => 'As etapas por onde os cartões passam. A coluna marcada como "conclui o cartão" encerra a tarefa quando o cartão chega nela.',
+            'can_do' => [
+                'Criar, renomear e mudar a ordem das colunas.',
+                'Definir um limite de cartões, para a coluna avisar quando acumular.',
+                'Excluir uma coluna vazia.',
             ],
         ],
         'public_notices_compare' => [

@@ -72,6 +72,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Chamados de suporte (ADR-0028)
+    |--------------------------------------------------------------------------
+    |
+    | Quem recebe o aviso de chamado novo. Vazio: todos os admins ativos da plataforma.
+    |
+    */
+
+    'support_email' => env('EHDA_SUPPORT_EMAIL'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Documentações (M1, ADR-0006 e ADR-0013)
     |--------------------------------------------------------------------------
     |
@@ -127,7 +138,10 @@ return [
         ['route' => 'price-simulations.index', 'label' => 'app.nav.calculator', 'icon' => 'calculator', 'bottom' => false, 'module' => Module::Calculator],
         ['route' => 'documents.index', 'label' => 'app.nav.documents', 'short' => 'app.nav.documents_short', 'icon' => 'documents', 'bottom' => true, 'module' => Module::Documents, 'badge' => 'documents.alerts'],
         ['route' => 'public-notices.index', 'label' => 'public_notices.nav.title', 'icon' => 'tenders', 'bottom' => false, 'module' => Module::PublicNotices, 'addon' => 'public_notices'],
+        ['route' => 'kanban.index', 'label' => 'kanban.title', 'icon' => 'kanban', 'bottom' => false, 'module' => Module::Kanban, 'addon' => 'kanban'],
         ['route' => 'settings.index', 'label' => 'app.nav.settings', 'icon' => 'settings', 'bottom' => false, 'module' => null, 'admin_only' => true, 'separated' => true],
+        // ADR-0028: todo usuário da empresa; some durante o "Acessar como".
+        ['route' => 'support-tickets.index', 'label' => 'support_tickets.nav', 'icon' => 'support', 'bottom' => false, 'module' => null, 'badge' => 'support.unread', 'hidden_in_support' => true],
     ],
 
     /*
@@ -138,6 +152,7 @@ return [
 
     'admin_navigation' => [
         ['route' => 'admin.dashboard', 'label' => 'admin.nav.companies', 'icon' => 'companies', 'bottom' => true, 'module' => null],
+        ['route' => 'admin.support-tickets.index', 'label' => 'support_tickets.nav', 'icon' => 'support', 'bottom' => true, 'module' => null, 'badge' => 'support.open'],
         ['route' => 'admin.finance.index', 'label' => 'finance.nav.title', 'icon' => 'finance', 'bottom' => true, 'module' => null],
         ['route' => 'admin.plans.index', 'label' => 'plans.limits.nav', 'icon' => 'settings', 'bottom' => true, 'module' => null],
         ['route' => 'admin.pncp.index', 'label' => 'public_notices.admin_status.title', 'icon' => 'tenders', 'bottom' => false, 'module' => null],
