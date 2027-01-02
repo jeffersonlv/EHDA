@@ -307,6 +307,7 @@ return [
             'auth_password_change_failed' => 'Não foi possível trocar a senha. Tente de novo.',
             'auth_password_reset' => 'Redefiniu a senha',
             'auth_remember_expired' => 'Sessão lembrada expirou',
+            'auth_two_factor_failed' => 'Código do login em duas etapas recusado',
             'auth_temporary_password_expired' => 'Senha provisória expirou',
             'commitment_notes_items_synced' => 'Itens da nota de empenho atualizados',
             'company_settings_updated' => 'Alterou os dados da empresa',
@@ -366,6 +367,10 @@ return [
             'tenders_results_informed' => 'Resultado do edital informado',
             'tenders_status_changed' => 'Situação do edital alterada',
             'users_password_changed' => 'Trocou a própria senha',
+            'users_two_factor_enabled' => 'Ativou o login em duas etapas',
+            'users_two_factor_disabled' => 'Desativou o login em duas etapas',
+            'users_two_factor_codes_renewed' => 'Gerou novos códigos de reserva do login',
+            'users_two_factor_reset' => 'Retirou o login em duas etapas de um usuário',
         ],
     ],
 

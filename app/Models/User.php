@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Auth;
@@ -123,6 +124,23 @@ class User extends Authenticatable
     public function permissionOverrides(): HasMany
     {
         return $this->hasMany(UserPermissionOverride::class);
+    }
+
+    /**
+     * Login em duas etapas ativo (ADR-0029): só para saber se existe; o segredo não sai do serviço.
+     */
+    public function activeTwoFactor(): HasOne
+    {
+        return $this->hasOne(TwoFactorCredential::class)->whereNotNull('confirmed_at');
+    }
+
+    /**
+     * SEC-02: a cada login com "Manter conectado" o token é trocado e a data de emissão gravada;
+     * o guard grava os dois ao gerar o novo token.
+     */
+    public function renewRememberToken(): void
+    {
+        $this->forceFill(['remember_token' => null, 'remember_issued_at' => now()]);
     }
 
     /**

@@ -31,6 +31,8 @@ arch('models outside the allowlist use BelongsToCompany and HasPublicUuid')
         // Filhas de Role/User sem URL; só lidas pelo pai já isolado (ADR-0012).
         'App\Models\RolePermission',
         'App\Models\UserPermissionOverride',
+        // Segredo do login em duas etapas (ADR-0029): filha de User sem URL.
+        'App\Models\TwoFactorCredential',
         // Base do PNCP (ADR-0023, ADR-0003): dados públicos e globais, sem company_id; ficam no banco "pncp".
         'App\Models\Pncp',
         'App\Models\Concerns',
