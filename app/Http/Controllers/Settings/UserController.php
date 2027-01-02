@@ -38,6 +38,7 @@ class UserController extends Controller
             ->where('company_id', $request->user()->company_id)
             ->with('role')
             ->withCount('permissionOverrides')
+            ->withExists('activeTwoFactor')
             ->when(($filters['status'] ?? null) !== null, fn ($q) => $q->where('active', $filters['status'] === 'active'))
             ->orderBy('name');
 

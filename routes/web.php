@@ -4,8 +4,10 @@ use App\Http\Controllers\Account\AlertPreferencesController;
 use App\Http\Controllers\Account\DigestUnsubscribeController;
 use App\Http\Controllers\Account\PasswordController;
 use App\Http\Controllers\Account\PushSubscriptionController;
+use App\Http\Controllers\Account\TwoFactorController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HomeController;
@@ -26,6 +28,10 @@ Route::get('/', HomeController::class)->name('home');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login');
+
+    // Segunda etapa do login (ADR-0029): a senha já conferiu, mas ninguém está logado ainda.
+    Route::get('/login/code', [TwoFactorChallengeController::class, 'create'])->name('two-factor.challenge');
+    Route::post('/login/code', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:login')->name('two-factor.challenge.store');
 
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'email'])
@@ -51,6 +57,18 @@ Route::middleware(['auth', 'company'])->group(function () {
 Route::middleware('auth')->prefix('account')->group(function () {
     Route::get('/password', [PasswordController::class, 'edit'])->name('password.change');
     Route::put('/password', [PasswordController::class, 'update'])->middleware('throttle:password-change')->name('password.change.update');
+});
+
+// Login em duas etapas (ADR-0029): opcional, qualquer usuário logado, inclusive o admin da plataforma.
+Route::middleware('auth')->prefix('account/two-factor')->name('account.two-factor.')->group(function () {
+    Route::get('/', [TwoFactorController::class, 'show'])->name('show');
+
+    Route::middleware('throttle:two-factor')->group(function () {
+        Route::post('/', [TwoFactorController::class, 'store'])->name('store');
+        Route::post('/confirm', [TwoFactorController::class, 'confirm'])->name('confirm');
+        Route::post('/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('recovery-codes');
+        Route::delete('/', [TwoFactorController::class, 'destroy'])->name('destroy');
+    });
 });
 
 // Alertas por e-mail (A03b): preferência do próprio usuário de empresa (admin da plataforma => 404).

@@ -46,6 +46,7 @@ Mesmas ações que o Admin da empresa faz em Configurações. Ficam sob `/admin/
 | Credenciais dos usuários | `/users/credentials` | `companies.users.credentials` |
 | Ativar / desativar usuário | PATCH `/users/{user}/active` | `companies.users.active` |
 | Redefinir senha | POST `/users/{user}/reset-password` | `companies.users.reset-password`, throttle |
+| Retirar o login em duas etapas (ADR-0029) | DELETE `/users/{user}/two-factor` | `companies.users.two-factor.reset`, throttle |
 | Permissões individuais | `/users/{user}/permissions` | `companies.users.permissions.*` |
 
 ### Financeiro da plataforma (A06)

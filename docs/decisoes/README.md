@@ -40,4 +40,5 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | [0025](0025-comparacao-itens-pncp-ao-clicar.md) | Comparação de itens do PNCP ao clicar | Aceita |
 | [0026](0026-termos-de-uso-e-privacidade-com-aceite.md) | Termos de Uso e Política de Privacidade com aceite por usuário | Aceita |
 | [0027](0027-liberar-modulos-por-empresa.md) | Liberar módulos por empresa pelo painel da plataforma | Aceita |
+| [0029](0029-login-em-duas-etapas.md) | Login em duas etapas, opcional por usuário | Aceita |
 | [0030](0030-kanban-da-empresa.md) | Kanban da empresa como módulo adicional | Aceita |
