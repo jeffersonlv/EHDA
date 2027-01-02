@@ -8,7 +8,7 @@ SaaS multi-empresa para vender a órgãos públicos por licitação: editais, fo
 
 ## Stack (não trocar sem um ADR novo)
 
-PHP 8.3 + Laravel 13, MySQL, Blade + Alpine.js (`@alpinejs/csp`) + Tailwind 3, Vite com build no CI, Pest 4. Hospedagem só no Hostinger: fila `database` pelo cron, storage local privado, SMTP do Hostinger. Proibido depender de serviços externos (Redis, WebSocket, S3, CDN, Google Fonts, captcha externo, analytics).
+PHP 8.3 + Laravel 13, MySQL, Blade + Alpine.js (`@alpinejs/csp`) + Tailwind 3, Vite com build no CI, Pest 4. Hospedagem só no Hostinger: fila `database` pelo cron, storage local privado, SMTP do Hostinger. Proibido depender de serviços externos (Redis, WebSocket, S3, CDN, Google Fonts, captcha externo, analytics). Exceções aceitas por ADR (Jef confirmou em 02/01/2027): Web Push de sessão (ADR-0021), que usa os serviços de push dos navegadores, e a API pública do PNCP (ADR-0023), consultada só pelo coletor do cron e nunca pela tela.
 
 ## Regras invioláveis
 

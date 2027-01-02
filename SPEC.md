@@ -18,7 +18,7 @@ Permissões (ADR-0012): a empresa cria perfis; cada perfil tem permissões por m
 
 ## 3. Arquitetura
 
-Igual ao Photo Party (ADR-0002, 0003, 0014): Laravel 13 monolito, MySQL, Blade + Alpine.js (`@alpinejs/csp`) + Tailwind 3, Vite com build no CI, fila `database` pelo cron, storage local privado por empresa, SMTP do Hostinger, nenhum serviço externo.
+Igual ao Photo Party (ADR-0002, 0003, 0014): Laravel 13 monolito, MySQL, Blade + Alpine.js (`@alpinejs/csp`) + Tailwind 3, Vite com build no CI, fila `database` pelo cron, storage local privado por empresa, SMTP do Hostinger, nenhum serviço externo além das exceções aceitas por ADR: Web Push de sessão (ADR-0021, serviços de push dos navegadores) e a API pública do PNCP (ADR-0023, consultada só pelo coletor do cron).
 
 - **Planos e assinatura (A04a, no main):** planos Silver, Gold, Diamond e IA com limites de usuários, arquivos e e-mail (ADR-0017). Assinatura manual, com vencimento e 10 dias de carência antes da suspensão. Revisão em `docs/modulos/A04a-revisao.md`.
 - **MCP (A04c, no main):** `POST /mcp` com token pessoal ou token OAuth; leitura, escrita em duas etapas (prévia e `confirm_action`), margens do pós-venda e resumo do painel. Bloqueio por plano, carência, suspensão e acesso de suporte; auditoria de cada chamada. Ver `docs/modulos/A04c-mcp.md`, `A04c-revisao.md` e ADR-0019.
