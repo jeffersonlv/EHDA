@@ -29,5 +29,12 @@ Jef pediu um Kanban próprio no EHDA, com base no que já existe no UaiLabs. Lá
 - Tabelas novas: `kanban_boards`, `kanban_board_members`, `kanban_columns`, `kanban_cards`, `kanban_card_assignees`, `kanban_subtasks` e `kanban_activities`.
 - Os perfis Gestor e Operador das empresas que já existem ganham o módulo pela migration; perfis próprios são ajustados pelo Admin da empresa.
 - Desligar o módulo esconde os quadros sem apagar nada.
-- Fora desta versão: ligação de cartão com edital, avisos de prazo por e-mail e ferramentas no MCP.
+- Fora desta versão: avisos de prazo por e-mail e ferramentas no MCP.
+
+## Emenda (02/01/2027): cartão ligado a edital
+
+- O cartão pode apontar para um edital da mesma empresa (`kanban_cards.tender_id`, opcional; apagar o edital só solta o cartão).
+- Na tela do edital aparecem só os cartões de quadros que o usuário enxerga (`KanbanBoard::scopeVisibleTo`), e só com o módulo Kanban ligado e a permissão de Ver.
+- Um edital pode ter vários cartões; um cartão aponta para um edital só.
+
 - O preço em `config/addons.php` repete o das Licitações abertas até o Jef definir o valor.

@@ -43,7 +43,7 @@ class BoardController extends Controller
         $board->load(['columns.cards' => fn ($q) => $q
             ->whereNull('archived_at')
             ->when($mine, fn ($q) => $q->whereHas('assignees', fn (Builder $a) => $a->whereKey($user->getKey())))
-            ->with(['assignees:id,name', 'subtasks' => fn ($s) => $s->orderBy('id')])
+            ->with(['assignees:id,name', 'tender:id,company_id,uuid,number', 'subtasks' => fn ($s) => $s->orderBy('id')])
             ->withCount(['subtasks', 'subtasks as subtasks_done_count' => fn (Builder $s) => $s->whereNotNull('done_at')])]);
 
         return view('kanban.show', ['board' => $board, 'mine' => $mine, 'today' => $user->company->today()]);

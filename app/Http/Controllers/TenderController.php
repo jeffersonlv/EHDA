@@ -7,10 +7,12 @@ use App\Enums\TenderStatus;
 use App\Http\Requests\Lists\TenderIndexRequest;
 use App\Http\Requests\Tenders\TenderRequest;
 use App\Models\Company;
+use App\Models\KanbanCard;
 use App\Models\Product;
 use App\Models\PublicBody;
 use App\Models\Segment;
 use App\Models\Tender;
+use App\Services\Addons\ModuleActivation;
 use App\Services\AuditLogger;
 use App\Services\Permissions\PermissionResolver;
 use App\Services\PublicNotices\PublicNoticeImport;
@@ -213,6 +215,7 @@ class TenderController extends Controller
             'simulations' => $simulations,
             'alerts' => TenderDocumentAlerts::for($tender, $company),
             'informed' => $tender->items->filter->isLocked()->count(),
+            'kanbanCards' => $this->kanbanCardsFor($tender),
         ]);
     }
 
@@ -256,6 +259,29 @@ class TenderController extends Controller
      *
      * @return array{publicBodies: bool, products: bool}
      */
+    /**
+     * Cartões do Kanban ligados a este edital, só dos quadros que o usuário enxerga (ADR-0030).
+     *
+     * @return Collection<int, KanbanCard>
+     */
+    private function kanbanCardsFor(Tender $tender): Collection
+    {
+        $user = request()->user();
+
+        if (! app(ModuleActivation::class)->isActive($this->company(), 'kanban')
+            || ! app(PermissionResolver::class)->allows($user, Module::Kanban)) {
+            return collect();
+        }
+
+        return KanbanCard::query()
+            ->where('tender_id', $tender->getKey())
+            ->whereNull('archived_at')
+            ->whereHas('board', fn (Builder $b) => $b->visibleTo($user))
+            ->with(['board:id,uuid,name', 'column:id,name'])
+            ->orderBy('title')
+            ->get();
+    }
+
     private function visibility(): array
     {
         $resolver = app(PermissionResolver::class);

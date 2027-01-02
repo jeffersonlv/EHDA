@@ -42,6 +42,9 @@
         </p>
     @endif
 
+    @if ($card->tender && auth()->user()->can('view', $card->tender))
+        <p><span class="badge badge-neutral">{{ __('kanban.cards.tender_badge', ['number' => $card->tender->number]) }}</span></p>
+    @endif
     @if ($total > 0)
         <p class="flex items-center gap-2 text-xs text-ink-muted">
             <span class="tabular-nums">{{ __('kanban.cards.subtasks_progress', ['done' => $done, 'total' => $total]) }}</span>

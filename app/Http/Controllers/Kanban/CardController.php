@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Kanban\CardRequest;
 use App\Models\KanbanBoard;
 use App\Models\KanbanCard;
+use App\Models\Tender;
 use App\Models\User;
 use App\Services\Kanban\BoardService;
 use App\Services\Kanban\CardService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -33,7 +35,7 @@ class CardController extends Controller
 
     public function show(Request $request, KanbanBoard $board, KanbanCard $card, BoardService $boards): View
     {
-        $card->load(['column', 'assignees', 'subtasks', 'creator:id,name']);
+        $card->load(['column', 'assignees', 'subtasks', 'creator:id,name', 'tender:id,company_id,uuid,number,object']);
 
         return view('kanban.card', [
             'board' => $board,
@@ -41,6 +43,8 @@ class CardController extends Controller
             'columns' => $board->columns()->get(),
             'people' => $boards->participants($board)->merge($card->assignees)->unique('id')->sortBy('name'),
             'today' => $request->user()->company->today(),
+            'tenderOptions' => Tender::query()->orderByDesc('session_at')->limit(300)->get(['uuid', 'number', 'object'])
+                ->mapWithKeys(fn (Tender $t) => [$t->uuid => $t->number.' · '.Str::limit($t->object, 60)])->all(),
         ]);
     }
 
@@ -48,7 +52,7 @@ class CardController extends Controller
     {
         $assignees = User::query()->where('company_id', $board->company_id)->whereIn('uuid', $request->validated('assignees', []))->pluck('id')->all();
 
-        $this->cards->update($board, $card, $request->cardData(), $assignees, $request->column(), $request->user());
+        $this->cards->update($board, $card, [...$request->cardData(), 'tender_id' => $request->tenderId()], $assignees, $request->column(), $request->user());
 
         return redirect()->route('kanban.show', $board)->with('status', __('kanban.flash.card_updated'));
     }

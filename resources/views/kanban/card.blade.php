@@ -27,6 +27,7 @@
             <x-form.textarea name="description" class="span-full" :label="__('kanban.cards.description')" :value="old('description', $card->description)" maxlength="5000" :disabled="! $canSave" />
             <x-form.select name="column" :label="__('kanban.cards.column')" :options="$columns->pluck('name', 'uuid')->all()" :value="old('column', $card->column->uuid)" required :disabled="! $canSave" />
             <x-form.select name="priority" :label="__('kanban.cards.priority')" :options="App\Enums\KanbanPriority::options()" :value="old('priority', $card->priority->value)" required :disabled="! $canSave" />
+            <x-form.select name="tender" class="span-full" :label="__('kanban.cards.tender')" :options="['' => __('kanban.cards.no_tender')] + $tenderOptions" :value="old('tender', $card->tender?->uuid)" :disabled="! $canSave" :hint="__('kanban.cards.tender_hint')" />
             <x-form.select name="color" :label="__('kanban.cards.color')" :options="['' => __('kanban.cards.no_color')] + App\Enums\KanbanCardColor::options()" :value="old('color', $card->color?->value)" :disabled="! $canSave" />
             <x-form.input name="due_date" type="date" :label="__('kanban.cards.due_date')" :value="old('due_date', $card->due_date?->toDateString())" :disabled="! $canSave" />
             <fieldset class="span-full min-w-0">
@@ -47,6 +48,9 @@
     @include('kanban._subtasks')
 
     <section class="card card-body flex flex-col gap-3">
+        @if ($card->tender && auth()->user()->can('view', $card->tender))
+            <p class="text-sm"><span class="field-label">{{ __('kanban.cards.tender') }}</span><br><a href="{{ route('tenders.show', $card->tender) }}" class="link">{{ $card->tender->number }} · {{ $card->tender->object }}</a></p>
+        @endif
         <p class="text-sm text-ink-muted"><span class="field-label">{{ __('kanban.cards.link') }}</span><br><a href="{{ route('kanban.cards.show', [$board, $card]) }}" class="break-all text-brand-700 underline">{{ route('kanban.cards.show', [$board, $card]) }}</a></p>
         @if ($card->archived_at)
             <p class="alert alert-warn" role="status">{{ __('kanban.cards.archived') }} · {{ __('kanban.cards.archive_hint') }}</p>
