@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Company;
+use App\Services\Addons\ModuleActivation;
 use App\Services\Platform\CompanyProvisioner;
 use App\Support\Cnpj;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Criar/editar empresa (plataforma). Na edição só nome e razão social: o CNPJ não é editável (D9) e,
@@ -45,6 +47,9 @@ class CompanyRequest extends FormRequest
             return ['name' => $rules['name'], 'legal_name' => $rules['legal_name']];
         }
 
-        return $rules;
+        return $rules + [
+            'modules' => ['nullable', 'array'],
+            'modules.*' => ['string', Rule::in(array_keys(app(ModuleActivation::class)->catalog()))],
+        ];
     }
 }

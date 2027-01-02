@@ -53,6 +53,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 | `purchases` | id, uuid, company_id, commitment_note_item_id (único), supplier_id, quote_id, purchased_at, unit_cost, freight (total), delivery_days, delivery_due_at, estimated_tax_pct, received_at, received_by, created_by, updated_by | Compra por item de empenho (M5b; recebimento no M6a); produto comprado e margens calculados na leitura, não gravados; só com Margens |
 | `invoices` | id, uuid, company_id, commitment_note_id (único), number, issued_at, created_by, updated_by | Nota fiscal por empenho (A03a); margem tributada calculada na leitura |
 | `audit_logs` | id, user_id, company_id, action, subject_type, subject_id, meta (JSON), ip, created_at | OWASP A09 |
+| `legal_acceptances` | id, uuid, company_id, user_id, version, accepted_at, ip | Aceite dos termos, um por usuário e versão, somente inclusão (ADR-0026) |
 | `plan_prices` | ver migration | Preços por plano e ciclo, editáveis pelo admin da plataforma (A04a) |
 | `subscriptions` | ver migration | Plano da empresa (manual até o A04b); estados incluindo `past_due` e suspensão (A04a) |
 | `subscription_events` | ver migration | Histórico de assinaturas, somente inclusão; base do MRR (A06) |
@@ -75,6 +76,7 @@ Nomes em inglês. Toda tabela de empresa tem `company_id` + trait `BelongsToComp
 - MCP (A04c, A07): token sem permissão de escrita não vê nem chama as ferramentas de escrita. Escrita em duas etapas: a prévia vale 10 minutos, é de uso único e só o mesmo token e o mesmo usuário podem confirmá-la. Nenhuma ferramenta recebe `company_id`. Token OAuth só vale para o recurso do próprio servidor (audience, RFC 8707).
 - OAuth (A07): PKCE S256 obrigatório; código de uso único; `redirect_uri` exato; reuso de código revoga o token que ele emitiu. Só o Admin da empresa autoriza, e a tela de consentimento confere de novo no POST.
 - Financeiro da plataforma (A06): acesso só para o admin da plataforma, com valores em centavos inteiros, sem ponto flutuante.
+- Termos de uso (ADR-0026): usuário de empresa sem o aceite da versão atual só chega aos textos, à troca de senha e à saída. O acesso de suporte não aceita pelo usuário.
 - O front só exibe; o servidor valida e decide.
 
 ## 6. Interface

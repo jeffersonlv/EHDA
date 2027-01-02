@@ -37,4 +37,7 @@ Cada decisão relevante do EHDA fica registrada aqui, uma por arquivo, no format
 | [0022](0022-analises-de-faturamento-no-painel.md) | Análises de faturamento dentro do painel | Aceita |
 | [0023](0023-licitacoes-abertas-pncp.md) | Licitações abertas do PNCP como módulo pago | Aceita |
 | [0024](0024-busca-de-itens-sob-demanda.md) | Busca de itens sob demanda ao clicar (altera D10 do ADR-0023) | Aceita |
+| [0025](0025-comparacao-itens-pncp-ao-clicar.md) | Comparação de itens do PNCP ao clicar | Aceita |
+| [0026](0026-termos-de-uso-e-privacidade-com-aceite.md) | Termos de Uso e Política de Privacidade com aceite por usuário | Aceita |
+| [0027](0027-liberar-modulos-por-empresa.md) | Liberar módulos por empresa pelo painel da plataforma | Aceita |
 | [0030](0030-kanban-da-empresa.md) | Kanban da empresa como módulo adicional | Aceita |

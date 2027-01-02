@@ -6,6 +6,7 @@ use App\Enums\Module;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionEffect;
 use App\Models\User;
+use App\Services\Addons\ModuleActivation;
 
 /**
  * Permissão efetiva do usuário (ADR-0012). Registrado como "scoped": um cache por
@@ -19,6 +20,7 @@ use App\Models\User;
  * 4. "Ver" é implícito: qualquer ação efetiva no módulo liga o Ver.
  * 5. Ajuste "Negar" explícito no Ver fecha o módulo inteiro (sem Ver nada funciona,
  *    e o item some do menu).
+ * 6. Módulo desligado para a empresa ("gates_permissions", ADR-0027) some para todos, inclusive o perfil Admin.
  */
 class PermissionResolver
 {
@@ -26,6 +28,8 @@ class PermissionResolver
      * @var array<int, array<string, list<string>>>
      */
     private array $cache = [];
+
+    public function __construct(private readonly ModuleActivation $addons) {}
 
     public function allows(?User $user, Module|string $module, PermissionAction|string $action = PermissionAction::View): bool
     {
@@ -51,6 +55,10 @@ class PermissionResolver
         }
 
         $matrix = $this->compute($user);
+
+        if ($matrix !== []) {
+            $matrix = array_diff_key($matrix, array_flip($this->addons->blockedPermissionModules($user->company)));
+        }
 
         if ($user->getKey() !== null) {
             $this->cache[$user->getKey()] = $matrix;

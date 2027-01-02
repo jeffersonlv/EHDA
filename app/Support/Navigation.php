@@ -98,9 +98,10 @@ class Navigation
             $locked[] = ['label' => __('plans.nav.connect_ia'), 'hint' => __('plans.nav.connect_ia_hint')];
         }
 
-        // ADR-0023 (D5): módulo desativado aparece bloqueado, sem link, com texto de como contratar.
-        if ($company !== null && ! app(ModuleActivation::class)->isActive($company, 'public_notices')) {
-            $locked[] = ['label' => __('public_notices.nav.title'), 'hint' => __('public_notices.nav.locked_hint')];
+        // ADR-0023 (D5) e ADR-0027: módulo desativado aparece bloqueado, sem link, com texto de como contratar.
+        foreach ($company === null ? [] : array_keys($this->addons->states($company), false, true) as $module) {
+            $definition = $this->addons->definition($module);
+            $locked[] = ['label' => $definition['menu_label'] ?? $definition['label'], 'hint' => __('addons.descriptions.'.$module).' '.__('addons.locked_hint')];
         }
 
         return $locked;

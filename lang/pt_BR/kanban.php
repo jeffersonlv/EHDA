@@ -4,7 +4,6 @@
 return [
     'title' => 'Kanban',
     'subtitle' => 'Quadros de tarefas da sua empresa.',
-    'locked_hint' => 'Organize as tarefas da equipe em quadros. Disponível como módulo adicional; fale com o suporte para contratar.',
     'new_board' => 'Novo quadro',
     'empty' => 'Nenhum quadro ainda',
     'empty_hint' => 'Crie um quadro para acompanhar as tarefas da equipe. Ele já vem com as colunas A fazer, Em andamento e Concluído.',

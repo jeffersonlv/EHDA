@@ -173,7 +173,10 @@ it('keeps server-only simulation columns out of mass assignment', function () {
 // Nota do M5b (3.4): visões de auditoria precisam do filtro de "Margens"; sem a classe, nenhuma rota de auditoria pode existir.
 it('has no audit route without the AuditViewFilter class', function () {
     $pattern = '/(^|[.\/-])(audit|auditoria|activity|history|historico)/i';
+    // ADR-0030: o histórico do Kanban só guarda nomes de quadro, coluna e cartão; não lê audit_logs nem valores.
+    $withoutValues = ['kanban.activity'];
     $auditRoutes = collect(Route::getRoutes()->getRoutes())
+        ->reject(fn ($route) => in_array($route->getName(), $withoutValues, true))
         // REV7-02: nome e URI testados separadamente (rota sem nome também conta) e mais palavras de trilha/histórico.
         ->filter(fn ($route) => preg_match($pattern, (string) $route->getName()) === 1 || preg_match($pattern, $route->uri()) === 1)
         ->map(fn ($route) => $route->uri())

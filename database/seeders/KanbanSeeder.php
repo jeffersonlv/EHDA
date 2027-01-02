@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\CompanyModuleActivation;
 use App\Models\KanbanBoard;
 use App\Models\User;
-use App\Services\Addons\ModuleActivation;
 use App\Services\AuditLogger;
 use App\Services\Kanban\BoardService;
 use App\Services\Kanban\CardService;
@@ -18,7 +18,6 @@ class KanbanSeeder
     public function __construct(
         private readonly BoardService $boards,
         private readonly CardService $cards,
-        private readonly ModuleActivation $addons,
     ) {}
 
     public function run(Company $a, Company $b, User $userA, User $userB, User $platformAdmin): void
@@ -44,7 +43,7 @@ class KanbanSeeder
             return;
         }
 
-        $this->addons->set($company, 'kanban', true, $platformAdmin);
+        $this->activate($company, $platformAdmin);
         $board = $this->boards->create(['name' => $name], [], $user);
         $columns = $board->columns()->forCompany($company)->get();
 
@@ -55,5 +54,20 @@ class KanbanSeeder
                 'due_date' => $days === null ? null : $company->today()->addDays($days)->toDateString(),
             ], $user);
         }
+    }
+
+    /**
+     * Direto na tabela: ModuleActivation audita, e o seed não é ação de usuário.
+     */
+    private function activate(Company $company, User $platformAdmin): void
+    {
+        $row = CompanyModuleActivation::query()->forCompany($company)->where('module', 'kanban')->first() ?? new CompanyModuleActivation;
+        $row->forceFill([
+            'company_id' => $company->getKey(),
+            'module' => 'kanban',
+            'active' => true,
+            'changed_at' => now(),
+            'changed_by' => $platformAdmin->getKey(),
+        ])->save();
     }
 }
