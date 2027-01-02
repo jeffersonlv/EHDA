@@ -1,5 +1,7 @@
 # M02 — Editais
 
+> **Situação atual (revisado em 02/01/2027, pente fino):** implementado e no main. Editais, itens, esclarecimentos e status automático estão no código (`TenderService`, `TenderStatusUpdater`, `TenderCalendar`), com o lembrete de sessão por Web Push (ADR-0021). Este arquivo guarda o plano e o histórico das revisões de 2026-11 e 2026-12. As menções a "plano para revisão do diretor", "Proposta" e "bloqueado" abaixo já não valem. Status vigente: `SPEC.md`, seção 8, e os ADRs em `docs/decisoes/` (que estão como Aceita).
+
 - **Autor:** agente `arquiteto` (ADR-0015) · **Data:** 2026-11-27 · **Situação:** plano para revisão do diretor de TI (perguntas na seção 8)
 - **Linha do roadmap (SPEC 8):** cadastro, itens, documentos do edital, esclarecimentos, job de status automático, fila de pendentes.
 - **Base:** M0 aceito (`84e3ece`) e plano do M1 aprovado (`docs/modulos/M01-cadastros.md`, em implementação). Este plano **usa** o que o M1 cria — `PublicBody`, `Product`, `Document`, `DocumentType`, `DocumentStatus`, `DocumentStorage`, `PdfFile`, `DeletionGuard`/`GuardsDeletion`, `Auditable`, `CsvExporter`, `Search::like`, `NavigationBadges`, `components/pagination` — e não altera `BelongsToCompany`, `HasPublicUuid`, `CompanyScopedPolicy` nem o motor de permissões. Se algum nome do M1 mudar na implementação, vale o nome implementado.

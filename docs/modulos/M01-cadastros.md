@@ -1,5 +1,7 @@
 # M01 — Cadastros
 
+> **Situação atual (revisado em 02/01/2027, pente fino):** implementado e no main. Órgãos, produtos, segmentos, fornecedores e documentos estão no código (`PublicBodyController`, `ProductController`, `SupplierController`, `DocumentController`). Este arquivo guarda o plano e o histórico das revisões de 2026-11 e 2026-12. As menções a "plano para revisão do diretor", "Proposta" e "bloqueado" abaixo já não valem. Status vigente: `SPEC.md`, seção 8, e os ADRs em `docs/decisoes/` (que estão como Aceita).
+
 - **Autor:** agente `arquiteto` (ADR-0015) · **Data:** 2026-11-27 · **Situação:** plano pronto para `dev-backend` e `dev-frontend`
 - **Linha do roadmap (SPEC 8):** órgãos, segmentos, produtos/serviços, fornecedores + contatos, documentos gerais.
 - **Base:** M0 aceito (`84e3ece`). Este plano reaproveita o que já existe e **não** altera o motor de permissões, a trait `BelongsToCompany` nem a `CompanyScopedPolicy`.

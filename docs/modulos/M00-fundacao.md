@@ -1,5 +1,7 @@
 # M00 — Fundação
 
+> **Situação atual (revisado em 02/01/2027, pente fino):** implementado e no main. Motor de permissões, `BelongsToCompany`, perfis (ADR-0012) e a configuração de planos estão no código. Os ADRs 0012 e 0013 hoje são Aceita, não Proposta. Este arquivo guarda o plano e o histórico das revisões de 2026-11 e 2026-12. As menções a "plano para revisão do diretor", "Proposta" e "bloqueado" abaixo já não valem. Status vigente: `SPEC.md`, seção 8, e os ADRs em `docs/decisoes/` (que estão como Aceita).
+
 - **Autor:** agente `arquiteto` (ADR-0015) · **Data:** 2026-11-27 · **Situação:** plano pronto para `dev-backend` e `dev-frontend`
 - **Linha do roadmap (SPEC 8):** Laravel 13, auth (login, recuperar senha), empresas e usuários, `BelongsToCompany` + testes de isolamento, headers de segurança, auditoria, layout base responsivo (menu lateral / barra + nav inferior), tokens de cor, CI, deploy.
 - **Projeto de referência:** Photo Party (`jeffersonlv/photoparty`, clone em `/home/claude/pp`). Neste documento, "PP:" indica o caminho do arquivo de origem no Photo Party.

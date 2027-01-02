@@ -1,5 +1,7 @@
 # M06 — Dashboard e configurações
 
+> **Situação atual (revisado em 02/01/2027, pente fino):** implementado e no main. Painel, configurações, perfis, usuários e análises de faturamento (ADR-0022) estão no código (`DashboardData`, `BillingAnalytics`, `CompanySettingsController`, `RoleController`, `UserController`). Este arquivo guarda o plano e o histórico das revisões de 2026-11 e 2026-12. As menções a "plano para revisão do diretor", "Proposta" e "bloqueado" abaixo já não valem. Status vigente: `SPEC.md`, seção 8, e os ADRs em `docs/decisoes/` (que estão como Aceita).
+
 - **Autor:** agente `arquiteto` (ADR-0015, revisão de 02/12/2026) · **Data:** 2026-12-02 · **Situação:** plano para revisão do diretor de TI (perguntas na seção 9)
 - **Linha do roadmap (SPEC 8):** "M6 Dashboard e configurações — indicadores, alertas, telas de perfis, usuários e permissões individuais, CRUD de empresas (admin da plataforma)".
 - **Escopo reduzido por Jef em 02/12/2026:** **sem alertas por e-mail e sem novas exportações CSV.** Os alertas são só dentro do sistema.
