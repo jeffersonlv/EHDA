@@ -67,7 +67,7 @@ it('answers 404 for every role and user of company B on every settings route', f
         $count++;
     }
 
-    expect($count)->toBe(10);
+    expect($count)->toBe(11);
     expect($this->userB->fresh()->name)->toBe('Usuário da B')->and($this->userB->fresh()->active)->toBeTrue()
         ->and($this->userB->permissionOverrides()->count())->toBe(0)
         ->and(Role::withoutGlobalScopes()->find($this->roleB->id))->not->toBeNull()

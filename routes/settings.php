@@ -7,6 +7,7 @@ use App\Http\Controllers\Settings\RoleController;
 use App\Http\Controllers\Settings\StorageController;
 use App\Http\Controllers\Settings\UserController;
 use App\Http\Controllers\Settings\UserPermissionController;
+use App\Http\Controllers\Settings\UserTwoFactorController;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,7 @@ Route::middleware(['auth', 'company'])->prefix('settings')->name('settings.')->s
     Route::put('/users/{user}', [UserController::class, 'update'])->can('update', 'user')->name('users.update');
     Route::patch('/users/{user}/active', [UserController::class, 'active'])->can('update', 'user')->name('users.active');
     Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->can('update', 'user')->middleware('throttle:password-reset-admin')->name('users.reset-password');
+    Route::delete('/users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])->can('update', 'user')->middleware('throttle:password-reset-admin')->name('users.two-factor.reset');
     Route::get('/users/{user}/permissions', [UserPermissionController::class, 'edit'])->can('view', 'user')->name('users.permissions.edit');
     Route::put('/users/{user}/permissions', [UserPermissionController::class, 'update'])->can('update', 'user')->name('users.permissions.update');
 
