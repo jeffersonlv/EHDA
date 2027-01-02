@@ -31,7 +31,8 @@ return new class extends Migration
                 $table->id();
                 $table->foreignId('public_notice_favorite_id')->constrained('public_notice_favorites')->cascadeOnDelete();
                 $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-                $table->unique(['public_notice_favorite_id', 'user_id']);
+                // Nome curto: o automático passa de 64 caracteres, o limite do MySQL.
+                $table->unique(['public_notice_favorite_id', 'user_id'], 'pn_favorite_users_favorite_user_unique');
             });
         }
     }
